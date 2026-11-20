@@ -1,0 +1,54 @@
+name: Windows x64 toolchain
+description: Install the pinned tools for private Windows x64 builds
+runs:
+  using: composite
+  steps:
+    - name: Read Rust version from the project
+      id: rust-pin
+      shell: pwsh
+      run: |
+        $manifest = Get-Content rust-toolchain.toml -Raw
+        $channel = [regex]::Match($manifest, '(?m)^channel\s*=\s*"([^"]+)"').Groups[1].Value
+        if (-not $channel) { throw 'No Rust version is pinned in rust-toolchain.toml' }
+        "channel=$channel" >> $env:GITHUB_OUTPUT
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: ${{ steps.rust-pin.outputs.channel }}
+        components: rustfmt,clippy
+        targets: x86_64-pc-windows-msvc
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        package-manager-cache: false
+    - name: Enable pinned pnpm
+      shell: pwsh
+      run: |
+        corepack enable
+        $manager = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).packageManager
+        corepack prepare $manager --activate
+    - name: Locate pnpm store
+      id: pnpm-store
+      shell: pwsh
+      working-directory: frontend
+      run: '"path=$(pnpm store path --silent)" >> $env:GITHUB_OUTPUT'
+    - uses: actions/cache@v6
+      with:
+        path: ${{ steps.pnpm-store.outputs.path }}
+        key: pnpm-windows-x64-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+        restore-keys: pnpm-windows-x64-
+    - name: Install just
+      shell: pwsh
+      run: |
+        $ver = '1.58.0'
+        $url = "https://github.com/casey/just/releases/download/$ver/just-$ver-x86_64-pc-windows-msvc.zip"
+        Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP/just.zip"
+        Expand-Archive "$env:RUNNER_TEMP/just.zip" -DestinationPath "$env:RUNNER_TEMP/just"
+        "$env:RUNNER_TEMP/just" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+    - name: Install NASM
+      shell: pwsh
+      run: |
+        if (-not (Get-Command nasm -ErrorAction SilentlyContinue)) {
+          choco install nasm --no-progress -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+        }

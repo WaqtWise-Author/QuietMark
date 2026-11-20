@@ -1,0 +1,184 @@
+use crate::history::HistoryManager;
+use crate::text::t;
+use std::path::{Path, PathBuf};
+
+/// What the window is showing.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum DocumentContent {
+    /// Nothing yet, so the welcome page is shown instead.
+    #[default]
+    None,
+    /// A file from the filesystem.
+    File(PathBuf),
+    /// A file that cannot be shown, and why.
+    FileError(PathBuf, Unreadable),
+}
+
+/// Why a file could not be shown, in the terms the reader can act on.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Unreadable {
+    /// Nothing is at the path any more: moved, renamed or deleted, often
+    /// while it was open.
+    Missing,
+    /// The bytes are not UTF-8 text.
+    NotText,
+    /// Anything else, as the system worded it.
+    Other(String),
+}
+
+impl From<&std::io::Error> for Unreadable {
+    fn from(error: &std::io::Error) -> Self {
+        match error.kind() {
+            std::io::ErrorKind::NotFound => Self::Missing,
+            std::io::ErrorKind::InvalidData => Self::NotText,
+            _ => Self::Other(error.to_string()),
+        }
+    }
+}
+
+/// The document a window is reading, and how it got there.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Document {
+    pub content: DocumentContent,
+    /// Back and forward within the document's own links.
+    pub history: HistoryManager,
+}
+
+impl Document {
+    pub fn new(file: impl Into<PathBuf>) -> Self {
+        let file = file.into();
+        let mut history = HistoryManager::new();
+        history.push(file.clone());
+        Self {
+            content: DocumentContent::File(file),
+            history,
+        }
+    }
+
+    /// The file being read, if what is shown came from one.
+    pub fn file(&self) -> Option<&Path> {
+        match &self.content {
+            DocumentContent::File(path) | DocumentContent::FileError(path, _) => Some(path),
+            _ => None,
+        }
+    }
+
+    /// Whether there is no document to show — the welcome page's condition.
+    pub fn is_empty(&self) -> bool {
+        matches!(
+            self.content,
+            DocumentContent::None | DocumentContent::FileError(_, _)
+        )
+    }
+
+    /// The name to put in the header and the window title.
+    pub fn display_name(&self) -> String {
+        match &self.content {
+            DocumentContent::File(path) | DocumentContent::FileError(path, _) => path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_else(|| t!("app.document.unnamed").into_owned()),
+            DocumentContent::None => t!("app.document.welcome").into_owned(),
+        }
+    }
+
+    /// Follow a link to another file, remembering where it came from.
+    pub fn navigate_to(&mut self, file: impl Into<PathBuf>) {
+        let file = file.into();
+        self.history.push(file.clone());
+        self.content = DocumentContent::File(file);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_fresh_window_holds_nothing() {
+        let document = Document::default();
+        assert_eq!(document.content, DocumentContent::None);
+        assert!(document.is_empty());
+        assert_eq!(document.file(), None);
+        assert_eq!(document.display_name(), "Welcome");
+    }
+
+    #[test]
+    fn a_file_is_its_own_first_history_entry() {
+        let path = PathBuf::from("/test/file.md");
+        let document = Document::new(path.clone());
+
+        assert_eq!(document.content, DocumentContent::File(path.clone()));
+        assert_eq!(document.file(), Some(path.as_path()));
+        assert!(!document.is_empty());
+        assert_eq!(document.history.current_path(), Some(path.as_path()));
+    }
+
+    #[test]
+    fn why_a_file_cannot_be_shown_follows_the_kind_of_failure() {
+        use std::io::{Error, ErrorKind};
+
+        let missing = Error::from(ErrorKind::NotFound);
+        assert_eq!(Unreadable::from(&missing), Unreadable::Missing);
+
+        // What `read_to_string` reports for bytes that are not UTF-8.
+        let not_text = Error::new(ErrorKind::InvalidData, "stream did not contain valid UTF-8");
+        assert_eq!(Unreadable::from(&not_text), Unreadable::NotText);
+
+        let denied = Error::new(ErrorKind::PermissionDenied, "Permission denied");
+        assert_eq!(
+            Unreadable::from(&denied),
+            Unreadable::Other("Permission denied".to_string())
+        );
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_shown_is_still_a_file() {
+        let path = PathBuf::from("/path/to/binary.exe");
+        let document = Document {
+            content: DocumentContent::FileError(path.clone(), Unreadable::NotText),
+            ..Default::default()
+        };
+        assert!(document.is_empty());
+        assert_eq!(document.file(), Some(path.as_path()));
+        assert_eq!(document.display_name(), "binary.exe");
+    }
+
+    #[test]
+    fn the_name_is_the_file_name_whatever_is_in_it() {
+        assert_eq!(Document::new("/path/to/README").display_name(), "README");
+        assert_eq!(
+            Document::new("/path/to/日本語ファイル.md").display_name(),
+            "日本語ファイル.md"
+        );
+        assert_eq!(
+            Document::new("/path/to/notes_📝.md").display_name(),
+            "notes_📝.md"
+        );
+        assert_eq!(
+            Document::new("/path/to/.hidden.md").display_name(),
+            ".hidden.md"
+        );
+    }
+
+    #[test]
+    fn a_path_with_no_name_is_unnamed() {
+        let document = Document {
+            content: DocumentContent::File(PathBuf::from("/")),
+            ..Default::default()
+        };
+        assert_eq!(document.display_name(), "Unnamed");
+    }
+
+    #[test]
+    fn following_a_link_records_where_it_came_from() {
+        let mut document = Document::new("/test/first.md");
+        document.navigate_to("/test/second.md");
+
+        assert_eq!(
+            document.content,
+            DocumentContent::File(PathBuf::from("/test/second.md"))
+        );
+        assert!(document.history.can_go_back());
+    }
+}

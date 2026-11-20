@@ -1,0 +1,88 @@
+/* Primer design tokens: theme-independent scales, then one block per theme
+   (generated at build time from @primer/primitives), then the Markdown
+   stylesheet that reads them. */
+@import url("@primer/primitives/dist/css/base/size/size.css");
+@import url("@primer/primitives/dist/css/base/typography/typography.css");
+@import url("./generated/primer-themes.css");
+@import url("@primer/css/dist/markdown.css");
+
+/* Variables and utilities */
+@import url("./variables.css");
+@import url("./scrollbar.css");
+@import url("./syntax.css");
+
+/* Shared components */
+@import url("./components/icon.css");
+@import url("./components/document-name.css");
+@import url("./components/matched.css");
+@import url("./components/row-hover.css");
+@import url("./components/buttons/bookmark.css");
+@import url("./components/context-menu/base.css");
+@import url("./components/context-menu/content.css");
+
+/* Layout */
+@import url("./components/app.css");
+@import url("./components/header.css");
+@import url("./components/tabs.css");
+@import url("./components/distraction-free.css");
+@import url("./components/pinned-marks.css");
+@import url("./components/highlight-card.css");
+@import url("./components/palette.css");
+@import url("./components/action-feedback.css");
+
+/* Left sidebar */
+@import url("./components/left-rail.css");
+@import url("./components/left-sidebar.css");
+@import url("./components/left-sidebar/faces.css");
+@import url("./components/left-sidebar/starred.css");
+
+/* Content area */
+@import url("./components/content.css");
+@import url("./components/contents-gutter.css");
+@import url("./components/content/code-copy.css");
+@import url("./components/content/mermaid.css");
+@import url("./components/content/html-embed.css");
+@import url("./components/content/content-cursor.css");
+
+/* Special windows */
+@import url("./components/viewer-window.css");
+@import url("./components/preferences/layout.css");
+@import url("./components/preferences/shared.css");
+@import url("./components/preferences/focus.css");
+@import url("./components/preferences/theme-cards.css");
+@import url("./components/preferences/slider-input.css");
+@import url("./components/preferences/about.css");
+@import url("./components/preferences/keybindings.css");
+@import url("./components/preferences/typography.css");
+@import url("./components/mermaid-window.css");
+@import url("./components/math-window.css");
+@import url("./components/image-window.css");
+
+/* External */
+@import url("katex/dist/katex.min.css");
+
+/* Print (last so it wins cascade ties over screen styles) */
+@import url("./components/icon-spacing.css");
+@import url("./print.css");
+
+/* App-wide styling */
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  overflow: hidden;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+}
+
+/* Shared animations */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

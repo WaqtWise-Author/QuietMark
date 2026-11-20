@@ -1,0 +1,26 @@
+Quiet Mark - Windows x64 portable application
+
+Download QuietMark.exe into a permanent folder, then double-click it. No ZIP extraction is needed.
+No Quiet Mark installation or administrator access is required.
+
+Requirements: Windows 10/11 x64 and Microsoft Edge WebView2 Runtime.
+WebView2 is usually already present on Windows. If it is missing, install
+Microsoft's Evergreen WebView2 Runtime before starting Quiet Mark, or use the Quiet Mark
+installer artifact, which can download the runtime for you.
+
+This is the same English GUI application as the installer, with its original
+icon, Full Screen and improved interface text contrast.
+Frontend assets are embedded in the executable; no source checkout is needed.
+
+Settings, reading history and caches use the normal Windows user directories.
+They are shared with the installed application for the same Windows account;
+they are not stored beside this executable or carried to another computer.
+The portable package does not register file associations or create shortcuts.
+
+To use this portable copy as the default Markdown reader:
+1. Move QuietMark.exe into the permanent folder you want to run it from.
+2. Right-click a .md file and choose Open with > Choose another app.
+3. Browse to this QuietMark.exe and choose Always / Always use this app.
+4. Repeat for .markdown files if needed.
+Double-clicking that file type will now open Quiet Mark. If you move or delete the
+executable later, choose it again so Windows remembers the new location.

@@ -1,0 +1,16 @@
+/* Reading time stays legible without hovering the header. */
+.reading-time {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  padding: 0 4px;
+  opacity: 1;
+  transition: color var(--transition-quiet) ease;
+}
+
+.header:hover .reading-time {
+  color: var(--text-color);
+}

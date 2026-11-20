@@ -1,0 +1,51 @@
+/* Image Window Styles */
+
+/* Wrapper handles position (translate) */
+.image-wrapper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: fit-content;
+  height: fit-content;
+  will-change: transform;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Container handles zoom */
+.image-container {
+  width: fit-content;
+  height: fit-content;
+  will-change: zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.image-container img {
+  display: block;
+  max-width: none;
+  max-height: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Hover effect for clickable images in markdown viewer.
+   Only images with the viewer click handler get hover styling. */
+.markdown-body img[data-listeners-attached="true"] {
+  cursor: pointer;
+  transition: opacity var(--transition-normal) ease;
+}
+
+.markdown-body img[data-listeners-attached="true"]:hover {
+  outline: 2px solid var(--link-color);
+  outline-offset: -2px;
+  opacity: 0.9;
+}
+
+/* Disable hover/click during keyboard navigation */
+body.keyboard-navigating .markdown-body img[data-listeners-attached="true"] {
+  pointer-events: none;
+}

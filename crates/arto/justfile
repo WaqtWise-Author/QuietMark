@@ -1,0 +1,43 @@
+root := source_directory() / "../.."
+target := root / "target"
+
+[private]
+default:
+  @just --list
+
+fmt:
+  cargo fmt --all
+
+fmt-check:
+  cargo fmt --all --check
+
+check:
+  cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+
+test:
+  cargo test --workspace --all-targets --all-features --locked
+  cargo test --workspace --doc --locked
+
+doc:
+  $env:RUSTDOCFLAGS = '-D warnings'; cargo doc --workspace --no-deps --all-features --locked
+
+clean:
+  cargo clean
+
+[windows]
+build:
+  dx bundle --package quietmark --release --windows --package-types nsis
+
+# A console-subsystem build supports redirects, exit codes, and CLI commands.
+# Naming the target keeps static CRT flags off host build scripts/proc macros.
+[windows]
+standalone:
+  cargo build --release --locked --package quietmark --features windows-console --target x86_64-pc-windows-msvc
+
+[windows]
+verify-bundle:
+  pwsh -NoProfile -File "{{root}}/platform/windows/verify-bundle.ps1" "{{target}}/dx/quietmark/release/windows/app/quietmark.exe" -Expect gui -Icon "{{root}}/platform/windows/QuietMark.ico"
+
+[windows]
+open:
+  & "{{target}}/dx/quietmark/release/windows/app/quietmark.exe"

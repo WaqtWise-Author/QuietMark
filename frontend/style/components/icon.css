@@ -1,0 +1,20 @@
+.icon {
+  width: calc(var(--icon-base-size, 14px) * var(--icon-scale));
+  height: calc(var(--icon-base-size, 14px) * var(--icon-scale));
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+/* Decorative error artwork keeps its original size, like the drag/drop mark. */
+.file-error-icon .icon {
+  width: 64px;
+  height: 64px;
+}

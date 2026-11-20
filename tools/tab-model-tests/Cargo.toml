@@ -1,0 +1,27 @@
+[package]
+name = "arto-tab-model-tests"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+tokio = { version = "1.52.3", features = ["rt", "sync", "macros", "time"] }
+arto-config = { path = "../../crates/arto-config" }
+dioxus-ssr = "=0.7.10"
+dioxus-html = { version = "=0.7.10", features = ["serialize"] }
+arto-lsp = { path = "../../crates/arto-lsp" }
+arto-types = { path = "../../crates/arto-types" }
+dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "document"] }
+arto-keybindings = { path = "../../crates/arto-keybindings" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+clap = { version = "4.6", features = ["derive"] }
+syn = { version = "2", features = ["full", "visit"] }
+
+[build-dependencies]
+prettyplease = "0.2"
+quote = "1"
+syn = { version = "2", features = ["full"] }

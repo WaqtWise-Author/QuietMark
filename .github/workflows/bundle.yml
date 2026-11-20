@@ -1,0 +1,94 @@
+name: Quiet Mark Windows x64
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'crates/**'
+      - 'frontend/**'
+      - 'platform/windows/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.cargo/**'
+      - 'justfile'
+      - 'VERSION'
+      - '.github/actions/**'
+      - '.github/workflows/bundle.yml'
+  workflow_dispatch:
+    inputs:
+      standalone:
+        description: Also build the console executable for CLI use (adds a second release build)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: windows-x64-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-x64
+      - name: Run Windows and frontend regression tests
+        run: just test
+      - name: Cache prebuilt Dioxus CLI
+        id: dx-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/arto-dx
+          key: dx-windows-x64-0.7.10-45eb4f87
+      - name: Install verified prebuilt Dioxus CLI
+        shell: pwsh
+        run: ./platform/windows/install-dx.ps1 -Destination "$env:RUNNER_TEMP/arto-dx"
+      - name: Build Windows installer
+        run: just build
+      - name: Verify Windows application
+        run: just verify-bundle
+      - name: Prepare portable application
+        run: just portable
+      - name: Build console executable (optional)
+        if: github.event_name == 'workflow_dispatch' && inputs.standalone
+        run: just standalone
+      - name: Verify console executable
+        if: github.event_name == 'workflow_dispatch' && inputs.standalone
+        shell: pwsh
+        run: |
+          $empty = Join-Path $env:RUNNER_TEMP 'arto-empty'
+          New-Item -ItemType Directory -Force -Path dist, $empty | Out-Null
+          $binary = Join-Path $env:GITHUB_WORKSPACE 'dist/quietmark-windows-x64.exe'
+          Copy-Item 'target/x86_64-pc-windows-msvc/release/quietmark.exe' $binary
+          & ./platform/windows/verify-bundle.ps1 -Path $binary -Expect console
+          Push-Location $empty
+          & $binary --version
+          $result = $LASTEXITCODE
+          Pop-Location
+          if ($result -ne 0) { exit $result }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: QuietMark-Windows-x64
+          path: target/dx/quietmark/bundle/**/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload portable application
+        uses: actions/upload-artifact@v7
+        with:
+          # v7 uses the original filename as the artifact name in direct mode.
+          path: dist/portable/QuietMark.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch' && inputs.standalone
+        with:
+          name: QuietMark-Windows-x64-Console
+          path: dist/quietmark-windows-x64.exe
+          if-no-files-found: error
+          retention-days: 7

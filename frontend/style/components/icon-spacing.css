@@ -1,0 +1,66 @@
+/* The glyph, its target and its neighbours grow together. SVGs never shrink
+   to satisfy flex layout; narrow headers wrap instead of overlapping. */
+.header-left,
+.header-right,
+.file-action-buttons,
+.breadcrumb-row,
+.left-sidebar-root-group-label,
+.left-sidebar-group {
+  gap: var(--icon-gap);
+}
+
+.header {
+  height: auto;
+  min-height: var(--header-height);
+  flex-wrap: wrap;
+  column-gap: var(--icon-gap);
+  row-gap: var(--icon-gap-sm);
+  padding-top: var(--chrome-inset);
+  padding-bottom: var(--chrome-inset);
+}
+.header-left {
+  flex-basis: 180px;
+}
+.header-right {
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.header-left .nav-button,
+.header-right .nav-button,
+.theme-selector-main,
+.theme-option,
+.viewer-control-btn {
+  flex: none;
+}
+.header-left .file-action-buttons {
+  flex: 0 0 auto;
+}
+
+.left-sidebar-tree-node-content,
+.left-sidebar-add-root {
+  gap: var(--icon-gap-sm);
+  min-height: calc(26px + 16px * var(--icon-growth));
+  height: auto;
+}
+.left-sidebar-tree-dir-link,
+.left-sidebar-tree-file-link,
+.left-sidebar-row-actions {
+  gap: var(--icon-gap-sm);
+}
+.left-sidebar-root-group-action,
+.left-sidebar-row-action,
+.left-sidebar-row-actions .bookmark-button {
+  flex: none;
+  min-width: calc(18px + 16px * var(--icon-growth));
+  min-height: calc(18px + 16px * var(--icon-growth));
+}
+.theme-selector-dropdown {
+  gap: var(--icon-gap-sm);
+}
+.context-menu-icon {
+  margin-right: var(--icon-gap);
+}
+.context-menu-item {
+  min-height: calc(18px * var(--icon-scale));
+}
+/* The shared drag/drop artwork deliberately stays at 64px. */

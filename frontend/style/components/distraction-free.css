@@ -1,0 +1,65 @@
+/* Full screen changes application chrome, never the document's typography. */
+.main-area.distraction-free > .header {
+  display: none;
+}
+
+/* Search is an explicitly requested overlay. It exposes only the existing
+   find field, leaving the document's position and the rest of the chrome alone. */
+.main-area.distraction-free.full-screen-search > .header {
+  display: flex;
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  width: min(600px, calc(100% - 32px));
+  height: var(--header-height);
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-drop);
+}
+
+.main-area.distraction-free > .header .app-menu-button,
+.main-area.distraction-free > .header .header-right,
+.main-area.distraction-free > .header .file-action-buttons,
+.main-area.distraction-free > .header .breadcrumb,
+.main-area.distraction-free .scroll-indicator,
+.main-area.distraction-free .markdown-body .copy-button {
+  display: none;
+}
+
+.main-area.distraction-free .content {
+  scrollbar-width: none;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.main-area.distraction-free .content::-webkit-scrollbar {
+  display: none;
+}
+
+/* Percentages resolve against the zoom wrapper's width, keeping their visible
+   share at every zoom. Limit each side on narrow displays so the document keeps
+   at least 320 CSS px, or all available width when even that cannot fit. */
+.main-area.distraction-free .content-area .markdown-viewer {
+  --full-screen-margin-cap: max(0px, calc((100% - 320px) / 2));
+  padding-left: min(var(--full-screen-margin-left, 3%), var(--full-screen-margin-cap));
+  padding-right: min(var(--full-screen-margin-right, 3%), var(--full-screen-margin-cap));
+}
+
+/* The flag follows text hit-testing; text and interactive elements retain
+   their normal cursors as soon as the pointer reaches them. */
+html.reader-hand-ready,
+html.reader-hand-ready * {
+  cursor: grab !important;
+}
+html.reader-hand-dragging,
+html.reader-hand-dragging * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+/* Restore each element's own cursor simply by removing the idle class. */
+html.idle-cursor-hidden,
+html.idle-cursor-hidden * {
+  cursor: none !important;
+}
