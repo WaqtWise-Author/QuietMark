@@ -25,15 +25,42 @@ fence rendering remain available inside the reader.
 
 ## GitHub Actions
 
-The bundle workflow keeps its existing Windows tests and binary verification.
-It builds and uploads only the Windows NSIS installer, as the
-`QuietMark-Windows-x64` artifact from `target/dx/quietmark/bundle/**/*-setup.exe`.
+The bundle workflow keeps its existing Windows tests and binary verification,
+and runs a silent installer smoke test before upload. It builds and uploads only
+the Windows NSIS installer from `target/dx/quietmark/bundle/**/*-setup.exe`.
+`actions/upload-artifact@v7` uses `archive: false`, so the single setup EXE is
+published directly under its own filename (no ZIP) with seven-day retention.
 No portable or console build or upload is performed in GitHub Actions.
 The optional local recipes above remain available for manual builds.
 
 Portable mode requires WebView2 already installed; the installer can download
 it when absent. Both use normal per-user data directories. No user data is
 removed by the source cleanup or advanced-feature removal.
+
+### WebView2 prerequisite
+
+`just build` downloads the small official Evergreen bootstrapper and checks
+its Microsoft Authenticode signature before embedding it in the NSIS installer.
+The generated file under `platform/windows/.webview2/` is not source controlled.
+If invoking `dx bundle` directly, first run `platform/windows/prepare-webview2.ps1`.
+
+The custom NSIS template is based on Dioxus CLI 0.7.10. Before copying any
+Quiet Mark files, it checks the WebView2 `pv` registry value in machine and
+current-user registry views. An existing version greater than 0.0.0.0 needs no
+download or reinstall. Otherwise it runs the embedded bootstrapper quietly,
+checks the registry again, and proceeds only when WebView2 is detected. If the
+prerequisite cannot be verified, it stops with guidance to install it manually.
+The Quiet Mark uninstaller never removes WebView2.
+
+The Windows bundle workflow also runs a silent installation test in an isolated
+runner directory before uploading the installer. On a clean Windows test VM,
+verify the following cases before release:
+
+- WebView2 installed system-wide or for the current user: no bootstrapper run.
+- No WebView2: setup installs it and then installs Quiet Mark.
+- Missing WebView2 with no internet: setup reports failure; no Quiet Mark files
+  or registration are written.
+- Uninstall Quiet Mark: WebView2 and user reading data remain installed.
 
 ## Reader behavior to preserve
 
@@ -66,6 +93,10 @@ assets were verified on Linux, not a native Windows executable/installer or GUI
 session. The full internal rename has received static checks of the package
 graph, source names, configuration files and JavaScript/TypeScript syntax;
 rerun `just fmt`, `just test` and Windows CI to validate the renamed build.
+The history fuzzy-search regression test was corrected and the custom NSIS
+template was compiled with NSIS 3.11 using test payloads. The updated Windows
+installation, uninstall, and direct-download behavior still require native CI
+verification.
 Historical RELEASE-NOTES files describe past versions. See QuietMark_Context.md
 and RELEASE-NOTES-0.1.0.md for the current identity and verification.
 

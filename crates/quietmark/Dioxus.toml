@@ -11,12 +11,14 @@ category = "Utility"
 short_description = "A Markdown reader"
 long_description = "Quiet Mark is a desktop app for reading Markdown, locally and offline."
 
+# The custom NSIS template verifies/installs WebView2 before installing Quiet Mark.
+# Disable the CLI's unconditional bootstrapper execution, not the prerequisite.
+[bundle.windows]
+webview_install_mode = "Skip"
+
 [bundle.windows.nsis]
 languages = ["English"]
 display_language_selector = false
+template = "../../platform/windows/installer.nsi"
 installer_hooks = "../../platform/windows/file-associations.nsh"
 installer_icon = "../../platform/windows/QuietMark.ico"
-
-# Download WebView2 only when the machine does not already have it.
-[bundle.windows.webview_install_mode.DownloadBootstrapper]
-silent = false

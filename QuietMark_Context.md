@@ -4,7 +4,9 @@ Current source is **Quiet Mark v0.1.0**, updated 20 November 2026. Author and
 Publisher are both **The Author**, exactly as requested. The selected icon is
 the navy/champagne/ivory closed-Q and open book; production PNG/ICO assets are
 integrated. Native package/executable is quietmark/quietmark.exe. GitHub Actions
-produces only the Windows x64 installer. See RELEASE-NOTES-0.1.0.md.
+produces only a direct, unarchived Windows x64 setup EXE. This checkpoint includes
+the history-search regression correction, WebView2 prerequisite fix, and direct
+installer upload. See RELEASE-NOTES-0.1.0.md.
 
 ## Current goal and user workflow
 
@@ -63,6 +65,7 @@ legacy Auto migration. Printing remains.
 
 ## Verification of this checkpoint
 
+Historical verification (before the complete internal namespace rename):
 **388 frontend tests in 39 files**, **608 Rust tests/doctests** across config,
 keybindings/Markdown/LSP/types and **66 portable production/model/UI/CLI checks**
 passed: **1,062 total**. Tests belonging solely to removed features were removed
@@ -72,9 +75,81 @@ and Clippy for the core crates and portable harness passed. The root lockfile
 prunes 32 package entries and adds no new third-party versions. The test-only
 harness adds clap so it can compile the real desktop CLI without native windows.
 
-No native Windows EXE/installer, Windows GUI or PowerShell execution is claimed.
-Run Windows CI and BUILD-WINDOWS.md acceptance checks before release. Actual
-mouse geometry/pixels and system integration still require native verification.
+The subsequent Windows regression run reported **628 passed, 1 failed** in the
+native QuietMark library: `visits::tests::case_is_smart_and_the_whole_path_is_the_haystack`.
+Its erroneous assertion was corrected; the corrected expectation was checked
+against the documented fuzzy-matching rules. The later installation screenshot
+showed the Microsoft Edge WebView2 bootstrapper reporting that the runtime was
+already installed. This is what prompted the custom prerequisite logic below.
+
+For the current checkpoint, the custom template and includes were successfully
+compiled with NSIS 3.11 using test payloads on Linux, the official bootstrapper's
+embedded certificate identified Microsoft Corporation, and the Dioxus TOML and
+workflow YAML were parsed and their relevant settings checked. The source archive
+and file inventory were also checked for completeness. These checks do not replace
+a real x64 Windows build: the corrected Rust suite, final installer, PowerShell
+execution, native GUI, and direct Artifact download have not been re-run here.
+GitHub Actions now includes a native silent install/uninstall smoke test before
+uploading the setup. Run it and the BUILD-WINDOWS.md acceptance checklist before
+release; use a clean test VM to verify the missing-runtime and offline cases.
+
+## Latest changes (20 November 2026)
+
+### History fuzzy-search regression
+
+- `crates/quietmark/src/visits.rs`: the query `readme` is a valid, noncontiguous
+  match of `/home/reader/QuietMark/docs/Guide.md` (read + M + e). The Windows test
+  now expects that match, separately checks the exact-pattern `'readme` does not
+  match, and tests an absent query (`zzz`). No production search behavior or
+  unrelated tests were changed.
+
+### WebView2 prerequisite and reliable Windows setup
+
+- Dioxus CLI 0.7.10's generated bootstrapper snippet runs unconditionally after
+  copying app files. `crates/quietmark/Dioxus.toml` now selects the custom NSIS
+  template and disables that built-in snippet (`webview_install_mode = "Skip"`).
+  This does not remove Quiet Mark's WebView2 dependency; the custom prerequisite
+  is responsible for detection and installation before any app files are copied.
+- `platform/windows/installer.nsi` adapts the pinned Dioxus template, retains the
+  existing shortcuts, uninstaller, metadata and file-association mechanism, and
+  calls `QuietMarkEnsureWebView2` as its first installation operation. The template
+  source and upstream MIT notice are documented in `DIOXUS-TEMPLATE-LICENSE.txt`.
+- `platform/windows/webview2.nsh` reads the documented WebView2 `pv` value under
+  the Edge Update client GUID in HKLM32, HKCU32, HKLM64 and HKCU64. It requires a
+  version greater than 0.0.0.0. It does not alter the installer's registry view.
+  If already installed, it immediately continues with no runtime installation or
+  download. Otherwise it extracts the embedded bootstrapper to the NSIS plugin
+  directory, executes `/silent /install`, and rechecks the runtime, with a bounded
+  polling window. A nonzero bootstrapper exit is tolerated only if a subsequent
+  check detects the prerequisite. If still missing, the setup stops before copying
+  Quiet Mark files and reports installation/manual recovery guidance. Uninstalling
+  Quiet Mark never removes the shared runtime.
+- `platform/windows/prepare-webview2.ps1` downloads the Evergreen Bootstrapper
+  from Microsoft's official HTTPS link at build time and verifies valid Microsoft
+  Corporation Authenticode signing before staging it. `crates/quietmark/justfile`
+  runs this step before `dx bundle`; `.gitignore` excludes the generated
+  `platform/windows/.webview2/` directory. No new Rust/JS dependency was introduced.
+- `platform/windows/file-associations.nsh` includes the prerequisite logic and
+  otherwise retains prior Markdown/text registration behavior.
+- `platform/windows/test-installer.ps1` is limited to GitHub Actions runners. It
+  installs silently into an isolated runner directory, checks the executable and
+  uninstaller, independently verifies WebView2 via the registry, then uninstalls
+  and checks WebView2 remains registered. The workflow runs this smoke test with
+  a ten-minute timeout before uploading an artifact.
+
+### Direct executable upload (no ZIP)
+
+- `.github/workflows/bundle.yml` retains the existing test/build/binary verification
+  and new installer smoke test. The final `actions/upload-artifact@v7` step uses
+  `archive: false` and the existing `target/dx/quietmark/bundle/**/*-setup.exe`
+  path, with `if-no-files-found: error` and seven-day retention. The action accepts
+  only one file in direct mode and uses that file's name as the artifact name.
+- The deliverable of GitHub Actions is a single downloadable `*-setup.exe`, not a
+  zipped artifact. No portable/console output is published by the workflow; both
+  local build recipes remain available.
+- The source-code distribution ZIP is separate from the Windows setup artifact.
+  The source ZIP contains the complete project, not a compiled executable. Use
+  `just build` or the GitHub Actions bundle workflow to produce the setup EXE.
 
 ## Final identity and compatibility
 
@@ -87,7 +162,7 @@ outside the navy tile. platform/windows/QuietMark.ico has seven standard sizes.
 The Windows GUI/installer use that asset; no presentation number/margin remains.
 
 Windows output paths use target/dx/quietmark. GitHub Actions produces only the
-Windows installer artifact; portable and console recipes remain local-only.
+unarchived Windows setup EXE; portable and console recipes remain local-only.
 The socket suffix is
 com.theauthor.quietmark.sock so the original upstream app cannot take the launch.
 Settings and annotations are stored in the renamed quietmark data directories;
@@ -98,11 +173,10 @@ schema identity is urn:quietmark:config:0.1.0 with a local shipped schema; no
 unprovided new GitHub/homepage URL was fabricated. Original user-supplied schema
 settings continue to be preserved by the existing persistence policy.
 
-Build/acceptance: BUILD-WINDOWS.md and RELEASE-NOTES-0.1.0.md. Native Windows
-build/run and live GitHub Actions remain unverified on this Linux host. The
-1,062 host-compatible checks and production asset builds refer to the previous
-release before the full internal rename; the new namespace has static checks
-only and needs the Windows regression suite rerun.
+Build/acceptance: BUILD-WINDOWS.md and RELEASE-NOTES-0.1.0.md. The 1,062
+host-compatible checks and production asset builds refer to the previous release
+before the full internal rename. Current verification and pending native tests
+are listed above; do not describe them as complete without the actual CI result.
 Earlier release notes/review/checkpoint documents are historical.
 
 ## Source inventory
@@ -589,14 +663,19 @@ frontend/vite-env.d.ts
 frontend/vite.config.ts
 frontend/vitest.config.ts
 justfile
+platform/windows/DIOXUS-TEMPLATE-LICENSE.txt
 platform/windows/PORTABLE.txt
 platform/windows/QuietMark.ico
 platform/windows/dev.ps1
 platform/windows/file-associations.nsh
 platform/windows/install-dx.ps1
+platform/windows/installer.nsi
 platform/windows/make-icon.py
 platform/windows/prepare-portable.ps1
+platform/windows/prepare-webview2.ps1
+platform/windows/test-installer.ps1
 platform/windows/verify-bundle.ps1
+platform/windows/webview2.nsh
 rust-toolchain.toml
 samples/01-inline.md
 samples/02-blocks.md

@@ -26,6 +26,7 @@ clean:
 
 [windows]
 build:
+  pwsh -NoProfile -File "{{root}}/platform/windows/prepare-webview2.ps1"
   dx bundle --package quietmark --release --windows --package-types nsis
 
 # A console-subsystem build supports redirects, exit codes, and CLI commands.

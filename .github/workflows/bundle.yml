@@ -47,9 +47,14 @@ jobs:
         run: just build
       - name: Verify Windows application
         run: just verify-bundle
-      - uses: actions/upload-artifact@v7
+      - name: Smoke test Windows installer
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./platform/windows/test-installer.ps1
+      - name: Upload Windows setup executable
+        uses: actions/upload-artifact@v7
         with:
-          name: QuietMark-Windows-x64
           path: target/dx/quietmark/bundle/**/*-setup.exe
+          archive: false
           if-no-files-found: error
           retention-days: 7

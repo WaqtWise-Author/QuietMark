@@ -1,6 +1,6 @@
 ; Windows file-type registration for QuietMark.
 ;
-; `dx bundle` renders its NSIS script from a fixed template that installs the
+; `dx bundle` renders its NSIS script from a template that installs the
 ; binary, shortcuts and an uninstaller, and nothing else — so Windows never
 ; learns that QuietMark can open a document. Without the keys below QuietMark is missing
 ; from a Markdown file's "Open with" menu, from the "Choose another app" dialog
@@ -8,7 +8,7 @@
 ;
 ; Wired up through `[bundle.windows.nsis] installer_hooks` in crates/quietmark/Dioxus.toml.
 ; The template `!include`s this file at top level, between the install and the
-; uninstall section, so it may only define sections and macros — never bare
+; uninstall section, so it may only define sections, macros and functions — never bare
 ; statements. The installer shows no components page, so the section names here
 ; are internal.
 ;
@@ -16,6 +16,9 @@
 ; default per-user install, HKLM for a per-machine one. That puts it in the same
 ; hive as the Add/Remove Programs entry the template writes, so the uninstall
 ; below stays symmetric with it.
+
+; The custom installer template calls this prerequisite before copying app files.
+!include "${__FILEDIR__}\webview2.nsh"
 
 !define QUIETMARK_EXE "quietmark.exe"
 !define QUIETMARK_MARKDOWN_PROGID "QuietMark.Markdown"
