@@ -10,7 +10,7 @@
 //! as one more argument, and a glob would import those only to shadow them.
 
 pub use arto_markdown::{
-    BlockKind, HeadingInfo, ImageResolution, ReadingBlock, ReadingProfile, RenderOptions,
+    BlockKind, HeadingInfo, ImageResolution, RawHtml, ReadingBlock, ReadingProfile, RenderOptions,
     SourcePosition, SourceRange,
 };
 
