@@ -695,7 +695,10 @@ mod tests {
         assert_eq!(found(&visits, "docs/").len(), 1);
         assert_eq!(found(&visits, "QUIETMARK").len(), 0, "a capital means a capital");
         assert_eq!(found(&visits, "quietmark").len(), 1);
-        assert!(found(&visits, "readme").is_empty());
+        // Fuzzy matching can span components: read(er), (Quiet)M(ark), (Guid)e.
+        assert_eq!(found(&visits, "readme").len(), 1);
+        assert!(found(&visits, "'readme").is_empty());
+        assert!(found(&visits, "zzz").is_empty());
     }
 
     #[test]
