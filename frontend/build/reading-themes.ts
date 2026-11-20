@@ -26,7 +26,7 @@ export function contrast(a: string, b: string): number {
 
 /** Preserve the source hue, increasing ink contrast only as far as needed.
  * A terminal palette's dim comment/accent can be unreadable in small UI labels.
- * These are Arto adaptations, rather than pixel-identical ports. */
+ * These are QuietMark adaptations, rather than pixel-identical ports. */
 function readable(ink: string, backgrounds: string[], dark: boolean, minimum = 4.5): string {
   const target = dark ? "#ffffff" : "#000000";
   for (let amount = 0; amount <= 100; amount++) {

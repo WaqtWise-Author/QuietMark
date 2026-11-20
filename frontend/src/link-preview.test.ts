@@ -465,7 +465,7 @@ describe("hover", () => {
 
     test("the preview is drawn apart from the page, which leaves it to the preview", () => {
       previewDocument("<p>text</p>");
-      expect(previewBody().hasAttribute("data-arto-apart")).toBe(true);
+      expect(previewBody().hasAttribute("data-quietmark-apart")).toBe(true);
     });
 
     test("a formula is typeset in the preview at once", () => {

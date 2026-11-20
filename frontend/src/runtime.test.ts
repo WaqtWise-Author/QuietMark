@@ -17,10 +17,10 @@ function shape(value: object): Record<string, Record<string, string>> {
 describe("init", () => {
   // The app and the page call into these by name from Rust, so a member that
   // goes missing fails only at the call site, at run time.
-  test("publishes the API the host calls into on window.Arto", () => {
+  test("publishes the API the host calls into on window.QuietMark", () => {
     init();
 
-    expect(shape(window.Arto)).toEqual({
+    expect(shape(window.QuietMark)).toEqual({
       contextMenu: {
         setup: "function",
         restoreSelection: "function",

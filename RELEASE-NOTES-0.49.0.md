@@ -1,4 +1,4 @@
-# Arto 0.49.0 — Hand scrolling and Ctrl+wheel zoom
+# QuietMark 0.49.0 — Hand scrolling and Ctrl+wheel zoom
 
 Updated 20 November 2026 from the owner-tested v0.48.0 source. This package
 contains source/build configuration, not a built Windows executable.
@@ -56,8 +56,8 @@ contains source/build configuration, not a built Windows executable.
 | Text geometry | frontend/src/text-hit-test.ts |
 | Wheel handling and percentage notice | frontend/src/wheel-zoom.ts |
 | Desktop initialization/API | frontend/src/main.ts and api.ts |
-| Rust wheel bridge | crates/arto/src/components/app/wheel_zoom.rs |
-| Existing zoom methods and document guard | crates/arto/src/state/app_state/zoom.rs |
+| Rust wheel bridge | crates/quietmark/src/components/app/wheel_zoom.rs |
+| Existing zoom methods and document guard | crates/quietmark/src/state/app_state/zoom.rs |
 | Live Preferences updates | events.rs, app/listeners.rs and preferences_view/current_zoom.rs |
 | Hand/hidden cursor styles | frontend/style/components/distraction-free.css |
 | Notice styling/print exclusion | action-feedback.css and print.css |

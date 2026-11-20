@@ -6,17 +6,17 @@ use std::{env, fs, path::PathBuf};
 use syn::Item;
 
 fn main() {
-    println!("cargo:rerun-if-env-changed=ARTO_DESKTOP_TEST_ROOT");
-    let root = env::var_os("ARTO_DESKTOP_TEST_ROOT")
+    println!("cargo:rerun-if-env-changed=QUIETMARK_DESKTOP_TEST_ROOT");
+    let root = env::var_os("QUIETMARK_DESKTOP_TEST_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/arto/src"));
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/quietmark/src"));
     let root = root
         .canonicalize()
         .expect("desktop source directory exists");
     let path = root.join("keybindings.rs");
     println!("cargo:rerun-if-changed={}", path.display());
     println!("cargo:rerun-if-changed={}", root.display());
-    println!("cargo:rustc-env=ARTO_DESKTOP_TEST_ROOT={}", root.display());
+    println!("cargo:rustc-env=QUIETMARK_DESKTOP_TEST_ROOT={}", root.display());
     let source = fs::read_to_string(path).expect("read desktop keybindings");
     let parsed = syn::parse_file(&source).expect("parse desktop keybindings");
     let names = [
@@ -32,9 +32,9 @@ fn main() {
         "english_group_and_context_names_are_the_library_labels",
     ];
     let mut functions =
-        String::from("use arto_keybindings::{Action, KeyContext};\nuse crate::text::t;\n");
+        String::from("use quietmark_keybindings::{Action, KeyContext};\nuse crate::text::t;\n");
     let mut tests = String::from(
-        "#[cfg(test)] mod tests { use super::*; use arto_keybindings::ACTION_GROUPS;\n",
+        "#[cfg(test)] mod tests { use super::*; use quietmark_keybindings::ACTION_GROUPS;\n",
     );
     let mut selected = 0;
     let mut selected_tests = 0;

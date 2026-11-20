@@ -295,6 +295,6 @@ describe("setHtmlEmbedTheme", () => {
     setHtmlEmbedTheme(body, "dark_high_contrast");
     await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(received).toContainEqual({ artoHtmlEmbed: "theme", theme: "dark" });
+    expect(received).toContainEqual({ quietmarkHtmlEmbed: "theme", theme: "dark" });
   });
 });

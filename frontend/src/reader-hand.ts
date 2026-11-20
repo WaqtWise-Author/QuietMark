@@ -32,7 +32,7 @@ export function setupReaderHand(): void {
   const scrollerAt = (target: Element): HTMLElement | null => {
     if (document.querySelector(OVERLAY) || target.closest(INTERACTIVE)) return null;
     const content = target.closest<HTMLElement>(".main-area.distraction-free .content");
-    return content?.querySelector("[data-arto-loaded]") ? content : null;
+    return content?.querySelector("[data-quietmark-loaded]") ? content : null;
   };
   const updateHover = (target?: Element): void => {
     if (drag || !point) return;
@@ -52,7 +52,7 @@ export function setupReaderHand(): void {
     drag.scroller.isConnected &&
     !!drag.scroller.closest(".main-area.distraction-free") &&
     drag.scroller.contains(drag.viewer) &&
-    drag.viewer.getAttribute("data-arto-loaded") === drag.file &&
+    drag.viewer.getAttribute("data-quietmark-loaded") === drag.file &&
     !document.querySelector(OVERLAY);
   const end = (): void => {
     const previous = drag;
@@ -113,14 +113,14 @@ export function setupReaderHand(): void {
     point = { x: event.clientX, y: event.clientY };
     const scroller = scrollerAt(event.target);
     if (!scroller || isTextAtPoint(scroller, event.target, event.clientX, event.clientY)) return;
-    const viewer = scroller.querySelector("[data-arto-loaded]")!;
+    const viewer = scroller.querySelector("[data-quietmark-loaded]")!;
     event.preventDefault();
     releaseDestination();
     scroller.scrollTo({ top: scroller.scrollTop, behavior: "instant" });
     drag = {
       scroller,
       viewer,
-      file: viewer.getAttribute("data-arto-loaded"),
+      file: viewer.getAttribute("data-quietmark-loaded"),
       pointerId: event.pointerId,
       startY: event.clientY,
       lastY: event.clientY,
@@ -188,7 +188,7 @@ export function setupReaderHand(): void {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["class", "style", "data-arto-loaded"],
+    attributeFilter: ["class", "style", "data-quietmark-loaded"],
   });
   document.addEventListener("pointermove", move, { capture: true, passive: false });
   document.addEventListener("pointerdown", down, { capture: true, passive: false });

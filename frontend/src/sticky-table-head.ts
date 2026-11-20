@@ -147,7 +147,7 @@ export function setup(): void {
     renderCoordinator.onRenderComplete(afterRender);
   };
   renderCoordinator.onRenderComplete(afterRender);
-  // The observers see the scroller's box, which in a page `arto page` wrote
+  // The observers see the scroller's box, which in a page `quietmark page` wrote
   // is the document as tall as it is, not the window it is seen through.
   window.addEventListener("resize", refresh);
   refresh();

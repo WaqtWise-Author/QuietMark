@@ -24,7 +24,7 @@ class MermaidWindowController extends BaseViewerController {
     this.setupEventListeners();
 
     // Listen for theme changes
-    document.addEventListener("arto:theme-changed", ((event: CustomEvent) => {
+    document.addEventListener("quietmark:theme-changed", ((event: CustomEvent) => {
       this.setTheme(event.detail);
     }) as EventListener);
 

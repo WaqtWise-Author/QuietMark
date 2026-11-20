@@ -13,8 +13,8 @@ runtime. Use a Visual Studio developer PowerShell.
 just ci             # Format, lint, tests and Rust documentation
 just build          # Desktop GUI and NSIS installer
 just verify-bundle  # Verify x64/GUI subsystem, static CRT and app icon
-just portable       # Stage the same verified GUI executable
-just standalone     # Optional console-subsystem desktop launcher
+just portable       # Optional manual staging of the verified GUI executable
+just standalone     # Optional manual console-subsystem desktop launcher
 ```
 
 There are no `page` or `mcp` subcommands. The optional console build still opens
@@ -26,9 +26,10 @@ fence rendering remain available inside the reader.
 ## GitHub Actions
 
 The bundle workflow keeps its existing Windows tests and binary verification.
-The portable upload still uses upload-artifact v7 with a single EXE and
-`archive: false`, without ZIP or README. The portable artifact is **QuietMark.exe**; internal build paths use
-`target/dx/quietmark`. Installer/console artifacts use QuietMark names.
+It builds and uploads only the Windows NSIS installer, as the
+`QuietMark-Windows-x64` artifact from `target/dx/quietmark/bundle/**/*-setup.exe`.
+No portable or console build or upload is performed in GitHub Actions.
+The optional local recipes above remain available for manual builds.
 
 Portable mode requires WebView2 already installed; the installer can download
 it when absent. Both use normal per-user data directories. No user data is
@@ -46,7 +47,7 @@ removed by the source cleanup or advanced-feature removal.
 
 The full-width layout state/CSS is retained because Full Screen uses it.
 RenderedSource moved from lenses to state/rendered_source.rs; it preserves
-source-copy and generation checks for highlights. IPC/arto-lsp is retained for
+source-copy and generation checks for highlights. IPC/quietmark-lsp is retained for
 single-instance file handoff and normal window coordination. No MCP server,
 AI provider, standalone HTML export/embed reader, or baseline comparison remains.
 
@@ -60,16 +61,24 @@ no Lenses/AI or Changes controls. Existing config files with removed fields
 should still load their normal reader settings; old removed-action shortcuts
 are treated as unknown and skipped by the existing binding resolver.
 
-This Linux environment verified the documented host-compatible suites and
-production assets, not a native Windows executable/installer or GUI session.
+The preceding release's documented host-compatible suites and production
+assets were verified on Linux, not a native Windows executable/installer or GUI
+session. The full internal rename has received static checks of the package
+graph, source names, configuration files and JavaScript/TypeScript syntax;
+rerun `just fmt`, `just test` and Windows CI to validate the renamed build.
 Historical RELEASE-NOTES files describe past versions. See QuietMark_Context.md
 and RELEASE-NOTES-0.1.0.md for the current identity and verification.
 
 ## Compatibility and provenance
 
-Private workspace crate/directory names and the JS bridge still use technical
-arto identifiers; these are internal contracts, not product metadata. Existing
-arto user-data paths remain so settings, notes and bookmarks are preserved.
+Workspace crate/directory names, the JS bridge and the IPC method namespace now
+use QuietMark identifiers. Config and reader data are stored in the `quietmark`
+directory under `%APPDATA%` and `%LOCALAPPDATA%`, respectively.
+When upgrading from a build that used the previous directory names, close the app,
+back up the old configuration and local-data directories, and copy their contents
+into the corresponding `quietmark` directories before launching. Do not overwrite
+newer files if the destination already exists. The old data is not deleted.
+External IPC clients must use the new `quietmark/` method namespace.
 The application bundle/IPC identifiers are com.theauthor.quietmark and
 com.theauthor.quietmark.sock. Original source attribution is in PROVENANCE.md.
 

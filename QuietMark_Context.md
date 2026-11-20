@@ -3,8 +3,8 @@
 Current source is **Quiet Mark v0.1.0**, updated 20 November 2026. Author and
 Publisher are both **The Author**, exactly as requested. The selected icon is
 the navy/champagne/ivory closed-Q and open book; production PNG/ICO assets are
-integrated. Native package/executable is quietmark/quietmark.exe and the direct
-portable artifact is QuietMark.exe. See RELEASE-NOTES-0.1.0.md.
+integrated. Native package/executable is quietmark/quietmark.exe. GitHub Actions
+produces only the Windows x64 installer. See RELEASE-NOTES-0.1.0.md.
 
 ## Current goal and user workflow
 
@@ -26,9 +26,9 @@ legacy Auto migration. Printing remains.
    runtime/CSS. AI-answer detached rendering and its feature-specific tests
    were also removed.
 2. MCP: the complete server crate, CLI subcommand and dependencies. Keep
-   arto-lsp/IPC: the desktop needs single-instance file handoff, readiness and
+   quietmark-lsp/IPC: the desktop needs single-instance file handoff, readiness and
    normal window coordination. A retained local IPC method is not an MCP server.
-3. HTML export/external Embed: arto-page and arto-frontend crates, CLI command,
+3. HTML export/external Embed: quietmark-page and quietmark-frontend crates, CLI command,
    page/embed entry points, separate library bundles, external embed stylesheet,
    scoped stylesheet build plugin and standalone idle backfill. Desktop Vite
    now builds main.js/main.css/sprite only. Local HTML code fences remain reader
@@ -40,8 +40,8 @@ legacy Auto migration. Printing remains.
 
 ## Architecture and shared contracts
 
-- Remaining workspace crates: quietmark (native Windows app), arto-config,
-  arto-keybindings, arto-lsp, arto-markdown and arto-types. The native package is quietmark; support crate names are stable internal aliases. Rust toolchain 1.99.0,
+- Remaining workspace crates: quietmark (native Windows app), quietmark-config,
+  quietmark-keybindings, quietmark-lsp, quietmark-markdown and quietmark-types. The native package is quietmark; all support crates use the QuietMark namespace. Rust toolchain 1.99.0,
   Dioxus 0.7.10/WebView2, Windows MSVC x64; frontend Node 24/pnpm 10.34.4/Vite.
 - RenderedSource moved from lenses.rs to state/rendered_source.rs and is
   re-exported by state.rs. Keep immutable source, path and monotonic generation:
@@ -79,26 +79,30 @@ mouse geometry/pixels and system integration still require native verification.
 ## Final identity and compatibility
 
 All workspace package versions and the portable harness are 0.1.0. The native
-Cargo package is quietmark; subcrate/directory names retain internal arto aliases.
+Cargo package, subcrate names and directories use the quietmark namespace.
 Dioxus name Quiet Mark, publisher The Author, bundle com.theauthor.quietmark,
 copyright Copyright 2026 The Author. About shows both Author and Publisher.
-The selected production PNG is crates/arto/assets/QuietMark.png, transparent
+The selected production PNG is crates/quietmark/assets/QuietMark.png, transparent
 outside the navy tile. platform/windows/QuietMark.ico has seven standard sizes.
 The Windows GUI/installer use that asset; no presentation number/margin remains.
 
-Windows output paths use target/dx/quietmark, with direct portable QuietMark.exe
-and QuietMark installer/console artifact names. The socket suffix is
-com.theauthor.quietmark.sock so an old Arto process cannot take the launch.
-Existing arto data directories are retained to preserve settings and annotations;
-JS bridge/protocol names remain stable internal contracts. Original attribution
+Windows output paths use target/dx/quietmark. GitHub Actions produces only the
+Windows installer artifact; portable and console recipes remain local-only.
+The socket suffix is
+com.theauthor.quietmark.sock so the original upstream app cannot take the launch.
+Settings and annotations are stored in the renamed quietmark data directories;
+see BUILD-WINDOWS.md for safe migration from older builds. The JS bridge and IPC
+method namespace have also been renamed throughout. Original attribution
 is retained in PROVENANCE.md separately from new product metadata. The default
 schema identity is urn:quietmark:config:0.1.0 with a local shipped schema; no
 unprovided new GitHub/homepage URL was fabricated. Original user-supplied schema
 settings continue to be preserved by the existing persistence policy.
 
 Build/acceptance: BUILD-WINDOWS.md and RELEASE-NOTES-0.1.0.md. Native Windows
-build/run and live GitHub Actions remain unverified on this Linux host. All
-1,062 host-compatible checks and production asset builds passed after rebranding.
+build/run and live GitHub Actions remain unverified on this Linux host. The
+1,062 host-compatible checks and production asset builds refer to the previous
+release before the full internal rename; the new namespace has static checks
+only and needs the Windows regression suite rerun.
 Earlier release notes/review/checkpoint documents are historical.
 
 ## Source inventory
@@ -125,305 +129,305 @@ RELEASE-NOTES-0.49.0.md
 RELEASE-NOTES-0.50.0.md
 VERSION
 clippy.toml
-crates/arto-config/Cargo.toml
-crates/arto-config/src/atomic_write.rs
-crates/arto-config/src/behavior.rs
-crates/arto-config/src/color_theme.rs
-crates/arto-config/src/directory_config.rs
-crates/arto-config/src/font_stack.rs
-crates/arto-config/src/full_screen_config.rs
-crates/arto-config/src/lib.rs
-crates/arto-config/src/persistence.rs
-crates/arto-config/src/reading_config.rs
-crates/arto-config/src/schema.rs
-crates/arto-config/src/sidebar_config.rs
-crates/arto-config/src/theme_config.rs
-crates/arto-config/src/typography_config.rs
-crates/arto-config/src/window_dimension.rs
-crates/arto-config/src/window_position_config.rs
-crates/arto-config/src/window_size_config.rs
-crates/arto-config/src/zoom_config.rs
-crates/arto-keybindings/Cargo.toml
-crates/arto-keybindings/src/action.rs
-crates/arto-keybindings/src/action_keys.rs
-crates/arto-keybindings/src/bindings.rs
-crates/arto-keybindings/src/codes.rs
-crates/arto-keybindings/src/context.rs
-crates/arto-keybindings/src/engine.rs
-crates/arto-keybindings/src/hint.rs
-crates/arto-keybindings/src/keymap.rs
-crates/arto-keybindings/src/lib.rs
-crates/arto-keybindings/src/presets.rs
-crates/arto-keybindings/src/presets/default.toml
-crates/arto-keybindings/src/presets/emacs.toml
-crates/arto-keybindings/src/presets/vim.toml
-crates/arto-keybindings/src/resolve.rs
-crates/arto-keybindings/src/shortcut.rs
-crates/arto-keybindings/tests/full_screen.rs
-crates/arto-keybindings/tests/tabs.rs
-crates/arto-lsp/Cargo.toml
-crates/arto-lsp/src/client.rs
-crates/arto-lsp/src/framing.rs
-crates/arto-lsp/src/jsonrpc.rs
-crates/arto-lsp/src/lib.rs
-crates/arto-lsp/src/methods.rs
-crates/arto-lsp/src/protocol.rs
-crates/arto-lsp/src/server.rs
-crates/arto-lsp/src/socket.rs
-crates/arto-lsp/src/writer.rs
-crates/arto-markdown/Cargo.toml
-crates/arto-markdown/src/block.rs
-crates/arto-markdown/src/engine.rs
-crates/arto-markdown/src/engine/annotate.rs
-crates/arto-markdown/src/engine/code.rs
-crates/arto-markdown/src/engine/hooks.rs
-crates/arto-markdown/src/engine/lines.rs
-crates/arto-markdown/src/engine/links.rs
-crates/arto-markdown/src/engine/outline.rs
-crates/arto-markdown/src/engine/reading.rs
-crates/arto-markdown/src/engine/source_map.rs
-crates/arto-markdown/src/engine/video.rs
-crates/arto-markdown/src/engine/wiki.rs
-crates/arto-markdown/src/error.rs
-crates/arto-markdown/src/frontmatter.rs
-crates/arto-markdown/src/headings.rs
-crates/arto-markdown/src/images.rs
-crates/arto-markdown/src/lib.rs
-crates/arto-markdown/src/line_endings.rs
-crates/arto-markdown/src/links.rs
-crates/arto-markdown/src/options.rs
-crates/arto-markdown/src/post_process.rs
-crates/arto-markdown/src/reading.rs
-crates/arto-markdown/src/remote_media.rs
-crates/arto-markdown/src/rewrite.rs
-crates/arto-markdown/src/sanitize.rs
-crates/arto-markdown/src/urls.rs
-crates/arto-markdown/tests/blocks.rs
-crates/arto-markdown/tests/links.rs
-crates/arto-markdown/tests/pipeline/alerts.rs
-crates/arto-markdown/tests/pipeline/containers.rs
-crates/arto-markdown/tests/pipeline/errors.rs
-crates/arto-markdown/tests/pipeline/images.rs
-crates/arto-markdown/tests/pipeline/line_endings.rs
-crates/arto-markdown/tests/pipeline/main.rs
-crates/arto-markdown/tests/pipeline/options.rs
-crates/arto-markdown/tests/pipeline/reading_profile.rs
-crates/arto-markdown/tests/pipeline/rebased_links.rs
-crates/arto-markdown/tests/pipeline/remote_media.rs
-crates/arto-markdown/tests/pipeline/source_ranges.rs
-crates/arto-markdown/tests/pipeline/tables.rs
-crates/arto-markdown/tests/pipeline/toc.rs
-crates/arto-markdown/tests/pipeline/video.rs
-crates/arto-markdown/tests/pipeline/wiki_links.rs
-crates/arto-markdown/tests/samples.rs
-crates/arto-markdown/tests/snapshots/samples__samples_headings_as_before@01-inline.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_headings_as_before@02-blocks.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_headings_as_before@03-math-and-diagrams.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_headings_as_before@04-frontmatter.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_headings_as_before@05-beyond-gfm.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_render_as_before@01-inline.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_render_as_before@02-blocks.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_render_as_before@03-math-and-diagrams.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_render_as_before@04-frontmatter.md.snap
-crates/arto-markdown/tests/snapshots/samples__samples_render_as_before@05-beyond-gfm.md.snap
-crates/arto-types/Cargo.toml
-crates/arto-types/src/file_open_behavior.rs
-crates/arto-types/src/lib.rs
-crates/arto-types/src/theme.rs
-crates/arto/Cargo.toml
-crates/arto/Dioxus.toml
-crates/arto/assets/.gitignore
-crates/arto/assets/QuietMark.png
-crates/arto/build.rs
-crates/arto/justfile
-crates/arto/src/assets.rs
-crates/arto/src/assets/frontend.rs
-crates/arto/src/assets/images.rs
-crates/arto/src/backlinks.rs
-crates/arto/src/bookmarks.rs
-crates/arto/src/cache.rs
-crates/arto/src/cli.rs
-crates/arto/src/components.rs
-crates/arto/src/components/app.rs
-crates/arto/src/components/app/capture_listener.rs
-crates/arto/src/components/app/drag_drop_overlay.rs
-crates/arto/src/components/app/drop_handlers.rs
-crates/arto/src/components/app/full_screen.rs
-crates/arto/src/components/app/goto_listener.rs
-crates/arto/src/components/app/keybinding_engine.rs
-crates/arto/src/components/app/listeners.rs
-crates/arto/src/components/app/mouse_navigation.rs
-crates/arto/src/components/app/ready_reporter.rs
-crates/arto/src/components/app/selection_listener.rs
-crates/arto/src/components/app/shortcut_overlay.rs
-crates/arto/src/components/app/wheel_zoom.rs
-crates/arto/src/components/app_menu.rs
-crates/arto/src/components/bookmark_button.rs
-crates/arto/src/components/content.rs
-crates/arto/src/components/content/context_menu.rs
-crates/arto/src/components/content/context_menu/copy_as.rs
-crates/arto/src/components/content/context_menu/copy_code_as.rs
-crates/arto/src/components/content/context_menu/copy_path_as.rs
-crates/arto/src/components/content/context_menu/copy_table_as.rs
-crates/arto/src/components/content/context_menu/data.rs
-crates/arto/src/components/content/context_menu/highlight_ops.rs
-crates/arto/src/components/content/context_menu/image_ops.rs
-crates/arto/src/components/content/context_menu/source_ops.rs
-crates/arto/src/components/content/context_menu_state.rs
-crates/arto/src/components/content/file_error_view.rs
-crates/arto/src/components/content/file_viewer.rs
-crates/arto/src/components/content/file_viewer/viewer_window_bridge.rs
-crates/arto/src/components/content/gutter.rs
-crates/arto/src/components/content/preferences_view.rs
-crates/arto/src/components/content/preferences_view/current_zoom.rs
-crates/arto/src/components/content/preferences_view/form_controls.rs
-crates/arto/src/components/content/preferences_view/form_controls/choice_row.rs
-crates/arto/src/components/content/preferences_view/form_controls/dimension_input.rs
-crates/arto/src/components/content/preferences_view/form_controls/directory_picker.rs
-crates/arto/src/components/content/preferences_view/form_controls/option_cards.rs
-crates/arto/src/components/content/preferences_view/form_controls/preference_item.rs
-crates/arto/src/components/content/preferences_view/form_controls/reset_line.rs
-crates/arto/src/components/content/preferences_view/form_controls/slider_input.rs
-crates/arto/src/components/content/preferences_view/form_controls/theme_picker.rs
-crates/arto/src/components/content/preferences_view/form_controls/toggle_row.rs
-crates/arto/src/components/content/preferences_view/main_view.rs
-crates/arto/src/components/content/preferences_view/tabs.rs
-crates/arto/src/components/content/preferences_view/tabs/about_tab.rs
-crates/arto/src/components/content/preferences_view/tabs/appearance_tab.rs
-crates/arto/src/components/content/preferences_view/tabs/keybindings_tab.rs
-crates/arto/src/components/content/preferences_view/tabs/markdown_tab.rs
-crates/arto/src/components/content/preferences_view/tabs/panel_tab.rs
-crates/arto/src/components/content/preferences_view/tabs/reading_tab.rs
-crates/arto/src/components/content/preferences_view/tabs/startup_tab.rs
-crates/arto/src/components/content/preferences_view/tabs/window_tab.rs
-crates/arto/src/components/content/search_handler.rs
-crates/arto/src/components/content/trace.rs
-crates/arto/src/components/content/welcome_view.rs
-crates/arto/src/components/context_menu.rs
-crates/arto/src/components/context_menu/menu_item.rs
-crates/arto/src/components/context_menu/position.rs
-crates/arto/src/components/document_name.rs
-crates/arto/src/components/find.rs
-crates/arto/src/components/header.rs
-crates/arto/src/components/header/breadcrumb_menu.rs
-crates/arto/src/components/highlight_card.rs
-crates/arto/src/components/icon.rs
-crates/arto/src/components/image_window.rs
-crates/arto/src/components/main_app.rs
-crates/arto/src/components/matched.rs
-crates/arto/src/components/math_window.rs
-crates/arto/src/components/mermaid_window.rs
-crates/arto/src/components/palette.rs
-crates/arto/src/components/pinned_marks.rs
-crates/arto/src/components/popover.rs
-crates/arto/src/components/preferences_window.rs
-crates/arto/src/components/preferences_window/diagnostics.js
-crates/arto/src/components/preferences_window/diagnostics.rs
-crates/arto/src/components/reading_time.rs
-crates/arto/src/components/reorder.rs
-crates/arto/src/components/sidebar.rs
-crates/arto/src/components/sidebar/context_menu.rs
-crates/arto/src/components/sidebar/file_explorer.rs
-crates/arto/src/components/sidebar/links.rs
-crates/arto/src/components/sidebar/quick_access.rs
-crates/arto/src/components/sidebar/rail.rs
-crates/arto/src/components/sidebar/recent.rs
-crates/arto/src/components/sidebar/row_actions.rs
-crates/arto/src/components/swatch_row.rs
-crates/arto/src/components/tabs.rs
-crates/arto/src/components/tabs/drag.rs
-crates/arto/src/components/theme_selector.rs
-crates/arto/src/components/user_highlights.rs
-crates/arto/src/components/viewer_window_shell.rs
-crates/arto/src/config.rs
-crates/arto/src/document_link.rs
-crates/arto/src/events.rs
-crates/arto/src/files.rs
-crates/arto/src/fuzzy.rs
-crates/arto/src/highlight_color.rs
-crates/arto/src/highlights.rs
-crates/arto/src/highlights/card.rs
-crates/arto/src/highlights/page.rs
-crates/arto/src/history.rs
-crates/arto/src/hooks.rs
-crates/arto/src/hooks/dismiss.rs
-crates/arto/src/hooks/icon_size.rs
-crates/arto/src/hooks/layout_budget.rs
-crates/arto/src/hooks/viewer_window.rs
-crates/arto/src/ipc.rs
-crates/arto/src/ipc/parked.rs
-crates/arto/src/ipc/queue.rs
-crates/arto/src/ipc/ready.rs
-crates/arto/src/ipc/request.rs
-crates/arto/src/ipc/state.rs
-crates/arto/src/ipc/subscribers.rs
-crates/arto/src/ipc/window_selection.rs
-crates/arto/src/keybindings.rs
-crates/arto/src/keybindings/accelerator.rs
-crates/arto/src/keybindings/dispatcher.rs
-crates/arto/src/keybindings/dispatcher/clipboard.rs
-crates/arto/src/keybindings/dispatcher/contents.rs
-crates/arto/src/keybindings/dispatcher/file.rs
-crates/arto/src/keybindings/dispatcher/highlight.rs
-crates/arto/src/keybindings/dispatcher/palette.rs
-crates/arto/src/keybindings/dispatcher/panel.rs
-crates/arto/src/keybindings/dispatcher/reveal.rs
-crates/arto/src/keybindings/dispatcher/search.rs
-crates/arto/src/keybindings/dispatcher/window.rs
-crates/arto/src/lib.rs
-crates/arto/src/link_preview.rs
-crates/arto/src/link_target.rs
-crates/arto/src/main.rs
-crates/arto/src/markdown.rs
-crates/arto/src/pinned_search.rs
-crates/arto/src/reading_time.rs
-crates/arto/src/roots.rs
-crates/arto/src/scroll_anchor.rs
-crates/arto/src/state.rs
-crates/arto/src/state/app_state.rs
-crates/arto/src/state/app_state/document.rs
-crates/arto/src/state/app_state/document/access.rs
-crates/arto/src/state/app_state/document/file_ops.rs
-crates/arto/src/state/app_state/document/history.rs
-crates/arto/src/state/app_state/document/model.rs
-crates/arto/src/state/app_state/focused_panel.rs
-crates/arto/src/state/app_state/full_screen.rs
-crates/arto/src/state/app_state/layout.rs
-crates/arto/src/state/app_state/sidebar.rs
-crates/arto/src/state/app_state/sidebar_cursor.rs
-crates/arto/src/state/app_state/tabs.rs
-crates/arto/src/state/app_state/zoom.rs
-crates/arto/src/state/persistence.rs
-crates/arto/src/state/rendered_source.rs
-crates/arto/src/tabs.rs
-crates/arto/src/text.rs
-crates/arto/src/theme.rs
-crates/arto/src/utils.rs
-crates/arto/src/utils/clipboard.rs
-crates/arto/src/utils/data_store.rs
-crates/arto/src/utils/file.rs
-crates/arto/src/utils/file_operations.rs
-crates/arto/src/utils/image.rs
-crates/arto/src/utils/kept_index.rs
-crates/arto/src/utils/page_runtime.rs
-crates/arto/src/utils/paths.rs
-crates/arto/src/utils/print.rs
-crates/arto/src/utils/screen.rs
-crates/arto/src/utils/source_lines.rs
-crates/arto/src/utils/task.rs
-crates/arto/src/utils/window_title.rs
-crates/arto/src/visits.rs
-crates/arto/src/watcher.rs
-crates/arto/src/window.rs
-crates/arto/src/window/child.rs
-crates/arto/src/window/icon.rs
-crates/arto/src/window/index.rs
-crates/arto/src/window/main.rs
-crates/arto/src/window/metrics.rs
-crates/arto/src/window/preferences.rs
-crates/arto/src/window/settings.rs
-crates/arto/src/window/types.rs
-crates/arto/strings/ui.json
+crates/quietmark-config/Cargo.toml
+crates/quietmark-config/src/atomic_write.rs
+crates/quietmark-config/src/behavior.rs
+crates/quietmark-config/src/color_theme.rs
+crates/quietmark-config/src/directory_config.rs
+crates/quietmark-config/src/font_stack.rs
+crates/quietmark-config/src/full_screen_config.rs
+crates/quietmark-config/src/lib.rs
+crates/quietmark-config/src/persistence.rs
+crates/quietmark-config/src/reading_config.rs
+crates/quietmark-config/src/schema.rs
+crates/quietmark-config/src/sidebar_config.rs
+crates/quietmark-config/src/theme_config.rs
+crates/quietmark-config/src/typography_config.rs
+crates/quietmark-config/src/window_dimension.rs
+crates/quietmark-config/src/window_position_config.rs
+crates/quietmark-config/src/window_size_config.rs
+crates/quietmark-config/src/zoom_config.rs
+crates/quietmark-keybindings/Cargo.toml
+crates/quietmark-keybindings/src/action.rs
+crates/quietmark-keybindings/src/action_keys.rs
+crates/quietmark-keybindings/src/bindings.rs
+crates/quietmark-keybindings/src/codes.rs
+crates/quietmark-keybindings/src/context.rs
+crates/quietmark-keybindings/src/engine.rs
+crates/quietmark-keybindings/src/hint.rs
+crates/quietmark-keybindings/src/keymap.rs
+crates/quietmark-keybindings/src/lib.rs
+crates/quietmark-keybindings/src/presets.rs
+crates/quietmark-keybindings/src/presets/default.toml
+crates/quietmark-keybindings/src/presets/emacs.toml
+crates/quietmark-keybindings/src/presets/vim.toml
+crates/quietmark-keybindings/src/resolve.rs
+crates/quietmark-keybindings/src/shortcut.rs
+crates/quietmark-keybindings/tests/full_screen.rs
+crates/quietmark-keybindings/tests/tabs.rs
+crates/quietmark-lsp/Cargo.toml
+crates/quietmark-lsp/src/client.rs
+crates/quietmark-lsp/src/framing.rs
+crates/quietmark-lsp/src/jsonrpc.rs
+crates/quietmark-lsp/src/lib.rs
+crates/quietmark-lsp/src/methods.rs
+crates/quietmark-lsp/src/protocol.rs
+crates/quietmark-lsp/src/server.rs
+crates/quietmark-lsp/src/socket.rs
+crates/quietmark-lsp/src/writer.rs
+crates/quietmark-markdown/Cargo.toml
+crates/quietmark-markdown/src/block.rs
+crates/quietmark-markdown/src/engine.rs
+crates/quietmark-markdown/src/engine/annotate.rs
+crates/quietmark-markdown/src/engine/code.rs
+crates/quietmark-markdown/src/engine/hooks.rs
+crates/quietmark-markdown/src/engine/lines.rs
+crates/quietmark-markdown/src/engine/links.rs
+crates/quietmark-markdown/src/engine/outline.rs
+crates/quietmark-markdown/src/engine/reading.rs
+crates/quietmark-markdown/src/engine/source_map.rs
+crates/quietmark-markdown/src/engine/video.rs
+crates/quietmark-markdown/src/engine/wiki.rs
+crates/quietmark-markdown/src/error.rs
+crates/quietmark-markdown/src/frontmatter.rs
+crates/quietmark-markdown/src/headings.rs
+crates/quietmark-markdown/src/images.rs
+crates/quietmark-markdown/src/lib.rs
+crates/quietmark-markdown/src/line_endings.rs
+crates/quietmark-markdown/src/links.rs
+crates/quietmark-markdown/src/options.rs
+crates/quietmark-markdown/src/post_process.rs
+crates/quietmark-markdown/src/reading.rs
+crates/quietmark-markdown/src/remote_media.rs
+crates/quietmark-markdown/src/rewrite.rs
+crates/quietmark-markdown/src/sanitize.rs
+crates/quietmark-markdown/src/urls.rs
+crates/quietmark-markdown/tests/blocks.rs
+crates/quietmark-markdown/tests/links.rs
+crates/quietmark-markdown/tests/pipeline/alerts.rs
+crates/quietmark-markdown/tests/pipeline/containers.rs
+crates/quietmark-markdown/tests/pipeline/errors.rs
+crates/quietmark-markdown/tests/pipeline/images.rs
+crates/quietmark-markdown/tests/pipeline/line_endings.rs
+crates/quietmark-markdown/tests/pipeline/main.rs
+crates/quietmark-markdown/tests/pipeline/options.rs
+crates/quietmark-markdown/tests/pipeline/reading_profile.rs
+crates/quietmark-markdown/tests/pipeline/rebased_links.rs
+crates/quietmark-markdown/tests/pipeline/remote_media.rs
+crates/quietmark-markdown/tests/pipeline/source_ranges.rs
+crates/quietmark-markdown/tests/pipeline/tables.rs
+crates/quietmark-markdown/tests/pipeline/toc.rs
+crates/quietmark-markdown/tests/pipeline/video.rs
+crates/quietmark-markdown/tests/pipeline/wiki_links.rs
+crates/quietmark-markdown/tests/samples.rs
+crates/quietmark-markdown/tests/snapshots/samples__samples_headings_as_before@01-inline.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_headings_as_before@02-blocks.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_headings_as_before@03-math-and-diagrams.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_headings_as_before@04-frontmatter.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_headings_as_before@05-beyond-gfm.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_render_as_before@01-inline.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_render_as_before@02-blocks.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_render_as_before@03-math-and-diagrams.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_render_as_before@04-frontmatter.md.snap
+crates/quietmark-markdown/tests/snapshots/samples__samples_render_as_before@05-beyond-gfm.md.snap
+crates/quietmark-types/Cargo.toml
+crates/quietmark-types/src/file_open_behavior.rs
+crates/quietmark-types/src/lib.rs
+crates/quietmark-types/src/theme.rs
+crates/quietmark/Cargo.toml
+crates/quietmark/Dioxus.toml
+crates/quietmark/assets/.gitignore
+crates/quietmark/assets/QuietMark.png
+crates/quietmark/build.rs
+crates/quietmark/justfile
+crates/quietmark/src/assets.rs
+crates/quietmark/src/assets/frontend.rs
+crates/quietmark/src/assets/images.rs
+crates/quietmark/src/backlinks.rs
+crates/quietmark/src/bookmarks.rs
+crates/quietmark/src/cache.rs
+crates/quietmark/src/cli.rs
+crates/quietmark/src/components.rs
+crates/quietmark/src/components/app.rs
+crates/quietmark/src/components/app/capture_listener.rs
+crates/quietmark/src/components/app/drag_drop_overlay.rs
+crates/quietmark/src/components/app/drop_handlers.rs
+crates/quietmark/src/components/app/full_screen.rs
+crates/quietmark/src/components/app/goto_listener.rs
+crates/quietmark/src/components/app/keybinding_engine.rs
+crates/quietmark/src/components/app/listeners.rs
+crates/quietmark/src/components/app/mouse_navigation.rs
+crates/quietmark/src/components/app/ready_reporter.rs
+crates/quietmark/src/components/app/selection_listener.rs
+crates/quietmark/src/components/app/shortcut_overlay.rs
+crates/quietmark/src/components/app/wheel_zoom.rs
+crates/quietmark/src/components/app_menu.rs
+crates/quietmark/src/components/bookmark_button.rs
+crates/quietmark/src/components/content.rs
+crates/quietmark/src/components/content/context_menu.rs
+crates/quietmark/src/components/content/context_menu/copy_as.rs
+crates/quietmark/src/components/content/context_menu/copy_code_as.rs
+crates/quietmark/src/components/content/context_menu/copy_path_as.rs
+crates/quietmark/src/components/content/context_menu/copy_table_as.rs
+crates/quietmark/src/components/content/context_menu/data.rs
+crates/quietmark/src/components/content/context_menu/highlight_ops.rs
+crates/quietmark/src/components/content/context_menu/image_ops.rs
+crates/quietmark/src/components/content/context_menu/source_ops.rs
+crates/quietmark/src/components/content/context_menu_state.rs
+crates/quietmark/src/components/content/file_error_view.rs
+crates/quietmark/src/components/content/file_viewer.rs
+crates/quietmark/src/components/content/file_viewer/viewer_window_bridge.rs
+crates/quietmark/src/components/content/gutter.rs
+crates/quietmark/src/components/content/preferences_view.rs
+crates/quietmark/src/components/content/preferences_view/current_zoom.rs
+crates/quietmark/src/components/content/preferences_view/form_controls.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/choice_row.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/dimension_input.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/directory_picker.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/option_cards.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/preference_item.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/reset_line.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/slider_input.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/theme_picker.rs
+crates/quietmark/src/components/content/preferences_view/form_controls/toggle_row.rs
+crates/quietmark/src/components/content/preferences_view/main_view.rs
+crates/quietmark/src/components/content/preferences_view/tabs.rs
+crates/quietmark/src/components/content/preferences_view/tabs/about_tab.rs
+crates/quietmark/src/components/content/preferences_view/tabs/appearance_tab.rs
+crates/quietmark/src/components/content/preferences_view/tabs/keybindings_tab.rs
+crates/quietmark/src/components/content/preferences_view/tabs/markdown_tab.rs
+crates/quietmark/src/components/content/preferences_view/tabs/panel_tab.rs
+crates/quietmark/src/components/content/preferences_view/tabs/reading_tab.rs
+crates/quietmark/src/components/content/preferences_view/tabs/startup_tab.rs
+crates/quietmark/src/components/content/preferences_view/tabs/window_tab.rs
+crates/quietmark/src/components/content/search_handler.rs
+crates/quietmark/src/components/content/trace.rs
+crates/quietmark/src/components/content/welcome_view.rs
+crates/quietmark/src/components/context_menu.rs
+crates/quietmark/src/components/context_menu/menu_item.rs
+crates/quietmark/src/components/context_menu/position.rs
+crates/quietmark/src/components/document_name.rs
+crates/quietmark/src/components/find.rs
+crates/quietmark/src/components/header.rs
+crates/quietmark/src/components/header/breadcrumb_menu.rs
+crates/quietmark/src/components/highlight_card.rs
+crates/quietmark/src/components/icon.rs
+crates/quietmark/src/components/image_window.rs
+crates/quietmark/src/components/main_app.rs
+crates/quietmark/src/components/matched.rs
+crates/quietmark/src/components/math_window.rs
+crates/quietmark/src/components/mermaid_window.rs
+crates/quietmark/src/components/palette.rs
+crates/quietmark/src/components/pinned_marks.rs
+crates/quietmark/src/components/popover.rs
+crates/quietmark/src/components/preferences_window.rs
+crates/quietmark/src/components/preferences_window/diagnostics.js
+crates/quietmark/src/components/preferences_window/diagnostics.rs
+crates/quietmark/src/components/reading_time.rs
+crates/quietmark/src/components/reorder.rs
+crates/quietmark/src/components/sidebar.rs
+crates/quietmark/src/components/sidebar/context_menu.rs
+crates/quietmark/src/components/sidebar/file_explorer.rs
+crates/quietmark/src/components/sidebar/links.rs
+crates/quietmark/src/components/sidebar/quick_access.rs
+crates/quietmark/src/components/sidebar/rail.rs
+crates/quietmark/src/components/sidebar/recent.rs
+crates/quietmark/src/components/sidebar/row_actions.rs
+crates/quietmark/src/components/swatch_row.rs
+crates/quietmark/src/components/tabs.rs
+crates/quietmark/src/components/tabs/drag.rs
+crates/quietmark/src/components/theme_selector.rs
+crates/quietmark/src/components/user_highlights.rs
+crates/quietmark/src/components/viewer_window_shell.rs
+crates/quietmark/src/config.rs
+crates/quietmark/src/document_link.rs
+crates/quietmark/src/events.rs
+crates/quietmark/src/files.rs
+crates/quietmark/src/fuzzy.rs
+crates/quietmark/src/highlight_color.rs
+crates/quietmark/src/highlights.rs
+crates/quietmark/src/highlights/card.rs
+crates/quietmark/src/highlights/page.rs
+crates/quietmark/src/history.rs
+crates/quietmark/src/hooks.rs
+crates/quietmark/src/hooks/dismiss.rs
+crates/quietmark/src/hooks/icon_size.rs
+crates/quietmark/src/hooks/layout_budget.rs
+crates/quietmark/src/hooks/viewer_window.rs
+crates/quietmark/src/ipc.rs
+crates/quietmark/src/ipc/parked.rs
+crates/quietmark/src/ipc/queue.rs
+crates/quietmark/src/ipc/ready.rs
+crates/quietmark/src/ipc/request.rs
+crates/quietmark/src/ipc/state.rs
+crates/quietmark/src/ipc/subscribers.rs
+crates/quietmark/src/ipc/window_selection.rs
+crates/quietmark/src/keybindings.rs
+crates/quietmark/src/keybindings/accelerator.rs
+crates/quietmark/src/keybindings/dispatcher.rs
+crates/quietmark/src/keybindings/dispatcher/clipboard.rs
+crates/quietmark/src/keybindings/dispatcher/contents.rs
+crates/quietmark/src/keybindings/dispatcher/file.rs
+crates/quietmark/src/keybindings/dispatcher/highlight.rs
+crates/quietmark/src/keybindings/dispatcher/palette.rs
+crates/quietmark/src/keybindings/dispatcher/panel.rs
+crates/quietmark/src/keybindings/dispatcher/reveal.rs
+crates/quietmark/src/keybindings/dispatcher/search.rs
+crates/quietmark/src/keybindings/dispatcher/window.rs
+crates/quietmark/src/lib.rs
+crates/quietmark/src/link_preview.rs
+crates/quietmark/src/link_target.rs
+crates/quietmark/src/main.rs
+crates/quietmark/src/markdown.rs
+crates/quietmark/src/pinned_search.rs
+crates/quietmark/src/reading_time.rs
+crates/quietmark/src/roots.rs
+crates/quietmark/src/scroll_anchor.rs
+crates/quietmark/src/state.rs
+crates/quietmark/src/state/app_state.rs
+crates/quietmark/src/state/app_state/document.rs
+crates/quietmark/src/state/app_state/document/access.rs
+crates/quietmark/src/state/app_state/document/file_ops.rs
+crates/quietmark/src/state/app_state/document/history.rs
+crates/quietmark/src/state/app_state/document/model.rs
+crates/quietmark/src/state/app_state/focused_panel.rs
+crates/quietmark/src/state/app_state/full_screen.rs
+crates/quietmark/src/state/app_state/layout.rs
+crates/quietmark/src/state/app_state/sidebar.rs
+crates/quietmark/src/state/app_state/sidebar_cursor.rs
+crates/quietmark/src/state/app_state/tabs.rs
+crates/quietmark/src/state/app_state/zoom.rs
+crates/quietmark/src/state/persistence.rs
+crates/quietmark/src/state/rendered_source.rs
+crates/quietmark/src/tabs.rs
+crates/quietmark/src/text.rs
+crates/quietmark/src/theme.rs
+crates/quietmark/src/utils.rs
+crates/quietmark/src/utils/clipboard.rs
+crates/quietmark/src/utils/data_store.rs
+crates/quietmark/src/utils/file.rs
+crates/quietmark/src/utils/file_operations.rs
+crates/quietmark/src/utils/image.rs
+crates/quietmark/src/utils/kept_index.rs
+crates/quietmark/src/utils/page_runtime.rs
+crates/quietmark/src/utils/paths.rs
+crates/quietmark/src/utils/print.rs
+crates/quietmark/src/utils/screen.rs
+crates/quietmark/src/utils/source_lines.rs
+crates/quietmark/src/utils/task.rs
+crates/quietmark/src/utils/window_title.rs
+crates/quietmark/src/visits.rs
+crates/quietmark/src/watcher.rs
+crates/quietmark/src/window.rs
+crates/quietmark/src/window/child.rs
+crates/quietmark/src/window/icon.rs
+crates/quietmark/src/window/index.rs
+crates/quietmark/src/window/main.rs
+crates/quietmark/src/window/metrics.rs
+crates/quietmark/src/window/preferences.rs
+crates/quietmark/src/window/settings.rs
+crates/quietmark/src/window/types.rs
+crates/quietmark/strings/ui.json
 frontend/.gitignore
 frontend/build/balanced-light.test.ts
 frontend/build/balanced-light.ts

@@ -1,6 +1,6 @@
 set windows-shell := ["pwsh", "-NoProfile", "-Command"]
 
-mod arto 'crates/arto'
+mod quietmark 'crates/quietmark'
 mod frontend
 
 [private]
@@ -8,24 +8,24 @@ default:
     @just --list
 
 setup: frontend::setup
-fmt: arto::fmt frontend::fmt
-fmt-check: arto::fmt-check frontend::fmt-check
-check: frontend::assets arto::check frontend::check
-test: frontend::assets arto::test frontend::test
+fmt: quietmark::fmt frontend::fmt
+fmt-check: quietmark::fmt-check frontend::fmt-check
+check: frontend::assets quietmark::check frontend::check
+test: frontend::assets quietmark::test frontend::test
 verify: fmt-check check test
-ci: verify arto::doc
-clean: arto::clean frontend::clean
+ci: verify quietmark::doc
+clean: quietmark::clean frontend::clean
 [windows]
-build: frontend::assets arto::build
+build: frontend::assets quietmark::build
 [windows]
-standalone: frontend::assets arto::standalone
+standalone: frontend::assets quietmark::standalone
 [windows]
-verify-bundle: arto::verify-bundle
+verify-bundle: quietmark::verify-bundle
 [windows]
 portable:
     pwsh -NoProfile -File platform/windows/prepare-portable.ps1
 [windows]
-open: arto::open
+open: quietmark::open
 
 [windows]
 dev: frontend::assets

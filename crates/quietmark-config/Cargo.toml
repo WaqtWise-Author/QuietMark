@@ -1,0 +1,25 @@
+[package]
+publish = false
+name = "quietmark-config"
+description = "QuietMark's user configuration: the config.json and keys.toml types and their on-disk location"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+keywords = ["config", "markdown", "settings"]
+categories = ["config"]
+
+[dependencies]
+# Sections owned by the crates that consume them.
+quietmark-keybindings.workspace = true
+quietmark-markdown = { workspace = true, features = ["schemars"] }
+quietmark-types = { workspace = true, features = ["schemars"] }
+dirs.workspace = true
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+indoc.workspace = true
+tempfile.workspace = true

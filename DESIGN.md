@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Arto
+name: QuietMark
 description: A private Windows Markdown reader that uses the Warm Gold icon and a quiet tabbed reading interface.
 typography:
   sans:
@@ -20,17 +20,17 @@ omitted:
     reason: Existing Dioxus components and their styles remain canonical; full-screen Contents extends the existing gutter with a named behavioral variant.
 ---
 
-# Arto interface maintenance
+# QuietMark interface maintenance
 
 ## Overview
 
-Arto is a desktop reading tool for personal use on Windows x64. Keep the application name Arto. The approved 0.47 icon is a warm cream-to-amber A on a black rounded tile; PNG/ICO artwork must agree. The visual reference is the existing
+QuietMark is a desktop reading tool for personal use on Windows x64. Keep the application name QuietMark. The approved 0.47 icon is a warm cream-to-amber A on a black rounded tile; PNG/ICO artwork must agree. The visual reference is the existing
 document reader: a quiet page, restrained controls, and the reader's chosen
 Primer theme. Avoid turning the welcome or About pages into marketing pages.
 
 The user requested removal of external project links, promotional copy and
 welcome header artwork. The welcome screen uses the original app icon with
-the name Arto; About keeps the icon, name, version, and configuration directory.
+the name QuietMark; About keeps the icon, name, version, and configuration directory.
 Recent documents, saved places and reading controls keep their existing behavior.
 
 ## Colors
@@ -60,7 +60,7 @@ palette values and references) → `reading-themes.ts` (functional role adapter)
 The adapter adjusts low-contrast source inks toward black/white only as needed
 to reach 4.5:1 for text on canvas, secondary surfaces, hover/active and semantic
 washes, and 3:1 for control boundaries/focus. Syntax text shares that baseline.
-These are Arto adaptations, not exact upstream ports. Custom highlight washes
+These are QuietMark adaptations, not exact upstream ports. Custom highlight washes
 use 18% ink; the original palettes retain 45%. Light/dark name prefixes remain
 canonical across native code, CSS, image sources and generated standalone pages.
 No external downloads happen at runtime or during a theme change.
@@ -76,7 +76,7 @@ changed. The same roles cover UI, table borders, links, syntax and child views.
 ## Typography
 
 The interface, menus, native dialog labels, generated pages and built-in AI
-recipe prompts use English only. Text is bundled in `crates/arto/strings/ui.json`
+recipe prompts use English only. Text is bundled in `crates/quietmark/strings/ui.json`
 and `frontend/src/strings.json`, with no OS language selection or translation
 catalog injection. Document font presets use Windows English font stacks;
 there is no CJK font selector, punctuation extension or character-based reading
@@ -179,7 +179,7 @@ margin changes while full screen is active, without reloading document HTML.
 | Scrollbar | Global application stylesheet | frontend/style/scrollbar.css | Existing scroll containers | Browser CSS preview and native check pending |
 
 Reuse `assets::app_icon_data_url()` for both welcome and About artwork.
-The welcome icon is decorative beside the Arto heading. The About path has
+The welcome icon is decorative beside the QuietMark heading. The About path has
 an accessible name. All existing menus and keyboard behavior remain owned by
 their shared Dioxus components and the Windows keybinding engine.
 

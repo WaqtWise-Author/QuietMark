@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const script = readFileSync(
-  "../crates/arto/src/components/preferences_window/diagnostics.js",
+  "../crates/quietmark/src/components/preferences_window/diagnostics.js",
   "utf8",
 );
 const globals = window as unknown as {
   interpreter: { run_from_bytes: (...args: unknown[]) => unknown };
-  __artoPreferencesDiagnostics?: { dispose: () => void };
+  __quietmarkPreferencesDiagnostics?: { dispose: () => void };
 };
 let reports: Record<string, unknown>[];
 let send: ReturnType<typeof vi.fn>;
@@ -28,7 +28,7 @@ beforeEach(() => {
   globals.interpreter = { run_from_bytes: vi.fn(() => "unchanged") };
 });
 afterEach(() => {
-  globals.__artoPreferencesDiagnostics?.dispose();
+  globals.__quietmarkPreferencesDiagnostics?.dispose();
   vi.useRealTimers();
   document.body.innerHTML = "";
 });
@@ -142,7 +142,7 @@ describe("Preferences diagnostic isolation", () => {
       "after-edit",
       "after-edit-settled",
     ]);
-    globals.__artoPreferencesDiagnostics!.dispose();
+    globals.__quietmarkPreferencesDiagnostics!.dispose();
     expect(globals.interpreter.run_from_bytes).toBe(run);
     document.dispatchEvent(new Event("input"));
     vi.advanceTimersByTime(1200);

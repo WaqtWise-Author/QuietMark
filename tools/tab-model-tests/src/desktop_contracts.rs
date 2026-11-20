@@ -73,7 +73,7 @@ fn scan(directory: &Path, expected: &BTreeSet<String>) -> usize {
 
 #[test]
 fn every_complete_window_initializer_including_test_fixtures_supplies_all_fields() {
-    let root = Path::new(env!("ARTO_DESKTOP_TEST_ROOT"));
+    let root = Path::new(env!("QUIETMARK_DESKTOP_TEST_ROOT"));
     let source = fs::read_to_string(root.join("window/main.rs")).unwrap();
     let parsed = syn::parse_file(&source).unwrap();
     let declaration = parsed

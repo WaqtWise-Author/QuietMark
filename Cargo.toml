@@ -9,17 +9,17 @@ authors = ["The Author"]
 edition = "2021"
 
 # Versions for crates used by more than one member live here so the members
-# cannot drift apart again (arto and the Quick Look crate once declared different `sha2`
+# cannot drift apart again (quietmark and the Quick Look crate once declared different `sha2`
 # majors). This only governs what our crates ask for; transitive dependencies
 # such as wry may still pull an older major alongside. Members reference these
 # with `<name>.workspace = true`.
 [workspace.dependencies]
 # Local workspace dependencies.
-arto-config = { path = "crates/arto-config", version = "0.1.0" }
-arto-lsp = { path = "crates/arto-lsp", version = "0.1.0" }
-arto-keybindings = { path = "crates/arto-keybindings", version = "0.1.0" }
-arto-markdown = { path = "crates/arto-markdown", version = "0.1.0" }
-arto-types = { path = "crates/arto-types", version = "0.1.0" }
+quietmark-config = { path = "crates/quietmark-config", version = "0.1.0" }
+quietmark-lsp = { path = "crates/quietmark-lsp", version = "0.1.0" }
+quietmark-keybindings = { path = "crates/quietmark-keybindings", version = "0.1.0" }
+quietmark-markdown = { path = "crates/quietmark-markdown", version = "0.1.0" }
+quietmark-types = { path = "crates/quietmark-types", version = "0.1.0" }
 
 anyhow = "1.0.104"
 base64 = "0.23.1"

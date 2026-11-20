@@ -1,6 +1,6 @@
 ---
 title: Frontmatter Sample
-author: Arto Team
+author: QuietMark Team
 date: 2025-01-07
 draft: false
 version: 1.0
@@ -61,7 +61,7 @@ lines at the top.
 
 ```rust
 fn main() {
-    println!("Hello, Arto!");
+    println!("Hello, QuietMark!");
 }
 ```
 

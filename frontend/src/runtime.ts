@@ -1,6 +1,6 @@
 import "../style/main.css";
 
-import { createArtoApi } from "./api";
+import { createQuietMarkApi } from "./api";
 import { refreshReadingPosition, setupReadingPosition } from "./reading-position";
 import { setupRowHover } from "./row-hover";
 import { setupScrollbarReach } from "./scrollbar-reach";
@@ -51,8 +51,8 @@ export function init(): void {
   };
   renderCoordinator.onRenderComplete(trackAfterRender);
 
-  // Expose Arto API on window for Rust interop
-  window.Arto = createArtoApi();
+  // Expose QuietMark API on window for Rust interop
+  window.QuietMark = createQuietMarkApi();
 
   // Set up keyboard interceptor event listeners
   keyboardInterceptor.setup();
@@ -61,7 +61,7 @@ export function init(): void {
   mouseNavigation.setup();
 
   // Listen for theme changes from Rust
-  document.addEventListener("arto:theme-changed", ((event: CustomEvent) => {
+  document.addEventListener("quietmark:theme-changed", ((event: CustomEvent) => {
     setCurrentTheme(event.detail);
   }) as EventListener);
 

@@ -1,6 +1,6 @@
 """Build QuietMark.ico from a square RGBA PNG, with the standard library alone.
 
-    python3 platform/windows/make-icon.py crates/arto/assets/QuietMark.png \
+    python3 platform/windows/make-icon.py crates/quietmark/assets/QuietMark.png \
         platform/windows/QuietMark.ico
 
 The result is committed rather than built: it changes only when the artwork

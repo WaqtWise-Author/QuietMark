@@ -50,7 +50,7 @@ export function finishTabDrag(id: number, x: number, y: number): number | null {
 
 declare global {
   interface Window {
-    ArtoTabs?: {
+    QuietMarkTabs?: {
       update: typeof updateTabDrag;
       finish: typeof finishTabDrag;
       cancel: typeof cancelTabDrag;
@@ -59,5 +59,5 @@ declare global {
 }
 
 export function initTabDrag(): void {
-  window.ArtoTabs = { update: updateTabDrag, finish: finishTabDrag, cancel: cancelTabDrag };
+  window.QuietMarkTabs = { update: updateTabDrag, finish: finishTabDrag, cancel: cancelTabDrag };
 }

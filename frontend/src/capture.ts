@@ -1,5 +1,5 @@
 /**
- * Pictures of what the document draws, for `arto/capture`.
+ * Pictures of what the document draws, for `quietmark/capture`.
  *
  * Drawn from the document with html2canvas rather than taken from the
  * screen, so a block out of view is captured where it stands and the reader
@@ -11,7 +11,7 @@ import { scrollContainer } from "./scroll-destination";
 import { readSourceRange } from "./source-range";
 import * as viewportQueue from "./viewport-queue";
 
-/** One picture, as `crates/arto-lsp`'s `CaptureResult` carries it. */
+/** One picture, as `crates/quietmark-lsp`'s `CaptureResult` carries it. */
 export interface Capture {
   /** Base64 of a PNG, without the `data:` prefix. */
   png: string;

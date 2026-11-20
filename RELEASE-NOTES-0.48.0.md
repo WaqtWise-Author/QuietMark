@@ -1,4 +1,4 @@
-# Arto 0.48.0 — Reading controls
+# QuietMark 0.48.0 — Reading controls
 
 Source update: 20 November 2026. Based on the supplied 0.47.0 tabs/CI source.
 This archive contains source and build configuration; it contains no Windows executable.
@@ -75,8 +75,8 @@ in tools/tab-model-tests/README.md. It is not a complete Windows build.
 Commands used for the portable Rust regressions:
 
 ```sh
-cargo test --locked -p arto-config -p arto-keybindings -p arto-markdown -p arto-lsp -p arto-types -p arto-page
-cargo clippy --locked -p arto-config -p arto-keybindings --all-targets -- -D warnings
+cargo test --locked -p quietmark-config -p quietmark-keybindings -p quietmark-markdown -p quietmark-lsp -p quietmark-types -p quietmark-page
+cargo clippy --locked -p quietmark-config -p quietmark-keybindings --all-targets -- -D warnings
 cargo test --locked --manifest-path tools/tab-model-tests/Cargo.toml
 ```
 

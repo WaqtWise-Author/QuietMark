@@ -1,5 +1,5 @@
 //! Production fixed-mode policy with only the native OS probe substituted.
-pub use arto_config::{ColorTheme, Theme};
+pub use quietmark_config::{ColorTheme, Theme};
 use dioxus::prelude::*;
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},

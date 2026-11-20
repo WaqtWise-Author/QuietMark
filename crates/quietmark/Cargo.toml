@@ -1,0 +1,90 @@
+[package]
+publish = false
+name = "quietmark"
+description = "Quiet Mark, a focused Markdown reader"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+keywords = ["markdown", "viewer", "github", "desktop", "dioxus"]
+categories = ["gui", "text-processing"]
+# The frontend bundle under assets/frontend is build output copied in by the
+# frontend build (see frontend/vite.config.ts), so git ignores it and a
+# package would not carry it. A release binary compiles those two files in,
+# which is what makes `cargo install quietmark` produce something that runs; list
+# them so a package that lost them cannot be published.
+include = [
+  "src/**",
+  "build.rs",
+  "strings/**",
+  "assets/QuietMark.png",
+  "assets/frontend/main.css",
+  "assets/frontend/main.js",
+  "assets/frontend/icons/tabler-sprite.svg",
+]
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[features]
+# Build the binary for Windows' console subsystem instead of its GUI one; see
+# the comment at the top of `src/main.rs` for which artifact wants which, and
+# `justfile`'s `standalone` recipe for where it is turned on. No effect off
+# Windows.
+windows-console = []
+
+[dependencies]
+anyhow.workspace = true
+arboard = "3.6.1"
+quietmark-config.workspace = true
+quietmark-lsp.workspace = true
+quietmark-keybindings.workspace = true
+quietmark-markdown.workspace = true
+base64.workspace = true
+dark-light = "3.0.0"
+chrono = { version = "0.4", features = ["serde"] }
+clap.workspace = true
+compile-time = "0.4"
+dirs.workspace = true
+dioxus = { version = "0.7.10", features = ["desktop"] }
+dioxus-desktop = "0.7.10"
+dotenvy = "0.15.7"
+html-escape.workspace = true
+image = "0.25.10"
+indoc.workspace = true
+notify-debouncer-full = "0.7.0"
+open = "5.4.3"
+parking_lot = "0.13"
+percent-encoding = "2.3"
+rfd = { version = "0.17.2", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio = { version = "1.52.3", features = ["io-util", "sync", "time"] }
+tracing.workspace = true
+ureq = "3.4"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "fmt"] }
+uuid = { version = "1.0", features = ["v4"] }
+display-info = "0.5.9"
+flate2 = "1.1"
+mouse_position = "0.1.4"
+nucleo-matcher = "0.3"
+ignore = "0.4"
+
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_Console",
+  "Win32_System_Threading",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+
+[build-dependencies]
+flate2 = "1.1"
+
+[dev-dependencies]
+dioxus-ssr = "0.7.10"
+tempfile.workspace = true
+tokio = { version = "1.52.3", features = ["macros", "rt", "sync", "time"] }

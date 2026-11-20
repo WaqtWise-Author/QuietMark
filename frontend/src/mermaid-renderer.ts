@@ -31,7 +31,7 @@ export function renderDiagrams(container: Element): Promise<void> {
 
 /**
  * Names the next diagram, whose ids Pele prefixes with it. A counter is unique
- * everywhere Arto draws: `crypto.randomUUID` is exposed in a secure context
+ * everywhere QuietMark draws: `crypto.randomUUID` is exposed in a secure context
  * alone, which neither the app's WebView on Windows nor Quick Look's is.
  */
 let nextDiagramNumber = 1;
@@ -63,7 +63,7 @@ export function diagramOptions(element: Element): RenderOptions {
  * that holds a formula; `null` leaves the label as its source.
  *
  * MathML rather than KaTeX's HTML: Safari places HTML inside an SVG's
- * `foreignObject` wrongly (WebKit bug 23113), and Arto's macOS views are
+ * `foreignObject` wrongly (WebKit bug 23113), and QuietMark's macOS views are
  * Safari's engine.
  */
 function typesetMath(tex: string, size: number): MathMarkup | null {

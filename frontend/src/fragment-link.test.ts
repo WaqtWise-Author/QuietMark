@@ -75,10 +75,10 @@ describe("fragment links", () => {
     page(`<h2 id="a">A</h2>`);
     document.body.insertAdjacentHTML(
       "beforeend",
-      `<div class="markdown-body" data-arto-apart><p><a href="#a">link</a></p></div>`,
+      `<div class="markdown-body" data-quietmark-apart><p><a href="#a">link</a></p></div>`,
     );
 
-    const event = click("[data-arto-apart] a");
+    const event = click("[data-quietmark-apart] a");
 
     expect(event.defaultPrevented).toBe(false);
     expect(scroll.toElement).not.toHaveBeenCalled();

@@ -1,6 +1,6 @@
 # Math and Diagrams
 
-KaTeX and Mermaid, rendered on the client from the source Arto keeps in the
+KaTeX and Mermaid, rendered on the client from the source QuietMark keeps in the
 page. Previous: [Block syntax](./02-blocks.md).
 
 ## Inline math
@@ -197,7 +197,7 @@ pie title Time spent
 
 ```mermaid
 mindmap
-  root((Arto))
+  root((QuietMark))
     Reading
       Tabs
       Windows

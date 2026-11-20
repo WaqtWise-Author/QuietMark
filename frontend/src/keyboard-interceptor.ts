@@ -1,4 +1,4 @@
-/// Keyboard interceptor for Arto keybinding system.
+/// Keyboard interceptor for QuietMark keybinding system.
 ///
 /// Intercepts keydown events in the bubble phase, skipping:
 /// - IME composition events
@@ -226,7 +226,7 @@ function handleKeydown(e: KeyboardEvent): void {
     mouseAnchorY = lastMouseY;
     document.body.classList.add("keyboard-navigating");
     // Re-show content cursor when switching from mouse to keyboard mode
-    window.Arto?.contentCursor?.show?.();
+    window.QuietMark?.contentCursor?.show?.();
   }
   const overlayOpen =
     key === "Escape" &&

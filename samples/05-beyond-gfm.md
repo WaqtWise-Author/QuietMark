@@ -3,14 +3,14 @@
 Nothing on this page is part of CommonMark or the GFM specification, and
 viewers disagree on it: GitHub renders some of it (emoji shortcodes, bare
 autolinks, math in table cells), a plain GFM renderer renders none of it, and
-Arto renders whatever subset its Markdown engine supports. That makes this
+QuietMark renders whatever subset its Markdown engine supports. That makes this
 file the place where an engine change becomes visible: every section shows
 the source in a code span, the rendered form right below it, and what the
 other renderers show instead. Previous: [Frontmatter](./04-frontmatter.md).
 
 Use it in two ways. After changing the engine, walk through it once and note
 which sections switched. When writing documents meant to look the same on
-GitHub and in Arto, avoid everything on this page except the constructs both
+GitHub and in QuietMark, avoid everything on this page except the constructs both
 render.
 
 ## Smart punctuation
@@ -87,7 +87,7 @@ Source: `[[README]]` and `[[README|Back to the index]]`
 
 **Engine with wiki links:** two links; the second shows the text after the bar.
 A target without a file extension names a Markdown document, so both open
-`README.md` inside Arto.
+`README.md` inside QuietMark.
 **Plain GFM:** the double brackets stay visible.
 
 ## Heading attributes
@@ -124,7 +124,7 @@ Source: `:tada: :rocket: :white_check_mark:`
 Shortcodes: :tada: :rocket: :white_check_mark:
 
 **GitHub:** three emoji.
-**Arto:** the shortcodes stay as text; use the emoji characters 🎉 🚀 ✅
+**QuietMark:** the shortcodes stay as text; use the emoji characters 🎉 🚀 ✅
 directly.
 
 ## Autolinks without a scheme
@@ -164,7 +164,7 @@ Source: a fenced block whose language is `html-embed`, holding HTML and a
 user-created content, the box fill and the arrows following the reader's
 theme; the link is plain text and neither the button nor the script's text
 appears.
-**Arto:** the same, in a frame as tall as the figure.
+**QuietMark:** the same, in a frame as tall as the figure.
 **GitHub and plain GFM renderers:** the source as an HTML code block.
 
 ---

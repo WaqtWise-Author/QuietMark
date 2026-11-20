@@ -37,7 +37,7 @@ Emphasis next to punctuation: **"quoted"** and **(parenthesized)** and **bold**.
 Single tildes: ~one tilde~.
 
 **Expected:** depends on the engine. GitHub renders single-tilde strikethrough.
-See the Subscript section of [Beyond GFM](./05-beyond-gfm.md) for what Arto's
+See the Subscript section of [Beyond GFM](./05-beyond-gfm.md) for what QuietMark's
 engine does with it.
 
 ## Inline code
@@ -72,17 +72,17 @@ Code spans keep Markdown literal: `**not bold**`, `[not a link](x)`, `$not math$
 **Expected:** every item except the last two is a link. The trailing dot after
 `page` and the closing parenthesis of the Wikipedia URL belong to the text and
 the URL respectively.
-**GitHub:** also links `www.example.com` and the email address; Arto's
+**GitHub:** also links `www.example.com` and the email address; QuietMark's
 behavior there depends on the engine.
 
 Links to other documents:
 
-- [Block syntax](./02-blocks.md) — opens in Arto
+- [Block syntax](./02-blocks.md) — opens in QuietMark
 - [A file that does not exist](./does-not-exist.md) — dimmed, opens nothing
 - [A non-Markdown file](./assets/sample.svg) — dimmed
 - [A section anchor](./02-blocks.md#tables) — opens the Tables section
 
-**Expected:** the first and the last navigate inside Arto, the last one
+**Expected:** the first and the last navigate inside QuietMark, the last one
 landing on the Tables heading; the missing file and the non-Markdown file
 are dimmed, and clicking the missing one does nothing.
 
@@ -107,7 +107,7 @@ An indented code block containing a URL:
 plain text inside a single link to `example.com/outer`, the quoted URLs
 link without the closing quote, the ellipsis and the comma stay outside the
 link, and the indented block shows the URL as plain code.
-**Arto:** the emphasized and quoted forms may render as text or as a link
+**QuietMark:** the emphasized and quoted forms may render as text or as a link
 with the closing punctuation inside it, the link-in-link-text form may break
 the outer link, and the indented block may show `<…>` around the URL; all
 of these depend on the engine and are fixed in the snapshot so a change is

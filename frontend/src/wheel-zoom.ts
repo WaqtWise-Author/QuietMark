@@ -18,7 +18,7 @@ export function onZoom(handler: (request: WheelZoomRequest) => void): void {
 export function showZoom(zoom: number, file?: string): void {
   if (
     file !== undefined &&
-    document.querySelector(".content [data-arto-loaded]")?.getAttribute("data-arto-loaded") !== file
+    document.querySelector(".content [data-quietmark-loaded]")?.getAttribute("data-quietmark-loaded") !== file
   )
     return;
   if (!Number.isFinite(zoom)) return;
@@ -58,8 +58,8 @@ export function setupWheelZoom(): void {
     event.preventDefault();
     event.stopImmediatePropagation();
     const file = document
-      .querySelector(".content [data-arto-loaded]")
-      ?.getAttribute("data-arto-loaded");
+      .querySelector(".content [data-quietmark-loaded]")
+      ?.getAttribute("data-quietmark-loaded");
     if (!file || !callback) return;
     const now = Date.now();
     if (

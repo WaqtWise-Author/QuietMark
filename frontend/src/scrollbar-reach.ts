@@ -33,7 +33,7 @@ export function reaching(x: number, y: number, box: DOMRect): boolean {
 /**
  * The scroller the bar belongs to.
  *
- * Dioxus can replace the element, and a page `arto page` wrote has none at
+ * Dioxus can replace the element, and a page `quietmark page` wrote has none at
  * all, so it is looked up rather than held.
  */
 let scroller: HTMLElement | null = null;

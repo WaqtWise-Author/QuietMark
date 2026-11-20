@@ -1,5 +1,5 @@
 [package]
-name = "arto-tab-model-tests"
+name = "quietmark-tab-model-tests"
 version = "0.1.0"
 edition = "2021"
 publish = false
@@ -8,13 +8,13 @@ publish = false
 
 [dependencies]
 tokio = { version = "1.52.3", features = ["rt", "sync", "macros", "time"] }
-arto-config = { path = "../../crates/arto-config" }
+quietmark-config = { path = "../../crates/quietmark-config" }
 dioxus-ssr = "=0.7.10"
 dioxus-html = { version = "=0.7.10", features = ["serialize"] }
-arto-lsp = { path = "../../crates/arto-lsp" }
-arto-types = { path = "../../crates/arto-types" }
+quietmark-lsp = { path = "../../crates/quietmark-lsp" }
+quietmark-types = { path = "../../crates/quietmark-types" }
 dioxus = { version = "=0.7.10", default-features = false, features = ["macro", "html", "signals", "hooks", "document"] }
-arto-keybindings = { path = "../../crates/arto-keybindings" }
+quietmark-keybindings = { path = "../../crates/quietmark-keybindings" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1"

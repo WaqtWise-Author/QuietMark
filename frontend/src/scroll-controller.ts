@@ -1,4 +1,4 @@
-/// Scroll controller for Arto keybinding system.
+/// Scroll controller for QuietMark keybinding system.
 ///
 /// Provides programmatic scroll control for the content area,
 /// called from Rust via document::eval().

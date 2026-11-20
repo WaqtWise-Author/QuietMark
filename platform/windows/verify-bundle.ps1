@@ -6,7 +6,7 @@
 #
 #   1. The subsystem. Windows starts a console-subsystem image with a console
 #      of its own whenever no terminal already has one — which is every way
-#      the installer offers to start Arto: a file association, the Start menu,
+#      the installer offers to start QuietMark: a file association, the Start menu,
 #      the desktop shortcut. Only a GUI-subsystem image is free of that, so the
 #      bundled binary must be one, and the single-file download built with
 #      `--features windows-console` must not.
@@ -15,7 +15,7 @@
 #      machine without it the loader refuses the image before `main` — the
 #      reader sees "VCRUNTIME140_1.dll was not found" and nothing else. The
 #      static CRT in .cargo/config.toml is what keeps those out.
-#   3. The icon, when one is named. Arto's .ico has to be linked into the
+#   3. The icon, when one is named. QuietMark's .ico has to be linked into the
 #      executable, or Explorer, the Start menu shortcut and every associated
 #      document show the Dioxus CLI's own default icon instead.
 #
@@ -77,7 +77,7 @@ $want = if ($Expect -eq 'gui') { $IMAGE_SUBSYSTEM_WINDOWS_GUI } else { $IMAGE_SU
 if ($subsystem -ne $want) {
     $names = @{ $IMAGE_SUBSYSTEM_WINDOWS_GUI = 'GUI'; $IMAGE_SUBSYSTEM_WINDOWS_CUI = 'console' }
     $found = if ($names.ContainsKey([int]$subsystem)) { $names[[int]$subsystem] } else { "subsystem $subsystem" }
-    throw "'$Path' is a $found binary, expected $Expect (see the comment at the top of crates/arto/src/main.rs)"
+    throw "'$Path' is a $found binary, expected $Expect (see the comment at the top of crates/quietmark/src/main.rs)"
 }
 
 # --- 2. Imported DLLs ---
@@ -151,7 +151,7 @@ if ($Icon) {
     $needle = $latin1.GetString($ico, $at, $largest)
     if ($haystack.IndexOf($needle, [System.StringComparison]::Ordinal) -lt 0) {
         throw ("'$Path' does not carry the icon from '$Icon'; the executable would show the " +
-            'Dioxus CLI''s default icon instead (see the icon list in crates/arto/Dioxus.toml)')
+            'Dioxus CLI''s default icon instead (see the icon list in crates/quietmark/Dioxus.toml)')
     }
 }
 

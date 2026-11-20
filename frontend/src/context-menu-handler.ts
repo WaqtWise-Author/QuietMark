@@ -500,7 +500,7 @@ export function setup(sendToRust: (data: ContextMenuData) => void): void {
       (event) => {
         const target = event.target as HTMLElement | null;
         if (!target?.closest(".markdown-body")) return;
-        window.Arto?.contentCursor?.clearCursor?.();
+        window.QuietMark?.contentCursor?.clearCursor?.();
       },
       true,
     );
@@ -557,7 +557,7 @@ export function setup(sendToRust: (data: ContextMenuData) => void): void {
     if (!selectionWasTheReaders) {
       window.getSelection()?.removeAllRanges();
       if (target.closest(".markdown-body")) {
-        window.Arto?.contentCursor?.setFromContextTarget?.(target);
+        window.QuietMark?.contentCursor?.setFromContextTarget?.(target);
       }
     }
 

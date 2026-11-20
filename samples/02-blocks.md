@@ -199,16 +199,16 @@ cargo build --release && cargo test --all
 
 ```toml
 [package]
-name = "arto"
+name = "quietmark"
 edition = "2021"
 ```
 
 ```json
-{ "name": "arto", "features": ["async", "serde"], "count": 3, "ok": true }
+{ "name": "quietmark", "features": ["async", "serde"], "count": 3, "ok": true }
 ```
 
 ```yaml
-title: Arto
+title: QuietMark
 tags: [markdown, reader]
 nested:
   key: value

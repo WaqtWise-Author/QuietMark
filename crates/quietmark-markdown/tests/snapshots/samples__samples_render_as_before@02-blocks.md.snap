@@ -1,0 +1,792 @@
+---
+source: crates/quietmark-markdown/tests/samples.rs
+expression: html
+input_file: samples/02-blocks.md
+---
+<h1 data-source-range="1:1-1:14">Block Syntax</h1>
+<p data-source-range="3:1-3:79">Structure above the paragraph level. Previous: <span data-md-link="./01-inline.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">Inline syntax</span>.</p>
+<h2 data-source-range="5:1-5:11">Headings</h2>
+<h1 data-source-range="7:1-7:9">Level 1</h1>
+<h2 data-source-range="8:1-8:10">Level 2</h2>
+<h3 data-source-range="9:1-9:11">Level 3</h3>
+<h4 data-source-range="10:1-10:12">Level 4</h4>
+<h5 data-source-range="11:1-11:13">Level 5</h5>
+<h6 data-source-range="12:1-12:14">Level 6</h6>
+<h1 data-source-range="14:1-15:22">Setext heading level 1</h1>
+<h2 data-source-range="17:1-18:22">Setext heading level 2</h2>
+<h3 data-source-range="20:1-20:60">Heading with <code>code</code>, <strong>bold</strong>, and a <span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span></h3>
+<h3 data-source-range="22:1-22:22">Additional heading</h3>
+<h3 data-source-range="24:1-24:18">Repeated Title</h3>
+<h3 data-source-range="26:1-26:18">Repeated Title</h3>
+<p data-source-range="28:1-32:68"><strong>Expected:</strong> six sizes, the two setext headings match levels 1 and 2, inline
+formatting inside headings is applied, and the table of contents lists every
+heading here including the additional one and both “Repeated Title” entries.
+Clicking either “Repeated Title” in the table of contents scrolls to the right
+one. Clicking the additional heading scrolls to its matching anchor.</p>
+<h2 data-source-range="34:1-34:13">Paragraphs</h2>
+<p data-source-range="36:1-37:47">A paragraph is one or more lines of text.
+Consecutive lines belong to the same paragraph.</p>
+<p data-source-range="39:1-40:49">A blank line starts a new paragraph. Leading spaces   are collapsed,
+and trailing spaces on the last line are ignored.</p>
+<p data-source-range="42:1-42:68"><strong>Expected:</strong> two paragraphs; the internal spacing is single spaces.</p>
+<h2 data-source-range="44:1-44:15">Block quotes</h2>
+<blockquote data-source-range="46:1-46:22">
+<p data-source-range="46:3-46:22">A single-line quote.</p>
+</blockquote>
+<blockquote data-source-range="48:1-51:39">
+<p data-source-range="48:3-49:47">A quote with <strong>formatting</strong>, <code>code</code>, and a <span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span>.
+The second line continues the same paragraph.</p>
+<p data-source-range="51:3-51:39">A second paragraph in the same quote.</p>
+</blockquote>
+<blockquote data-source-range="53:1-54:54">
+<p data-source-range="53:3-54:54">Lazy continuation: this line starts with the marker
+and this one does not, but still belongs to the quote.</p>
+</blockquote>
+<blockquote data-source-range="56:1-58:11">
+<p data-source-range="56:3-56:9">Level 1</p>
+<blockquote data-source-range="57:2-58:11">
+<p data-source-range="57:4-57:10">Level 2</p>
+<blockquote data-source-range="58:3-58:11">
+<p data-source-range="58:5-58:11">Level 3</p>
+</blockquote>
+</blockquote>
+</blockquote>
+<blockquote data-source-range="60:1-71:11">
+<p data-source-range="60:3-60:34">A quote containing other blocks:</p>
+<ul data-source-range="62:3-63:15">
+<li data-source-range="62:3-62:15">a list item</li>
+<li data-source-range="63:3-63:15">another one</li>
+</ul>
+<pre data-source-range="65:3-67:5"><code data-source-range="66:1-66:16" class="language-rust">fn quoted() {}
+</code></pre>
+<table data-source-range="69:3-71:11">
+<thead>
+<tr data-source-range="69:3-69:11">
+<th data-source-range="69:5-69:5">a</th>
+<th data-source-range="69:9-69:9">b</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source-range="71:3-71:11">
+<td data-source-range="71:5-71:5">1</td>
+<td data-source-range="71:9-71:9">2</td>
+</tr>
+</tbody>
+</table>
+</blockquote>
+<p data-source-range="73:1-74:77"><strong>Expected:</strong> a vertical bar on the left of every quote; three nested bars for
+the nested one; the list, code block, and table render inside the last quote.</p>
+<h2 data-source-range="76:1-76:8">Lists</h2>
+<h3 data-source-range="78:1-78:13">Unordered</h3>
+<ul data-source-range="80:1-85:25">
+<li data-source-range="80:1-80:15">Hyphen marker</li>
+<li data-source-range="81:1-84:17">Second item
+<ul data-source-range="82:3-84:17">
+<li data-source-range="82:3-82:26">Nested with two spaces</li>
+<li data-source-range="83:3-84:17">Another nested item
+<ul data-source-range="84:5-84:17">
+<li data-source-range="84:5-84:17">Third level</li>
+</ul>
+</li>
+</ul>
+</li>
+<li data-source-range="85:1-85:25">Back to the first level</li>
+</ul>
+<ul data-source-range="87:1-88:13">
+<li data-source-range="87:1-87:17">Asterisk marker</li>
+<li data-source-range="88:1-88:13">Second item</li>
+</ul>
+<ul data-source-range="90:1-91:13">
+<li data-source-range="90:1-90:13">Plus marker</li>
+<li data-source-range="91:1-91:13">Second item</li>
+</ul>
+<p data-source-range="93:1-94:31"><strong>Expected:</strong> three separate lists (marker changes start a new list), bullets
+change style per nesting level.</p>
+<h3 data-source-range="96:1-96:11">Ordered</h3>
+<ol data-source-range="98:1-102:8">
+<li data-source-range="98:1-98:8">First</li>
+<li data-source-range="99:1-101:19">Second
+<ol data-source-range="100:4-101:19">
+<li data-source-range="100:4-100:18">Nested first</li>
+<li data-source-range="101:4-101:19">Nested second</li>
+</ol>
+</li>
+<li data-source-range="102:1-102:8">Third</li>
+</ol>
+<ol start="3" data-source-range="104:1-106:7">
+<li data-source-range="104:1-104:37">Starts at three with a parenthesis</li>
+<li data-source-range="105:1-105:7">Four</li>
+<li data-source-range="106:1-106:7">Five</li>
+</ol>
+<p data-source-range="108:1-108:42"><strong>Expected:</strong> the second list starts at 3.</p>
+<h3 data-source-range="110:1-110:19">Loose and tight</h3>
+<ul data-source-range="112:1-117:16">
+<li data-source-range="112:1-112:16"><p data-source-range="112:3-112:16">Tight item one</p>
+</li>
+<li data-source-range="113:1-113:16"><p data-source-range="113:3-113:16">Tight item two</p>
+</li>
+<li data-source-range="115:1-115:16"><p data-source-range="115:3-115:16">Loose item one</p>
+</li>
+<li data-source-range="117:1-117:16"><p data-source-range="117:3-117:16">Loose item two</p>
+</li>
+</ul>
+<p data-source-range="119:1-120:9"><strong>Expected:</strong> the second list has vertical space between its items; the first
+does not.</p>
+<h3 data-source-range="122:1-122:27">Items containing blocks</h3>
+<ol data-source-range="124:1-138:35">
+<li data-source-range="124:1-136:20"><p data-source-range="124:4-124:20">A paragraph item.</p>
+<p data-source-range="126:4-126:43">A second paragraph inside the same item.</p>
+<pre data-source-range="128:4-130:6"><code data-source-range="129:1-129:33" class="language-bash">echo &quot;code inside a list item&quot;
+</code></pre>
+<blockquote data-source-range="132:4-132:32">
+<p data-source-range="132:6-132:32">A quote inside a list item.</p>
+</blockquote>
+<table data-source-range="134:4-136:20">
+<thead>
+<tr data-source-range="134:4-134:20">
+<th data-source-range="134:6-134:11">inside</th>
+<th data-source-range="134:15-134:18">list</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source-range="136:4-136:20">
+<td data-source-range="136:6-136:6">a</td>
+<td data-source-range="136:15-136:15">b</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li data-source-range="138:1-138:35"><p data-source-range="138:4-138:35">The next item, still numbered 2.</p>
+</li>
+</ol>
+<p data-source-range="140:1-141:41"><strong>Expected:</strong> everything between the two numbers is indented to the item’s
+text, and the numbering continues with 2.</p>
+<h3 data-source-range="143:1-143:14">Task lists</h3>
+<ul data-source-range="145:1-150:21">
+<li data-source-range="145:1-145:10"><input type="checkbox" checked disabled> Done</li>
+<li data-source-range="146:1-146:14"><input type="checkbox" disabled> Not done</li>
+<li data-source-range="147:1-149:24"><input type="checkbox" checked disabled> Done with <strong>bold</strong> and <code>code</code>
+<ul data-source-range="148:3-149:24">
+<li data-source-range="148:3-148:19"><input type="checkbox" disabled> Nested task</li>
+<li data-source-range="149:3-149:24"><input type="checkbox" checked disabled> Nested done task</li>
+</ul>
+</li>
+<li data-source-range="150:1-150:21"><input type="checkbox" disabled> <del>Struck</del> task</li>
+</ul>
+<p data-source-range="152:1-153:29"><strong>Expected:</strong> checkboxes instead of bullets, checked where marked, and the
+checkboxes are not clickable.</p>
+<h2 data-source-range="155:1-155:19">Horizontal rules</h2>
+<p data-source-range="157:1-157:35">Three markers render the same rule:</p>
+<hr data-source-range="159:1-159:3">
+<hr data-source-range="161:1-161:3">
+<hr data-source-range="163:1-163:3">
+<p data-source-range="165:1-165:47"><strong>Expected:</strong> three identical horizontal lines.</p>
+<h2 data-source-range="167:1-167:14">Code blocks</h2>
+<h3 data-source-range="169:1-169:26">Fenced with a language</h3>
+<pre data-source-range="171:1-177:3"><code data-source-range="172:1-176:1" class="language-rust">fn main() {
+    let numbers = vec![1, 2, 3, 4, 5];
+    let sum: i32 = numbers.iter().sum();
+    println!(&quot;Sum: {sum}&quot;);
+}
+</code></pre>
+<pre data-source-range="179:1-183:3"><code data-source-range="180:1-182:2" class="language-javascript">const greeting = (name) =&gt; {
+  console.log(`Hello, ${name}!`);
+};
+</code></pre>
+<pre data-source-range="185:1-192:3"><code data-source-range="186:1-191:23" class="language-python">def fibonacci(n):
+    &quot;&quot;&quot;Generate Fibonacci sequence up to n terms.&quot;&quot;&quot;
+    a, b = 0, 1
+    for _ in range(n):
+        yield a
+        a, b = b, a + b
+</code></pre>
+<pre data-source-range="194:1-198:3"><code data-source-range="195:1-197:41" class="language-bash">#!/usr/bin/env bash
+set -euo pipefail
+cargo build --release &amp;&amp; cargo test --all
+</code></pre>
+<pre data-source-range="200:1-204:3"><code data-source-range="201:1-203:16" class="language-toml">[package]
+name = &quot;quietmark&quot;
+edition = &quot;2021&quot;
+</code></pre>
+<pre data-source-range="206:1-208:3"><code data-source-range="207:1-207:79" class="language-json">{ &quot;name&quot;: &quot;quietmark&quot;, &quot;features&quot;: [&quot;async&quot;, &quot;serde&quot;], &quot;count&quot;: 3, &quot;ok&quot;: true }
+</code></pre>
+<pre data-source-range="210:1-215:3"><code data-source-range="211:1-214:12" class="language-yaml">title: QuietMark
+tags: [markdown, reader]
+nested:
+  key: value
+</code></pre>
+<pre data-source-range="217:1-226:3"><code data-source-range="218:1-225:2" class="language-diff"> fn calculate_sum(numbers: &amp;[i32]) -&gt; i32 {
+-    let mut sum = 0;
+-    for num in numbers {
+-        sum += num;
+-    }
+-    sum
++    numbers.iter().sum()
+ }
+</code></pre>
+<pre data-source-range="228:1-230:3"><code data-source-range="229:1-229:44" class="language-html">&lt;div class=&quot;card&quot;&gt;&lt;a href=&quot;#&quot;&gt;link&lt;/a&gt;&lt;/div&gt;
+</code></pre>
+<pre data-source-range="232:1-234:3"><code data-source-range="233:1-233:43" class="language-css">.card { color: tomato; border: 1px solid; }
+</code></pre>
+<pre data-source-range="236:1-238:3"><code data-source-range="237:1-237:61" class="language-sql">SELECT id, name FROM users WHERE active = true ORDER BY name;
+</code></pre>
+<p data-source-range="240:1-241:68"><strong>Expected:</strong> each block is highlighted for its language, the diff block colors
+removed and added lines, and every block has a copy button on hover.</p>
+<h3 data-source-range="243:1-243:29">Fenced without a language</h3>
+<pre data-source-range="245:1-248:3"><code data-source-range="246:1-247:31">plain text, no highlighting
+&lt;b&gt;tags are shown literally&lt;/b&gt;
+</code></pre>
+<p data-source-range="250:1-250:66"><strong>Expected:</strong> monospaced, no colors, the tags are visible as text.</p>
+<h3 data-source-range="252:1-252:36">Unknown language and info string</h3>
+<pre data-source-range="254:1-256:3"><code data-source-range="255:1-255:30" class="language-made-up-language">still rendered as a code block
+</code></pre>
+<p data-source-range="258:1-258:63"><strong>Expected:</strong> a plain code block; the info string is not shown.</p>
+<h3 data-source-range="260:1-260:40">Tilde fence and fence inside a fence</h3>
+<pre data-source-range="262:1-266:3"><code data-source-range="263:1-265:3" class="language-markdown">```rust
+fn inner() {}
+```
+</code></pre>
+<pre data-source-range="268:1-272:4"><code data-source-range="269:1-271:3" class="language-markdown">```
+three backticks inside four
+```
+</code></pre>
+<p data-source-range="274:1-274:77"><strong>Expected:</strong> two code blocks whose content shows the inner fences literally.</p>
+<h3 data-source-range="276:1-276:23">Indented code block</h3>
+<pre data-source-range="278:5-280:26"><code data-source-range="278:1-280:26">Four leading spaces make a code block.
+Indentation inside is preserved:
+    eight spaces here.
+</code></pre>
+<p data-source-range="282:1-282:65"><strong>Expected:</strong> a code block identical in style to the fenced ones.</p>
+<h3 data-source-range="284:1-284:14">Long lines</h3>
+<pre data-source-range="286:1-288:3"><code data-source-range="287:1-287:209" class="language-text">This line is intentionally long so that the code block has to scroll horizontally rather than wrap: 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789 0123456789
+</code></pre>
+<p data-source-range="290:1-291:16"><strong>Expected:</strong> a horizontal scrollbar inside the block; the page itself does not
+scroll sideways.</p>
+<h2 data-source-range="293:1-293:9">Tables</h2>
+<table data-source-range="295:1-298:59">
+<thead>
+<tr data-source-range="295:1-295:59">
+<th align="left" data-source-range="295:3-295:14">Left aligned</th>
+<th align="center" data-source-range="295:18-295:31">Center aligned</th>
+<th align="right" data-source-range="295:35-295:47">Right aligned</th>
+<th data-source-range="295:51-295:57">Default</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source-range="297:1-297:59">
+<td align="left" data-source-range="297:3-297:6">left</td>
+<td align="center" data-source-range="297:22-297:27">center</td>
+<td align="right" data-source-range="297:43-297:47">right</td>
+<td data-source-range="297:51-297:57">default</td>
+</tr>
+<tr data-source-range="298:1-298:59">
+<td align="left" data-source-range="298:3-298:3">a</td>
+<td align="center" data-source-range="298:24-298:24">b</td>
+<td align="right" data-source-range="298:47-298:47">c</td>
+<td data-source-range="298:51-298:51">d</td>
+</tr>
+</tbody>
+</table>
+<p data-source-range="300:1-300:60"><strong>Expected:</strong> the header and cells follow the alignment row.</p>
+<table data-source-range="302:1-310:52">
+<thead>
+<tr data-source-range="302:1-302:52">
+<th data-source-range="302:3-302:21">Formatting in cells</th>
+<th data-source-range="302:25-302:30">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source-range="304:1-304:52">
+<td data-source-range="304:3-304:8"><code>code</code></td>
+<td data-source-range="304:25-304:34">monospaced</td>
+</tr>
+<tr data-source-range="305:1-305:52">
+<td data-source-range="305:3-305:19"><strong>bold</strong> and <em>em</em></td>
+<td data-source-range="305:25-305:30">styled</td>
+</tr>
+<tr data-source-range="306:1-306:52">
+<td data-source-range="306:3-306:21"><span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span></td>
+<td data-source-range="306:25-306:39">opens the index</td>
+</tr>
+<tr data-source-range="307:1-307:52">
+<td data-source-range="307:3-307:12"><del>struck</del></td>
+<td data-source-range="307:25-307:38">struck through</td>
+</tr>
+<tr data-source-range="308:1-308:52">
+<td data-source-range="308:3-308:17">escaped pipe |</td>
+<td data-source-range="308:25-308:40">one visible pipe</td>
+</tr>
+<tr data-source-range="309:1-309:52">
+<td data-source-range="309:3-309:29"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgMjAwIDEwMCI+CiAgPHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiM0QTkwRTIiLz4KICA8dGV4dCB4PSIxMDAiIHk9IjUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIj4KICAgIFNhbXBsZSBJbWFnZQogIDwvdGV4dD4KPC9zdmc+Cg==" alt="img"></td>
+<td data-source-range="309:33-309:40">an image</td>
+</tr>
+<tr data-source-range="310:1-310:52">
+<td></td>
+<td data-source-range="310:25-310:40">empty first cell</td>
+</tr>
+</tbody>
+</table>
+<p data-source-range="312:1-313:60"><strong>Expected:</strong> inline formatting works inside cells; the <code>\|</code> shows as a pipe
+without splitting the cell; the empty cell keeps its column.</p>
+<table data-source-range="315:1-317:139">
+<thead>
+<tr data-source-range="315:1-315:139">
+<th data-source-range="315:3-315:6">Wide</th>
+<th data-source-range="315:10-315:14">table</th>
+<th data-source-range="315:18-315:21">with</th>
+<th data-source-range="315:25-315:28">many</th>
+<th data-source-range="315:32-315:38">columns</th>
+<th data-source-range="315:42-315:43">to</th>
+<th data-source-range="315:47-315:51">force</th>
+<th data-source-range="315:55-315:64">horizontal</th>
+<th data-source-range="315:68-315:76">scrolling</th>
+<th data-source-range="315:80-315:85">inside</th>
+<th data-source-range="315:89-315:91">the</th>
+<th data-source-range="315:95-315:99">table</th>
+<th data-source-range="315:103-315:109">wrapper</th>
+<th data-source-range="315:113-315:119">instead</th>
+<th data-source-range="315:123-315:124">of</th>
+<th data-source-range="315:128-315:130">the</th>
+<th data-source-range="315:134-315:137">page</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source-range="317:1-317:139">
+<td data-source-range="317:3-317:3">1</td>
+<td data-source-range="317:10-317:10">2</td>
+<td data-source-range="317:18-317:18">3</td>
+<td data-source-range="317:25-317:25">4</td>
+<td data-source-range="317:32-317:32">5</td>
+<td data-source-range="317:42-317:42">6</td>
+<td data-source-range="317:47-317:47">7</td>
+<td data-source-range="317:55-317:55">8</td>
+<td data-source-range="317:68-317:68">9</td>
+<td data-source-range="317:80-317:81">10</td>
+<td data-source-range="317:89-317:90">11</td>
+<td data-source-range="317:95-317:96">12</td>
+<td data-source-range="317:103-317:104">13</td>
+<td data-source-range="317:113-317:114">14</td>
+<td data-source-range="317:123-317:124">15</td>
+<td data-source-range="317:128-317:129">16</td>
+<td data-source-range="317:134-317:135">17</td>
+</tr>
+</tbody>
+</table>
+<p data-source-range="319:1-319:56"><strong>Expected:</strong> the table scrolls horizontally on its own.</p>
+<p data-source-range="321:1-321:23">Taller than the window:</p>
+<table data-source-range="323:1-384:29">
+<thead>
+<tr data-source-range="323:1-323:29">
+<th data-source-range="323:3-323:3">#</th>
+<th data-source-range="323:9-323:13">Label</th>
+<th data-source-range="323:19-323:24">Parity</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source-range="325:1-325:29">
+<td data-source-range="325:3-325:3">1</td>
+<td data-source-range="325:9-325:13">Row 1</td>
+<td data-source-range="325:19-325:21">odd</td>
+</tr>
+<tr data-source-range="326:1-326:29">
+<td data-source-range="326:3-326:3">2</td>
+<td data-source-range="326:9-326:13">Row 2</td>
+<td data-source-range="326:19-326:22">even</td>
+</tr>
+<tr data-source-range="327:1-327:29">
+<td data-source-range="327:3-327:3">3</td>
+<td data-source-range="327:9-327:13">Row 3</td>
+<td data-source-range="327:19-327:21">odd</td>
+</tr>
+<tr data-source-range="328:1-328:29">
+<td data-source-range="328:3-328:3">4</td>
+<td data-source-range="328:9-328:13">Row 4</td>
+<td data-source-range="328:19-328:22">even</td>
+</tr>
+<tr data-source-range="329:1-329:29">
+<td data-source-range="329:3-329:3">5</td>
+<td data-source-range="329:9-329:13">Row 5</td>
+<td data-source-range="329:19-329:21">odd</td>
+</tr>
+<tr data-source-range="330:1-330:29">
+<td data-source-range="330:3-330:3">6</td>
+<td data-source-range="330:9-330:13">Row 6</td>
+<td data-source-range="330:19-330:22">even</td>
+</tr>
+<tr data-source-range="331:1-331:29">
+<td data-source-range="331:3-331:3">7</td>
+<td data-source-range="331:9-331:13">Row 7</td>
+<td data-source-range="331:19-331:21">odd</td>
+</tr>
+<tr data-source-range="332:1-332:29">
+<td data-source-range="332:3-332:3">8</td>
+<td data-source-range="332:9-332:13">Row 8</td>
+<td data-source-range="332:19-332:22">even</td>
+</tr>
+<tr data-source-range="333:1-333:29">
+<td data-source-range="333:3-333:3">9</td>
+<td data-source-range="333:9-333:13">Row 9</td>
+<td data-source-range="333:19-333:21">odd</td>
+</tr>
+<tr data-source-range="334:1-334:29">
+<td data-source-range="334:3-334:4">10</td>
+<td data-source-range="334:9-334:14">Row 10</td>
+<td data-source-range="334:19-334:22">even</td>
+</tr>
+<tr data-source-range="335:1-335:29">
+<td data-source-range="335:3-335:4">11</td>
+<td data-source-range="335:9-335:14">Row 11</td>
+<td data-source-range="335:19-335:21">odd</td>
+</tr>
+<tr data-source-range="336:1-336:29">
+<td data-source-range="336:3-336:4">12</td>
+<td data-source-range="336:9-336:14">Row 12</td>
+<td data-source-range="336:19-336:22">even</td>
+</tr>
+<tr data-source-range="337:1-337:29">
+<td data-source-range="337:3-337:4">13</td>
+<td data-source-range="337:9-337:14">Row 13</td>
+<td data-source-range="337:19-337:21">odd</td>
+</tr>
+<tr data-source-range="338:1-338:29">
+<td data-source-range="338:3-338:4">14</td>
+<td data-source-range="338:9-338:14">Row 14</td>
+<td data-source-range="338:19-338:22">even</td>
+</tr>
+<tr data-source-range="339:1-339:29">
+<td data-source-range="339:3-339:4">15</td>
+<td data-source-range="339:9-339:14">Row 15</td>
+<td data-source-range="339:19-339:21">odd</td>
+</tr>
+<tr data-source-range="340:1-340:29">
+<td data-source-range="340:3-340:4">16</td>
+<td data-source-range="340:9-340:14">Row 16</td>
+<td data-source-range="340:19-340:22">even</td>
+</tr>
+<tr data-source-range="341:1-341:29">
+<td data-source-range="341:3-341:4">17</td>
+<td data-source-range="341:9-341:14">Row 17</td>
+<td data-source-range="341:19-341:21">odd</td>
+</tr>
+<tr data-source-range="342:1-342:29">
+<td data-source-range="342:3-342:4">18</td>
+<td data-source-range="342:9-342:14">Row 18</td>
+<td data-source-range="342:19-342:22">even</td>
+</tr>
+<tr data-source-range="343:1-343:29">
+<td data-source-range="343:3-343:4">19</td>
+<td data-source-range="343:9-343:14">Row 19</td>
+<td data-source-range="343:19-343:21">odd</td>
+</tr>
+<tr data-source-range="344:1-344:29">
+<td data-source-range="344:3-344:4">20</td>
+<td data-source-range="344:9-344:14">Row 20</td>
+<td data-source-range="344:19-344:22">even</td>
+</tr>
+<tr data-source-range="345:1-345:29">
+<td data-source-range="345:3-345:4">21</td>
+<td data-source-range="345:9-345:14">Row 21</td>
+<td data-source-range="345:19-345:21">odd</td>
+</tr>
+<tr data-source-range="346:1-346:29">
+<td data-source-range="346:3-346:4">22</td>
+<td data-source-range="346:9-346:14">Row 22</td>
+<td data-source-range="346:19-346:22">even</td>
+</tr>
+<tr data-source-range="347:1-347:29">
+<td data-source-range="347:3-347:4">23</td>
+<td data-source-range="347:9-347:14">Row 23</td>
+<td data-source-range="347:19-347:21">odd</td>
+</tr>
+<tr data-source-range="348:1-348:29">
+<td data-source-range="348:3-348:4">24</td>
+<td data-source-range="348:9-348:14">Row 24</td>
+<td data-source-range="348:19-348:22">even</td>
+</tr>
+<tr data-source-range="349:1-349:29">
+<td data-source-range="349:3-349:4">25</td>
+<td data-source-range="349:9-349:14">Row 25</td>
+<td data-source-range="349:19-349:21">odd</td>
+</tr>
+<tr data-source-range="350:1-350:29">
+<td data-source-range="350:3-350:4">26</td>
+<td data-source-range="350:9-350:14">Row 26</td>
+<td data-source-range="350:19-350:22">even</td>
+</tr>
+<tr data-source-range="351:1-351:29">
+<td data-source-range="351:3-351:4">27</td>
+<td data-source-range="351:9-351:14">Row 27</td>
+<td data-source-range="351:19-351:21">odd</td>
+</tr>
+<tr data-source-range="352:1-352:29">
+<td data-source-range="352:3-352:4">28</td>
+<td data-source-range="352:9-352:14">Row 28</td>
+<td data-source-range="352:19-352:22">even</td>
+</tr>
+<tr data-source-range="353:1-353:29">
+<td data-source-range="353:3-353:4">29</td>
+<td data-source-range="353:9-353:14">Row 29</td>
+<td data-source-range="353:19-353:21">odd</td>
+</tr>
+<tr data-source-range="354:1-354:29">
+<td data-source-range="354:3-354:4">30</td>
+<td data-source-range="354:9-354:14">Row 30</td>
+<td data-source-range="354:19-354:22">even</td>
+</tr>
+<tr data-source-range="355:1-355:29">
+<td data-source-range="355:3-355:4">31</td>
+<td data-source-range="355:9-355:14">Row 31</td>
+<td data-source-range="355:19-355:21">odd</td>
+</tr>
+<tr data-source-range="356:1-356:29">
+<td data-source-range="356:3-356:4">32</td>
+<td data-source-range="356:9-356:14">Row 32</td>
+<td data-source-range="356:19-356:22">even</td>
+</tr>
+<tr data-source-range="357:1-357:29">
+<td data-source-range="357:3-357:4">33</td>
+<td data-source-range="357:9-357:14">Row 33</td>
+<td data-source-range="357:19-357:21">odd</td>
+</tr>
+<tr data-source-range="358:1-358:29">
+<td data-source-range="358:3-358:4">34</td>
+<td data-source-range="358:9-358:14">Row 34</td>
+<td data-source-range="358:19-358:22">even</td>
+</tr>
+<tr data-source-range="359:1-359:29">
+<td data-source-range="359:3-359:4">35</td>
+<td data-source-range="359:9-359:14">Row 35</td>
+<td data-source-range="359:19-359:21">odd</td>
+</tr>
+<tr data-source-range="360:1-360:29">
+<td data-source-range="360:3-360:4">36</td>
+<td data-source-range="360:9-360:14">Row 36</td>
+<td data-source-range="360:19-360:22">even</td>
+</tr>
+<tr data-source-range="361:1-361:29">
+<td data-source-range="361:3-361:4">37</td>
+<td data-source-range="361:9-361:14">Row 37</td>
+<td data-source-range="361:19-361:21">odd</td>
+</tr>
+<tr data-source-range="362:1-362:29">
+<td data-source-range="362:3-362:4">38</td>
+<td data-source-range="362:9-362:14">Row 38</td>
+<td data-source-range="362:19-362:22">even</td>
+</tr>
+<tr data-source-range="363:1-363:29">
+<td data-source-range="363:3-363:4">39</td>
+<td data-source-range="363:9-363:14">Row 39</td>
+<td data-source-range="363:19-363:21">odd</td>
+</tr>
+<tr data-source-range="364:1-364:29">
+<td data-source-range="364:3-364:4">40</td>
+<td data-source-range="364:9-364:14">Row 40</td>
+<td data-source-range="364:19-364:22">even</td>
+</tr>
+<tr data-source-range="365:1-365:29">
+<td data-source-range="365:3-365:4">41</td>
+<td data-source-range="365:9-365:14">Row 41</td>
+<td data-source-range="365:19-365:21">odd</td>
+</tr>
+<tr data-source-range="366:1-366:29">
+<td data-source-range="366:3-366:4">42</td>
+<td data-source-range="366:9-366:14">Row 42</td>
+<td data-source-range="366:19-366:22">even</td>
+</tr>
+<tr data-source-range="367:1-367:29">
+<td data-source-range="367:3-367:4">43</td>
+<td data-source-range="367:9-367:14">Row 43</td>
+<td data-source-range="367:19-367:21">odd</td>
+</tr>
+<tr data-source-range="368:1-368:29">
+<td data-source-range="368:3-368:4">44</td>
+<td data-source-range="368:9-368:14">Row 44</td>
+<td data-source-range="368:19-368:22">even</td>
+</tr>
+<tr data-source-range="369:1-369:29">
+<td data-source-range="369:3-369:4">45</td>
+<td data-source-range="369:9-369:14">Row 45</td>
+<td data-source-range="369:19-369:21">odd</td>
+</tr>
+<tr data-source-range="370:1-370:29">
+<td data-source-range="370:3-370:4">46</td>
+<td data-source-range="370:9-370:14">Row 46</td>
+<td data-source-range="370:19-370:22">even</td>
+</tr>
+<tr data-source-range="371:1-371:29">
+<td data-source-range="371:3-371:4">47</td>
+<td data-source-range="371:9-371:14">Row 47</td>
+<td data-source-range="371:19-371:21">odd</td>
+</tr>
+<tr data-source-range="372:1-372:29">
+<td data-source-range="372:3-372:4">48</td>
+<td data-source-range="372:9-372:14">Row 48</td>
+<td data-source-range="372:19-372:22">even</td>
+</tr>
+<tr data-source-range="373:1-373:29">
+<td data-source-range="373:3-373:4">49</td>
+<td data-source-range="373:9-373:14">Row 49</td>
+<td data-source-range="373:19-373:21">odd</td>
+</tr>
+<tr data-source-range="374:1-374:29">
+<td data-source-range="374:3-374:4">50</td>
+<td data-source-range="374:9-374:14">Row 50</td>
+<td data-source-range="374:19-374:22">even</td>
+</tr>
+<tr data-source-range="375:1-375:29">
+<td data-source-range="375:3-375:4">51</td>
+<td data-source-range="375:9-375:14">Row 51</td>
+<td data-source-range="375:19-375:21">odd</td>
+</tr>
+<tr data-source-range="376:1-376:29">
+<td data-source-range="376:3-376:4">52</td>
+<td data-source-range="376:9-376:14">Row 52</td>
+<td data-source-range="376:19-376:22">even</td>
+</tr>
+<tr data-source-range="377:1-377:29">
+<td data-source-range="377:3-377:4">53</td>
+<td data-source-range="377:9-377:14">Row 53</td>
+<td data-source-range="377:19-377:21">odd</td>
+</tr>
+<tr data-source-range="378:1-378:29">
+<td data-source-range="378:3-378:4">54</td>
+<td data-source-range="378:9-378:14">Row 54</td>
+<td data-source-range="378:19-378:22">even</td>
+</tr>
+<tr data-source-range="379:1-379:29">
+<td data-source-range="379:3-379:4">55</td>
+<td data-source-range="379:9-379:14">Row 55</td>
+<td data-source-range="379:19-379:21">odd</td>
+</tr>
+<tr data-source-range="380:1-380:29">
+<td data-source-range="380:3-380:4">56</td>
+<td data-source-range="380:9-380:14">Row 56</td>
+<td data-source-range="380:19-380:22">even</td>
+</tr>
+<tr data-source-range="381:1-381:29">
+<td data-source-range="381:3-381:4">57</td>
+<td data-source-range="381:9-381:14">Row 57</td>
+<td data-source-range="381:19-381:21">odd</td>
+</tr>
+<tr data-source-range="382:1-382:29">
+<td data-source-range="382:3-382:4">58</td>
+<td data-source-range="382:9-382:14">Row 58</td>
+<td data-source-range="382:19-382:22">even</td>
+</tr>
+<tr data-source-range="383:1-383:29">
+<td data-source-range="383:3-383:4">59</td>
+<td data-source-range="383:9-383:14">Row 59</td>
+<td data-source-range="383:19-383:21">odd</td>
+</tr>
+<tr data-source-range="384:1-384:29">
+<td data-source-range="384:3-384:4">60</td>
+<td data-source-range="384:9-384:14">Row 60</td>
+<td data-source-range="384:19-384:22">even</td>
+</tr>
+</tbody>
+</table>
+<p data-source-range="386:1-389:70"><strong>Expected:</strong> while the table is read, its header row stays at the top of the
+view, over the rows scrolling beneath it, and leaves with the table’s last
+rows. A table wider than the page, like the one above, never pins its
+header, because it has to scroll sideways. Printed, nothing is pinned.</p>
+<p data-source-range="391:1-391:12">Header only:</p>
+<table data-source-range="393:1-394:19">
+<thead>
+<tr data-source-range="393:1-393:19">
+<th data-source-range="393:3-393:6">Just</th>
+<th data-source-range="393:10-393:17">a header</th>
+</tr>
+</thead>
+</table>
+<p data-source-range="396:1-396:52"><strong>Expected:</strong> a table with a header row and no body.</p>
+<h2 data-source-range="398:1-398:12">Footnotes</h2>
+<p data-source-range="400:1-401:31">A sentence with a footnote<sup><a href="#fn-1" id="fnref-1">1</a></sup>, another with a named one<sup><a href="#fn-named" id="fnref-named">2</a></sup>, and the
+first one referenced again<sup><a href="#fn-1" id="fnref-1-2">1</a></sup>.</p>
+<p data-source-range="412:1-414:49"><strong>Expected:</strong> superscript markers in the text, the definitions collected at
+the bottom of the document, each with a back-reference arrow, and the named
+footnote showing two paragraphs and a code block.</p>
+<h2 data-source-range="416:1-416:16">GitHub alerts</h2>
+<div class="markdown-alert markdown-alert-note" data-source-range="418:1-419:72" dir="auto">
+<p class="markdown-alert-title" dir="auto"><span class="alert-icon" data-alert-type="note"></span>NOTE</p>
+<p data-source-range="419:3-419:72">Useful information that users should know, even when skimming content.</p>
+</div>
+<div class="markdown-alert markdown-alert-tip" data-source-range="421:1-422:56" dir="auto">
+<p class="markdown-alert-title" dir="auto"><span class="alert-icon" data-alert-type="tip"></span>TIP</p>
+<p data-source-range="422:3-422:56">Helpful advice for doing things better or more easily.</p>
+</div>
+<div class="markdown-alert markdown-alert-important" data-source-range="424:1-425:59" dir="auto">
+<p class="markdown-alert-title" dir="auto"><span class="alert-icon" data-alert-type="important"></span>IMPORTANT</p>
+<p data-source-range="425:3-425:59">Key information users need to know to achieve their goal.</p>
+</div>
+<div class="markdown-alert markdown-alert-warning" data-source-range="427:1-428:68" dir="auto">
+<p class="markdown-alert-title" dir="auto"><span class="alert-icon" data-alert-type="warning"></span>WARNING</p>
+<p data-source-range="428:3-428:68">Urgent info that needs immediate user attention to avoid problems.</p>
+</div>
+<div class="markdown-alert markdown-alert-caution" data-source-range="430:1-431:62" dir="auto">
+<p class="markdown-alert-title" dir="auto"><span class="alert-icon" data-alert-type="caution"></span>CAUTION</p>
+<p data-source-range="431:3-431:62">Advises about risks or negative outcomes of certain actions.</p>
+</div>
+<div class="markdown-alert markdown-alert-note" data-source-range="433:1-443:26" dir="auto">
+<p class="markdown-alert-title" dir="auto"><span class="alert-icon" data-alert-type="note"></span>NOTE</p>
+<p data-source-range="434:3-434:31">An alert with several blocks:</p>
+<ul data-source-range="436:3-437:15">
+<li data-source-range="436:3-436:15">a list item</li>
+<li data-source-range="437:3-437:15">another one</li>
+</ul>
+<pre data-source-range="439:3-441:5"><code data-source-range="440:1-440:22" class="language-rust">fn inside_alert() {}
+</code></pre>
+<p data-source-range="443:3-443:26">And a closing paragraph.</p>
+</div>
+<div class="markdown-alert markdown-alert-note" data-source-range="445:1-446:21" dir="auto">
+<p class="markdown-alert-title" dir="auto"><span class="alert-icon" data-alert-type="note"></span>NOTE</p>
+<p data-source-range="446:3-446:21">A lowercase marker.</p>
+</div>
+<blockquote data-source-range="448:1-448:68">
+<p data-source-range="448:3-448:68">Not an alert: the marker [!NOTE] is not at the start of the quote.</p>
+</blockquote>
+<p data-source-range="450:1-455:60"><strong>Expected:</strong> five alerts with a colored bar and a title matching the kind, the
+multi-block alert keeps its list, code, and paragraph inside the bar, and the
+last quote is an ordinary quote with the bracketed text visible. The lowercase
+marker currently renders as an ordinary quote with <code>[!note]</code> visible, because
+only uppercase markers are recognized (tracked in #222); an engine that
+compares the marker case-insensitively shows a Note instead.</p>
+<h2 data-source-range="457:1-457:14">HTML blocks</h2>
+<details>
+<summary>Click to expand</summary>
+<p data-source-range="462:1-462:50">Markdown <strong>inside</strong> a details block still renders.</p>
+<ul data-source-range="464:1-465:9">
+<li data-source-range="464:1-464:11">list item</li>
+<li data-source-range="465:1-465:9">another</li>
+</ul>
+</details>
+<details open>
+<summary>Expanded by default</summary>
+<p data-source-range="472:1-472:44">The <code>open</code> attribute keeps this one visible.</p>
+</details>
+<div align="center">
+<p data-source-range="478:1-478:27">Centered block via a <code>div</code>.</p>
+</div>
+<table>
+  <tr><th>Raw</th><th>HTML table</th></tr>
+  <tr><td>a</td><td>b</td></tr>
+</table>
+<!-- An HTML comment block: nothing from it may appear in the output. -->
+<p data-source-range="489:1-490:35"><strong>Expected:</strong> a collapsed and an expanded disclosure, a centered paragraph, a
+table, and no trace of the comment.</p>
+<hr data-source-range="492:1-492:3">
+<p data-source-range="494:1-494:96">Previous: <span data-md-link="./01-inline.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">Inline syntax</span> · Next: <span data-md-link="./03-math-and-diagrams.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">Math and diagrams</span></p>
+<section class="footnotes" aria-label="Footnotes">
+<ol>
+<li id="fn-1" data-source-range="403:1-403:25" style="--footnote-backrefs: 2">
+<p data-source-range="403:7-403:25">The first footnote.</p>
+<span class="footnote-backrefs"><a href="#fnref-1" aria-label="Back to reference 1">↩</a> <a href="#fnref-1-2" aria-label="Back to reference 1, occurrence 2">↩</a>
+</span></li>
+<li id="fn-named" data-source-range="404:1-410:7" style="--footnote-backrefs: 1">
+<p data-source-range="404:11-404:45">A footnote with several paragraphs.</p>
+<p data-source-range="406:5-406:52">The second paragraph is indented by four spaces.</p>
+<pre data-source-range="408:5-410:7"><code data-source-range="409:1-409:35" class="language-rust">fn footnotes_can_hold_code() {}
+</code></pre>
+<span class="footnote-backrefs"><a href="#fnref-named" aria-label="Back to reference 2">↩</a>
+</span></li>
+</ol>
+</section>

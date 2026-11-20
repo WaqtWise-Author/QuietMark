@@ -1,11 +1,11 @@
 import { currentTheme, isDarkTheme } from "./theme";
 
 /**
- * Theme-aware `<picture>` follows the theme Arto is painting, not the OS's.
+ * Theme-aware `<picture>` follows the theme QuietMark is painting, not the OS's.
  *
  * GitHub's documented shape for a light/dark image is a `<source>` carrying
  * `media="(prefers-color-scheme: dark)"`. That query answers for the system,
- * and Arto's theme is its own setting: a reader on a light desktop reading in
+ * and QuietMark's theme is its own setting: a reader on a light desktop reading in
  * `dark_dimmed` would otherwise get the light artwork on the dark page, which
  * is the one combination the author drew two images to avoid.
  *
@@ -23,7 +23,7 @@ const ALWAYS = "(min-width: 0px)";
 /** False in every viewport there is — no `<source>` will be picked over it. */
 const NEVER = "(min-width: 999999px)";
 
-const ORIGINAL_MEDIA = "artoMedia";
+const ORIGINAL_MEDIA = "quietmarkMedia";
 
 export function applyPictureTheme(
   root: ParentNode = document,

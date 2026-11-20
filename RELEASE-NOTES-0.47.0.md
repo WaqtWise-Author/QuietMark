@@ -1,4 +1,4 @@
-# Arto 0.47.0 — document tabs and Warm Gold icon
+# QuietMark 0.47.0 — document tabs and Warm Gold icon
 
 Requested changes implemented in source on 18 November 2026.
 
@@ -64,7 +64,7 @@ Run `just verify` and `just build`, then `just verify-bundle` on Windows x64.
 
 ## Windows CI follow-up
 
-The corrected source package is `Arto-0.47.0-tabs-ci-fixes.zip`.
+The corrected source package is `QuietMark-0.47.0-tabs-ci-fixes.zip`.
 The reported E0004 and E0063 errors came from missing tab actions in the desktop
 label mapping and missing new fields in the native-window test fixture.
 Both are corrected, together with the related command-palette mappings and
@@ -73,4 +73,4 @@ English label expectations. The test requirement has not been bypassed.
 The expanded portable harness reproduced both original failures and passes all
 33 tests on the corrected source; 156 keybinding tests also pass. Full native
 Windows compilation and installer verification still require the Windows
-workflow. See Section 13 of `Arto Context.md` for details.
+workflow. See Section 13 of `QuietMark Context.md` for details.

@@ -13,14 +13,14 @@
  * looks the block up and measures it as it is now, so a height that has
  * changed since costs nothing.
  *
- * The Rust counterpart is `crates/arto/src/scroll_anchor.rs`, which carries
+ * The Rust counterpart is `crates/quietmark/src/scroll_anchor.rs`, which carries
  * these through the history entries and the navigation events.
  */
 
 import { scrollContainer, scrollerTop, settleAt } from "./scroll-destination";
 import { readSourceRange } from "./source-range";
 
-/** Where the reader is, as `crates/arto/src/scroll_anchor.rs` spells it. */
+/** Where the reader is, as `crates/quietmark/src/scroll_anchor.rs` spells it. */
 export interface ScrollAnchor {
   /** 1-based source line of the block at the top; 0 is the top of the document. */
   line: number;
@@ -83,7 +83,7 @@ function lineOf(block: HTMLElement): number | null {
  *
  * Everything here measures with `getBoundingClientRect` rather than
  * `offsetTop`: the app puts the document inside a `zoom:` wrapper (see
- * `crates/arto/src/components/content.rs`), and `offsetTop` reports a
+ * `crates/quietmark/src/components/content.rs`), and `offsetTop` reports a
  * zoomed element's position in its own unzoomed coordinate space while
  * `scrollTop` stays in the scroller's. Mixing the two puts the anchor a
  * factor of the zoom level away from the reader at any zoom but 100%.
@@ -134,7 +134,7 @@ export function currentAnchor(): ScrollAnchor {
  * Put the reader back where `anchor` says they were.
  *
  * Null is accepted because the app is the caller and it has a failure path
- * that sends one (`crates/arto/src/components/content/file_viewer.rs`).
+ * that sends one (`crates/quietmark/src/components/content/file_viewer.rs`).
  * Reading `line` off it would throw inside the MutationObserver that asked,
  * which loses the second phase of the restore along with the first.
  */

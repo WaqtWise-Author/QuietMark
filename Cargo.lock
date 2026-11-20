@@ -150,82 +150,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
 
 [[package]]
-name = "arto-config"
-version = "0.1.0"
-dependencies = [
- "arto-keybindings",
- "arto-markdown",
- "arto-types",
- "dirs 7.0.0",
- "indoc",
- "schemars",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "arto-keybindings"
-version = "0.1.0"
-dependencies = [
- "indoc",
- "keyboard-types",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml_edit 0.25.17+spec-1.1.0",
-]
-
-[[package]]
-name = "arto-lsp"
-version = "0.1.0"
-dependencies = [
- "arto-types",
- "interprocess",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "arto-markdown"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "html-escape",
- "indoc",
- "insta",
- "lol_html",
- "ox_content_allocator",
- "ox_content_ast",
- "ox_content_parser",
- "ox_content_renderer",
- "schemars",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "sha2 0.11.1",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "url",
-]
-
-[[package]]
-name = "arto-types"
-version = "0.1.0"
-dependencies = [
- "schemars",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
 name = "as-slice"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4710,10 +4634,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "arboard",
- "arto-config",
- "arto-keybindings",
- "arto-lsp",
- "arto-markdown",
  "base64 0.23.1",
  "chrono",
  "clap",
@@ -4736,6 +4656,10 @@ dependencies = [
  "open",
  "parking_lot 0.13.0",
  "percent-encoding",
+ "quietmark-config",
+ "quietmark-keybindings",
+ "quietmark-lsp",
+ "quietmark-markdown",
  "rfd",
  "serde",
  "serde_json",
@@ -4748,6 +4672,82 @@ dependencies = [
  "ureq",
  "uuid",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "quietmark-config"
+version = "0.1.0"
+dependencies = [
+ "dirs 7.0.0",
+ "indoc",
+ "quietmark-keybindings",
+ "quietmark-markdown",
+ "quietmark-types",
+ "schemars",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "quietmark-keybindings"
+version = "0.1.0"
+dependencies = [
+ "indoc",
+ "keyboard-types",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "toml_edit 0.25.17+spec-1.1.0",
+]
+
+[[package]]
+name = "quietmark-lsp"
+version = "0.1.0"
+dependencies = [
+ "interprocess",
+ "quietmark-types",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "quietmark-markdown"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "html-escape",
+ "indoc",
+ "insta",
+ "lol_html",
+ "ox_content_allocator",
+ "ox_content_ast",
+ "ox_content_parser",
+ "ox_content_renderer",
+ "schemars",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "sha2 0.11.1",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "url",
+]
+
+[[package]]
+name = "quietmark-types"
+version = "0.1.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

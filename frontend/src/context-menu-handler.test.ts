@@ -185,10 +185,10 @@ describe("setup", () => {
     `;
     document.caretRangeFromPoint = () => null;
 
-    window.Arto = {
-      ...window.Arto,
+    window.QuietMark = {
+      ...window.QuietMark,
       contentCursor: {
-        ...window.Arto?.contentCursor,
+        ...window.QuietMark?.contentCursor,
         clearCursor: () => false,
         setFromContextTarget: () => {},
       },

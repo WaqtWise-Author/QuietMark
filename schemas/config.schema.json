@@ -334,7 +334,7 @@
       ]
     },
     "ColorTheme": {
-      "description": "An original GitHub theme or an Arto reading-palette adaptation.\n\nEach name has a matching token block in the generated frontend stylesheet.\nOriginal GitHub identifiers are preserved. Reading adaptations keep the\nsame light/dark prefix so native controls, images and child views agree.\n\nGitHub also ships a high-contrast pairing for the dimmed and colour-vision\nthemes, applied when the operating system asks for increased contrast.\nThose are not offered as choices, here or on GitHub.",
+      "description": "An original GitHub theme or an QuietMark reading-palette adaptation.\n\nEach name has a matching token block in the generated frontend stylesheet.\nOriginal GitHub identifiers are preserved. Reading adaptations keep the\nsame light/dark prefix so native controls, images and child views agree.\n\nGitHub also ships a high-contrast pairing for the dimmed and colour-vision\nthemes, applied when the operating system asks for increased contrast.\nThose are not offered as choices, here or on GitHub.",
       "type": "string",
       "enum": [
         "light",
@@ -736,7 +736,7 @@
       ]
     },
     "ReadingConfig": {
-      "description": "How the reading of a document is measured and shown, and what Arto marks\non it beyond what it says.",
+      "description": "How the reading of a document is measured and shown, and what QuietMark marks\non it beyond what it says.",
       "type": "object",
       "properties": {
         "fullScreen": {

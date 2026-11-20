@@ -107,7 +107,7 @@
    Theme Colors
    ========================================
 
-   Every colour Arto uses resolves to a Primer functional token. The tokens
+   Every colour QuietMark uses resolves to a Primer functional token. The tokens
    for the original themes come from `@primer/primitives`, re-scoped onto this same
    `data-theme` attribute at build time, so naming a theme is all it takes to
    repaint the app — including the themes GitHub ships for high contrast and

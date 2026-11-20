@@ -2,7 +2,7 @@
    column of their own, wherever the note ends: after a wrapped paragraph, a
    code block or a list alike. The renderer gathers them into
    `.footnote-backrefs` after the note's last block (see the crate docs of
-   `arto-markdown`). */
+   `quietmark-markdown`). */
 /* Only the notes themselves: a list inside a note keeps Primer's spacing. */
 .markdown-body section.footnotes > ol > li {
   & + li {
@@ -50,7 +50,7 @@
     -webkit-mask: var(--footnote-backref-icon) center / 1.1em no-repeat;
     mask: var(--footnote-backref-icon) center / 1.1em no-repeat;
     /* Taken from the Tabler package rather than the icon sprite: the sprite
-       lives in the app's windows only, a pasted `arto page` or a Quick Look
+       lives in the app's windows only, a pasted `quietmark page` or a Quick Look
        preview has none, and a mask cannot draw a sprite's `<symbol>`. The
        build inlines the file as a data URL, so every page carries it. */
     --footnote-backref-icon: url("../../../node_modules/@tabler/icons/icons/outline/corner-left-up.svg");

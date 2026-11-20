@@ -5,7 +5,7 @@ $version = '0.7.10'
 $expected = '45eb4f87b7f86fdba8508ee7e0ef1f9e13cf8f2ffcc6a2d5858d0e8ea7dd1531'
 $binary = Join-Path $Destination 'dx.exe'
 if (-not (Test-Path $binary)) {
-    $archive = Join-Path $env:RUNNER_TEMP 'arto-dx.zip'
+    $archive = Join-Path $env:RUNNER_TEMP 'quietmark-dx.zip'
     $url = "https://github.com/DioxusLabs/dioxus/releases/download/v$version/dx-x86_64-pc-windows-msvc.zip"
     Invoke-WebRequest $url -OutFile $archive
     if ((Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {

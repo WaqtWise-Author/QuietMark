@@ -5,7 +5,7 @@
  * A footnote reference shows its note and a link to a heading on the page
  * shows that heading's section, both copied out of the page itself. A link
  * to another document (`span.md-link`, see the HTML contract in
- * `crates/arto-markdown/src/lib.rs`) is asked of the app, which renders
+ * `crates/quietmark-markdown/src/lib.rs`) is asked of the app, which renders
  * that document and answers through `resolve`; the part shown is cut out
  * of the answer here, by the same rules, so the heading ids it is matched
  * against are the ones the renderer wrote rather than a second guess at them.
@@ -30,7 +30,7 @@ export const LEAVE_GRACE_MS = 150;
 export const MAX_BLOCKS = 12;
 
 const POPOVER = "link-preview";
-const POPOVER_ID = "arto-link-preview";
+const POPOVER_ID = "quietmark-link-preview";
 const HEAD = "link-preview-head";
 const TITLE = "link-preview-title";
 const BODY = "link-preview-body";
@@ -290,7 +290,7 @@ function openDocument(link: string): () => void {
 
 function openHeading(heading: Element): () => void {
   return () => {
-    if (window.Arto?.scroll?.toHeading) window.Arto.scroll.toHeading(heading.id);
+    if (window.QuietMark?.scroll?.toHeading) window.QuietMark.scroll.toHeading(heading.id);
     else heading.scrollIntoView();
   };
 }
@@ -374,7 +374,7 @@ function show(anchor: HTMLElement, { title, excerpt, open }: Shown): void {
   const body = document.createElement("div");
   body.className = `markdown-body ${BODY}`;
   // Drawn here, by the rules of a preview, not by the page's renderers.
-  body.dataset.artoApart = "";
+  body.dataset.quietmarkApart = "";
   if (excerpt) {
     body.append(...excerpt.nodes);
   } else {

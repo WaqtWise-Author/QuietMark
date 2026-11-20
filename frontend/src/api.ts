@@ -26,8 +26,8 @@ import * as stickyTableHead from "./sticky-table-head";
 import { preparePrint, restorePrint } from "./theme-switch";
 import type { ScrollAnchor } from "./scroll-anchor";
 
-/** What the runtime publishes on `window.Arto` for the host to call into. */
-export interface ArtoApi {
+/** What the runtime publishes on `window.QuietMark` for the host to call into. */
+export interface QuietMarkApi {
   contextMenu: {
     setup: typeof setupContextMenu;
     restoreSelection: typeof restoreSelection;
@@ -42,7 +42,7 @@ export interface ArtoApi {
     /** Force a render pass for any content already in the DOM */
     schedule: () => void;
   };
-  /** Pictures of what the document draws, for `arto/capture`. */
+  /** Pictures of what the document draws, for `quietmark/capture`. */
   capture: {
     /** The top-level block a source line belongs to. */
     line: typeof capture.captureLine;
@@ -203,7 +203,7 @@ export interface ArtoApi {
 
 declare global {
   interface Window {
-    Arto: ArtoApi;
+    QuietMark: QuietMarkApi;
     /** Called from JavaScript when Math block click is detected */
     handleMathWindowOpen?: (source: string) => void;
     /** Called from JavaScript when Mermaid block click is detected */
@@ -215,7 +215,7 @@ declare global {
   }
 }
 
-export function createArtoApi(): ArtoApi {
+export function createQuietMarkApi(): QuietMarkApi {
   return {
     contextMenu: {
       setup: setupContextMenu,

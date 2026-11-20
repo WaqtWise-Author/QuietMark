@@ -178,7 +178,7 @@ let scheduled = false;
  * The scroller the listener is on.
  *
  * Dioxus can replace the element, and it does not exist at all in a page
- * `arto page` wrote, so the listener is attached where the element is found
+ * `quietmark page` wrote, so the listener is attached where the element is found
  * rather than once at startup.
  */
 let listening: HTMLElement | null = null;

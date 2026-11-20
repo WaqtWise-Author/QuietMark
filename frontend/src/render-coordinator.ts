@@ -10,11 +10,11 @@ import * as scrollAnchor from "./scroll-anchor";
 
 /**
  * The rendered documents this coordinator draws. A body marked
- * `data-arto-apart` — a link's preview — is set like a page but drawn by
+ * `data-quietmark-apart` — a link's preview — is set like a page but drawn by
  * whoever put it there: redrawing it here would clear what it drew, and
  * draw it by the page's rules rather than its own.
  */
-const PAGE_BODIES = ".markdown-body:not([data-arto-apart])";
+const PAGE_BODIES = ".markdown-body:not([data-quietmark-apart])";
 
 /**
  * Setup single-click listeners for Image blocks.
@@ -147,7 +147,7 @@ class RenderCoordinator {
     // Best effort for a print the app did not start itself. A listener cannot
     // delay the capture — the flush is asynchronous and `beforeprint` is not
     // awaited — so a print driven by the app goes through
-    // `window.Arto.print.prepare`, which awaits the same flush before the
+    // `window.QuietMark.print.prepare`, which awaits the same flush before the
     // dialog opens.
     this.#beforePrint = () => {
       void viewportQueue.flush();

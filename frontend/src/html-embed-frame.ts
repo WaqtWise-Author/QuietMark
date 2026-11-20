@@ -10,7 +10,7 @@
  * lets a figure follow the reader's theme.
  *
  * It is a string rather than a module because it is written into the frame
- * as text, and because `arto page` allowlists it by hash: a page's policy
+ * as text, and because `quietmark page` allowlists it by hash: a page's policy
  * reaches into a `srcdoc` frame, so a script of the frame's is held to it.
  * The build writes it out as `html-embed-frame.js` for that, and the two
  * stay one text by being this one constant. Plain ES5 for the same reason
@@ -28,11 +28,11 @@ export const FRAME_SCRIPT = `(function () {
   }
   function report() {
     var height = document.body.getBoundingClientRect().height;
-    parent.postMessage({ artoHtmlEmbed: "height", height: height }, "*");
+    parent.postMessage({ quietmarkHtmlEmbed: "height", height: height }, "*");
   }
   addEventListener("message", function (event) {
     var data = event.data;
-    if (event.source !== parent || !data || data.artoHtmlEmbed !== "theme") return;
+    if (event.source !== parent || !data || data.quietmarkHtmlEmbed !== "theme") return;
     if (data.theme === "light" || data.theme === "dark") {
       paint(data.theme);
       report();

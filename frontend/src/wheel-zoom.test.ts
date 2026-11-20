@@ -7,7 +7,7 @@ describe("Ctrl+wheel document zoom", () => {
     vi.useFakeTimers();
     callback.mockClear();
     document.body.innerHTML =
-      '<div class="app-container"><aside>Panel</aside><div class="content"><article data-arto-loaded="reading.md">Text</article></div></div>';
+      '<div class="app-container"><aside>Panel</aside><div class="content"><article data-quietmark-loaded="reading.md">Text</article></div></div>';
     target = document.querySelector("article")!;
     onZoom(callback);
     setupWheelZoom();
@@ -97,14 +97,14 @@ describe("Ctrl+wheel document zoom", () => {
   });
   test("tab changes reset pending deltas and tag new requests", () => {
     wheel(-30);
-    target.setAttribute("data-arto-loaded", "next.md");
+    target.setAttribute("data-quietmark-loaded", "next.md");
     wheel(-20);
     expect(callback).not.toHaveBeenCalled();
     wheel(-20);
     expect(callback).toHaveBeenCalledWith({ direction: "in", file: "next.md" });
   });
   test("loading or Welcome does not emit document changes", () => {
-    target.removeAttribute("data-arto-loaded");
+    target.removeAttribute("data-quietmark-loaded");
     expect(wheel(-100).defaultPrevented).toBe(true);
     expect(callback).not.toHaveBeenCalled();
   });

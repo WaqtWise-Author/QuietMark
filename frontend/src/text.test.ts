@@ -6,7 +6,7 @@ import { t } from "./text";
 describe("English text", () => {
   test("always uses bundled English", () => {
     const script = document.createElement("script");
-    script.id = "arto-i18n";
+    script.id = "quietmark-i18n";
     script.textContent = JSON.stringify({
       locale: "ja",
       messages: { frontend: { code_copy: { copy_image: "override" } } },

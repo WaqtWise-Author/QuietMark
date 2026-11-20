@@ -1,7 +1,7 @@
 /**
  * The reader's highlights, drawn on the page.
  *
- * The app keeps them (see `crates/arto/src/highlights.rs`) and hands this
+ * The app keeps them (see `crates/quietmark/src/highlights.rs`) and hands this
  * the ones on the document shown. Each is found again by its words (see
  * `text-anchor.ts`) and drawn as `mark.user-highlight` around the text it
  * covers, one mark per text node when it crosses several; what was found
@@ -469,7 +469,7 @@ function noteOf(id: string | undefined): string | undefined {
 }
 
 /** What the render coordinator knows the note tip by. */
-const TIP = "data-arto-highlight-tip";
+const TIP = "data-quietmark-highlight-tip";
 /** How far the tip keeps from the pointer, and from the window's edge. */
 const TIP_GAP = 12;
 

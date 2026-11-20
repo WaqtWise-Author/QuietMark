@@ -123,7 +123,7 @@ function addImageCopyButton(pre: HTMLPreElement, type: "mermaid" | "math"): void
  *
  * In the app the Rust side owns the clipboard — it holds one instance for the
  * process lifetime so Linux keeps ownership of what was copied — and registers
- * `window.rustCopyText` for the renderer to reach it. A page `arto page` wrote
+ * `window.rustCopyText` for the renderer to reach it. A page `quietmark page` wrote
  * and a Quick Look preview run this same renderer with no Rust side behind it,
  * so there the browser's own clipboard is all there is.
  *

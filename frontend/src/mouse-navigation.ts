@@ -10,7 +10,7 @@
  *
  * The Rust side registers the callback and turns a direction into
  * `Action::HistoryBack` / `Action::HistoryForward`; see
- * `crates/arto/src/components/app/mouse_navigation.rs`.
+ * `crates/quietmark/src/components/app/mouse_navigation.rs`.
  */
 
 /** Which way through the history a press asks to go. */

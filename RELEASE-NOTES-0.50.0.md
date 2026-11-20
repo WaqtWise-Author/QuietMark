@@ -1,4 +1,4 @@
-# Arto 0.50.0 — Full Screen, fixed themes and direct portable download
+# QuietMark 0.50.0 — Full Screen, fixed themes and direct portable download
 
 Updated from the delivered 0.49.0 source on 20 November 2026.
 
@@ -17,9 +17,9 @@ Updated from the delivered 0.49.0 source on 20 November 2026.
   existing error reporting. Old `theme.set_auto` custom shortcuts map to Light
   rather than breaking a shortcut file. Shared decoding and standalone HTML
   export keep their existing Auto compatibility.
-- Stage only the verified GUI `Arto.exe`; remove any obsolete README from
+- Stage only the verified GUI `QuietMark.exe`; remove any obsolete README from
   local staging. Upload that one file with `archive: false` in upload-artifact
-  v7. The artifact/download is named **Arto.exe**, without a ZIP or companion
+  v7. The artifact/download is named **QuietMark.exe**, without a ZIP or companion
   README. Direct downloads may be larger. Installer and console artifacts,
   binary verification, SHA-256 equality and WebView2 requirements are unchanged.
 
@@ -45,13 +45,13 @@ runs the desktop suite and verifies the GUI executable before upload.
 ## Windows acceptance
 
 1. Build on GitHub or run `just ci`, `just build`, `just verify-bundle` and
-   `just portable` on Windows. Download the individual **Arto.exe** artifact;
+   `just portable` on Windows. Download the individual **QuietMark.exe** artifact;
    confirm it arrives directly and opens without extracting a ZIP.
 2. Check the Full Width Content toolbar button is absent. Enter/exit Full
    Screen with its button, menu, F11 and Escape. Hover the button and verify
    the tooltip says only Full Screen. Check margins and original window layout.
 3. Select Light/Dark from the toolbar and Appearance settings. Verify there
-   are only two choices and changing Windows appearance does not change Arto.
+   are only two choices and changing Windows appearance does not change QuietMark.
    Test legacy Auto config/saved state once in each OS mode, then restart.
 4. Check maximized startup, tabs/detach, text selection/copy, whole-document
    copy, links, search, scrolling, full-screen hand panning, idle cursor hiding,

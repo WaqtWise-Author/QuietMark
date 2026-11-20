@@ -4,7 +4,7 @@ import { setupReaderHand, teardownReaderHand, HAND_DRAGGING } from "./reader-han
 vi.mock("./text-hit-test", () => ({ isTextAtPoint: () => false }));
 test("hand drag Escape runs before the existing fullscreen keyboard capture", () => {
   document.body.innerHTML =
-    '<div class="main-area distraction-free"><div class="content"><article data-arto-loaded="reading.md">Document</article></div></div>';
+    '<div class="main-area distraction-free"><div class="content"><article data-quietmark-loaded="reading.md">Document</article></div></div>';
   const content = document.querySelector<HTMLElement>(".content")!;
   vi.spyOn(content, "scrollTo").mockImplementation(() => {});
   const receive = vi.fn();

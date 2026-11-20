@@ -90,7 +90,7 @@
   color: var(--text-color);
 }
 
-/* The way back to the value Arto ships with, hanging under the control it
+/* The way back to the value QuietMark ships with, hanging under the control it
    belongs to. It exists only while the setting is off that value, so it is
    never a disabled thing taking up a line — and it names the value, which is
    the only place the reader can find out what it was. */

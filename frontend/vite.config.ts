@@ -44,11 +44,11 @@ function iconSpritePlugin(): Plugin {
 }
 
 /**
- * Re-scope Primer's theme token files onto Arto's `data-theme` attribute.
+ * Re-scope Primer's theme token files onto QuietMark's `data-theme` attribute.
  *
  * Upstream each theme is keyed by the pair GitHub's own markup carries —
  * `[data-color-mode="dark"][data-dark-theme="dark_dimmed"]` and an `auto`
- * variant guarded by `prefers-color-scheme`. Arto resolves `auto` itself and
+ * variant guarded by `prefers-color-scheme`. QuietMark resolves `auto` itself and
  * names the theme it wants outright, and a light theme has to be selectable
  * as the dark-mode theme (GitHub allows that too), which those selectors
  * cannot express: `light.css` only ever matches `data-light-theme`. So the
@@ -120,7 +120,7 @@ function buildPrimerThemes(): string {
 /**
  * Whether a theme is one GitHub swaps in for another when the operating
  * system asks for more contrast (`dark_dimmed_high_contrast` and the
- * colour-vision pairings) rather than one a user picks. Arto never names one,
+ * colour-vision pairings) rather than one a user picks. QuietMark never names one,
  * so its tokens would be dead weight in the bundle.
  */
 function isForcedContrastPairing(name: string): boolean {
@@ -217,7 +217,7 @@ const bundleConsumers: BundleConsumer[] = [
   // these three keeps the page's bundles, listed below, out of a binary that
   // already carries everything they hold.
   {
-    dir: path.resolve(import.meta.dirname, "../crates/arto/assets/frontend"),
+    dir: path.resolve(import.meta.dirname, "../crates/quietmark/assets/frontend"),
     files: ["main.js", "main.css", "icons/tabler-sprite.svg"],
   },
 ];

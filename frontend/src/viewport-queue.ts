@@ -55,7 +55,7 @@ let scroller: string | null = APP_SCROLLER;
  * Say which element the document scrolls in, or `null` when it scrolls with
  * the page.
  *
- * Arto's window is the only place `.content` means that. A host that places
+ * QuietMark's window is the only place `.content` means that. A host that places
  * the rendered document in a window of its own may have a `.content` for
  * anything at all, and an observer rooted there would never see a block of
  * ours come near.

@@ -9,7 +9,7 @@ const repository = path.resolve(import.meta.dirname, "../..");
 /** The theme names the app can put in `data-theme`, read from the enum. */
 function themesTheAppCanAskFor(): string[] {
   const source = readFileSync(
-    path.join(repository, "crates/arto-config/src/color_theme.rs"),
+    path.join(repository, "crates/quietmark-config/src/color_theme.rs"),
     "utf-8",
   );
   const names = source

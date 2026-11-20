@@ -12,7 +12,7 @@ describe("hand scrolling in full screen", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     document.body.innerHTML =
-      '<div class="app-container distraction-free" data-cursor-hide-delay-ms="3000"><div class="main-area distraction-free"><div class="content"><div data-arto-loaded="reading.md"><article class="markdown-body"><p>A line of text</p><a href="#"><span>Link</span></a><table><tbody><tr><td>Cell</td></tr></tbody></table><button>Copy</button><pre>Code</pre><img src="test.png"></article></div></div></div></div>';
+      '<div class="app-container distraction-free" data-cursor-hide-delay-ms="3000"><div class="main-area distraction-free"><div class="content"><div data-quietmark-loaded="reading.md"><article class="markdown-body"><p>A line of text</p><a href="#"><span>Link</span></a><table><tbody><tr><td>Cell</td></tr></tbody></table><button>Copy</button><pre>Code</pre><img src="test.png"></article></div></div></div></div>';
     content = document.querySelector(".content")!;
     p = document.querySelector("p")!;
     Object.defineProperties(content, {
@@ -152,13 +152,13 @@ describe("hand scrolling in full screen", () => {
     expect(has(HAND_DRAGGING)).toBe(false);
     expect(has(HAND_READY)).toBe(false);
     document.querySelector(".main-area")!.classList.add("distraction-free");
-    document.querySelector("[data-arto-loaded]")!.removeAttribute("data-arto-loaded");
+    document.querySelector("[data-quietmark-loaded]")!.removeAttribute("data-quietmark-loaded");
     pointer("pointerdown", { buttons: 1 });
     expect(has(HAND_DRAGGING)).toBe(false);
   });
   test("document changes and fullscreen exit cancel an ongoing drag", async () => {
     pointer("pointerdown", { buttons: 1 });
-    document.querySelector("[data-arto-loaded]")!.setAttribute("data-arto-loaded", "next.md");
+    document.querySelector("[data-quietmark-loaded]")!.setAttribute("data-quietmark-loaded", "next.md");
     await flush();
     expect(has(HAND_DRAGGING)).toBe(false);
     pointer("pointerdown", { buttons: 1 });

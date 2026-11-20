@@ -17,7 +17,7 @@
 
 import { readSourceRange } from "./source-range";
 
-/** Where a highlight is. Mirrors `TextAnchor` in `crates/arto/src/highlights.rs`. */
+/** Where a highlight is. Mirrors `TextAnchor` in `crates/quietmark/src/highlights.rs`. */
 export interface TextAnchor {
   exact: string;
   prefix: string;

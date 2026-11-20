@@ -23,7 +23,7 @@
   /* Floating helpers rendered outside the app container */
   .action-feedback,
   .zoom-feedback,
-  .markdown-viewer > [data-arto-change-marks],
+  .markdown-viewer > [data-quietmark-change-marks],
   .change-tip,
   .user-highlight-tip,
   /* Hover-activated copy buttons on code blocks */

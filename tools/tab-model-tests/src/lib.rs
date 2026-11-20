@@ -1,19 +1,19 @@
 //! Cross-platform tests of the production tab/document models, without WebView2.
 #![allow(dead_code, unused_imports)]
-#[path = "../../../crates/arto/src/state/app_state/document/model.rs"]
+#[path = "../../../crates/quietmark/src/state/app_state/document/model.rs"]
 mod document;
-#[path = "../../../crates/arto/src/history.rs"]
+#[path = "../../../crates/quietmark/src/history.rs"]
 mod history;
-#[path = "../../../crates/arto/src/scroll_anchor.rs"]
+#[path = "../../../crates/quietmark/src/scroll_anchor.rs"]
 mod scroll_anchor;
-#[path = "../../../crates/arto/src/text.rs"]
+#[path = "../../../crates/quietmark/src/text.rs"]
 mod text;
 mod state {
     pub(crate) use crate::clipboard_state::AppState;
     pub use crate::document::{Document, DocumentContent, Unreadable};
     pub use crate::rendered_source::RenderedSource;
 }
-#[path = "../../../crates/arto/src/tabs.rs"]
+#[path = "../../../crates/quietmark/src/tabs.rs"]
 mod tabs;
 
 // Compile the production desktop label functions against the complete Action
@@ -25,7 +25,7 @@ mod desktop_labels {
 #[cfg(test)]
 mod desktop_contracts;
 
-#[path = "../../../crates/arto/src/state/rendered_source.rs"]
+#[path = "../../../crates/quietmark/src/state/rendered_source.rs"]
 mod rendered_source;
 
 // Real Dioxus signals and VirtualDom; only the unrelated desktop state fields
@@ -54,7 +54,7 @@ mod clipboard_state {
 // Logical positions/sizes have no platform services. These host stand-ins let
 // the actual options method and tests run without loading Tao/GTK or WebView2.
 mod window_policy {
-    use arto_types::Theme;
+    use quietmark_types::Theme;
     use std::path::PathBuf;
     type WindowId = u64;
     #[derive(Clone, Copy, Debug, PartialEq)]
@@ -81,15 +81,15 @@ mod window_policy {
 }
 
 mod config {
-    pub use arto_config::*;
+    pub use quietmark_config::*;
 }
 
-#[path = "../../../crates/arto/src/cli.rs"]
+#[path = "../../../crates/quietmark/src/cli.rs"]
 mod cli;
 
 mod desktop_cli {
     use crate::cli::{parse_position, parse_size, ThemeArg};
-    use arto_lsp::{WindowExtent, WindowPoint};
+    use quietmark_lsp::{WindowExtent, WindowPoint};
     use clap::{Parser, ValueEnum};
     use std::path::PathBuf;
     const VERSION: &str = "reader-test";
@@ -117,13 +117,13 @@ mod events {
 mod components {
     pub mod theme_selector {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/theme_selector.rs"
         ));
     }
     pub mod icon {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/icon.rs"
         ));
     }
@@ -135,7 +135,7 @@ mod theme;
 
 // Compile the complete new bridge against real Dioxus document APIs, while
 // the focused AppState uses real signals and the production zoom methods.
-#[path = "../../../crates/arto/src/components/app/wheel_zoom.rs"]
+#[path = "../../../crates/quietmark/src/components/app/wheel_zoom.rs"]
 mod wheel_zoom_bridge;
 
 mod current_zoom_hook {

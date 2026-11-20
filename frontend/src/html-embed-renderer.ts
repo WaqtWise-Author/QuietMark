@@ -5,7 +5,7 @@
  * The markup is the document's, so it is never let into the page. It is
  * drawn in an `<iframe srcdoc>` sandboxed without the page's origin — nothing
  * in it can touch the page, the bridge to Rust, or storage — and the frame's
- * own Content-Security-Policy lets it run no script but the one Arto writes
+ * own Content-Security-Policy lets it run no script but the one QuietMark writes
  * into it and load nothing but images. The markup is also sanitized on the
  * way in, to what Zenn says an embed may use: no script, links that show as
  * text, no form controls but checkboxes and radios, nothing that loads
@@ -35,7 +35,7 @@ const FRAME_CLASS = "html-embed-frame";
  */
 export const FRAME_SELECTOR = `iframe.${FRAME_CLASS}`;
 
-/** The two themes Zenn names; Arto's are mapped onto them by darkness. */
+/** The two themes Zenn names; QuietMark's are mapped onto them by darkness. */
 type EmbedTheme = "light" | "dark";
 
 function embedTheme(theme: Theme): EmbedTheme {
@@ -128,7 +128,7 @@ function sanitize(markup: string): string {
 
 /**
  * The policy the frame runs under. A `srcdoc` frame also inherits the page's,
- * so where the page has one — `arto page` — both apply.
+ * so where the page has one — `quietmark page` — both apply.
  */
 function policy(nonce: string): string {
   return [
@@ -200,8 +200,8 @@ function listen(): void {
   listening = true;
   window.addEventListener("message", (event) => {
     const data: unknown = event.data;
-    if (typeof data !== "object" || data === null || !("artoHtmlEmbed" in data)) return;
-    if (data.artoHtmlEmbed !== "height" || !("height" in data)) return;
+    if (typeof data !== "object" || data === null || !("quietmarkHtmlEmbed" in data)) return;
+    if (data.quietmarkHtmlEmbed !== "height" || !("height" in data)) return;
     const height = frameHeight(data.height);
     if (height === null) return;
     for (const frame of Array.from(document.querySelectorAll(FRAME_SELECTOR))) {
@@ -278,7 +278,7 @@ function draw(block: HTMLElement, theme: Theme): void {
 
 /** Tell every frame drawn in `container` that the theme is now `theme`. */
 export function setHtmlEmbedTheme(container: ParentNode, theme: Theme): void {
-  const message = { artoHtmlEmbed: "theme", theme: embedTheme(theme) };
+  const message = { quietmarkHtmlEmbed: "theme", theme: embedTheme(theme) };
   for (const frame of Array.from(container.querySelectorAll(FRAME_SELECTOR))) {
     if (frame instanceof HTMLIFrameElement) {
       frame.contentWindow?.postMessage(message, "*");

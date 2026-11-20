@@ -4,45 +4,45 @@ use dioxus::prelude::*;
 mod form_controls {
     mod theme_picker {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/form_controls/theme_picker.rs"
         ));
     }
     pub use theme_picker::ThemePicker;
     mod reset_line {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/form_controls/reset_line.rs"
         ));
     }
     pub use reset_line::ResetLine;
     mod choice_row {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/form_controls/choice_row.rs"
         ));
     }
     mod option_cards {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/form_controls/option_cards.rs"
         ));
     }
     mod preference_item {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/form_controls/preference_item.rs"
         ));
     }
     mod slider_input {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/form_controls/slider_input.rs"
         ));
     }
     mod toggle_row {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/form_controls/toggle_row.rs"
         ));
     }
@@ -55,7 +55,7 @@ mod form_controls {
 mod tabs {
     pub mod appearance_tab {
         include!(concat!(
-            env!("ARTO_DESKTOP_TEST_ROOT"),
+            env!("QUIETMARK_DESKTOP_TEST_ROOT"),
             "/components/content/preferences_view/tabs/appearance_tab.rs"
         ));
     }
@@ -65,13 +65,13 @@ mod tabs {
 }
 
 fn settings() -> Element {
-    let config = use_signal(arto_config::Config::default);
+    let config = use_signal(quietmark_config::Config::default);
     let current_zoom = use_signal(|| 1.0);
     rsx! { tabs::reading_tab::ReadingTab {config, window_id: 1, current_zoom} }
 }
 fn disabled_settings() -> Element {
     let config = use_signal(|| {
-        let mut config = arto_config::Config::default();
+        let mut config = quietmark_config::Config::default();
         config.reading.full_screen.auto_hide_cursor = false;
         config
     });
@@ -85,11 +85,11 @@ fn render(app: fn() -> Element) -> String {
 }
 
 fn light_selector() -> Element {
-    let current_theme = use_signal(|| arto_types::Theme::Light);
+    let current_theme = use_signal(|| quietmark_types::Theme::Light);
     rsx! { crate::components::theme_selector::ThemeSelector { current_theme } }
 }
 fn dark_selector() -> Element {
-    let current_theme = use_signal(|| arto_types::Theme::Dark);
+    let current_theme = use_signal(|| quietmark_types::Theme::Dark);
     rsx! { crate::components::theme_selector::ThemeSelector { current_theme } }
 }
 #[test]
@@ -104,7 +104,7 @@ fn toolbar_theme_menu_offers_only_light_and_dark_with_one_selected() {
     }
 }
 fn appearance() -> Element {
-    let config = use_signal(arto_config::Config::default);
+    let config = use_signal(quietmark_config::Config::default);
     rsx! { tabs::appearance_tab::AppearanceTab { config } }
 }
 #[test]
@@ -114,8 +114,8 @@ fn default_theme_settings_offer_two_fixed_modes() {
     assert!(!html.contains("Follow system"));
     assert!(!html.contains("Auto"));
     assert_eq!(
-        arto_config::Config::default().theme.default_theme,
-        arto_types::Theme::Light
+        quietmark_config::Config::default().theme.default_theme,
+        quietmark_types::Theme::Light
     );
 }
 #[test]

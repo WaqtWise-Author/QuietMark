@@ -1,7 +1,7 @@
-# Arto Rendering Samples
+# QuietMark Rendering Samples
 
-These documents exercise every Markdown construct Arto renders. Open this
-directory in Arto (`arto samples/`) and walk through the files in order. Each
+These documents exercise every Markdown construct QuietMark renders. Open this
+directory in QuietMark (`quietmark samples/`) and walk through the files in order. Each
 section states what you should see, so a wrong rendering stands out without
 comparing against another viewer.
 
@@ -16,7 +16,7 @@ The files build on each other from small to large constructs:
 4. [Frontmatter](./04-frontmatter.md) — the YAML metadata table
 5. [Beyond GitHub Flavored Markdown](./05-beyond-gfm.md) — syntax outside
    the CommonMark and GFM specifications, which GitHub, plain GFM renderers,
-   and Arto's engine each treat differently; use it to see what an engine
+   and QuietMark's engine each treat differently; use it to see what an engine
    adds or drops
 
 [Stress](./stress.md) stands apart from the numbered files: a megabyte of
@@ -30,7 +30,7 @@ snapshot-tested.
 - A line starting with **Expected:** describes the correct rendering of the
   block right above it.
 - A line starting with **GitHub:** notes where GitHub's own rendering differs
-  from what Arto shows, so a difference is a known one rather than a bug.
+  from what QuietMark shows, so a difference is a known one rather than a bug.
 - Source text that must stay visible verbatim is repeated in a code span next
   to the example.
 
