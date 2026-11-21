@@ -10,8 +10,7 @@
 //! as one more argument, and a glob would import those only to shadow them.
 
 pub use quietmark_markdown::{
-    BlockKind, HeadingInfo, ImageResolution, RawHtml, ReadingBlock, ReadingProfile, RenderOptions,
-    SourcePosition, SourceRange,
+    HeadingInfo, ImageResolution, RawHtml, ReadingBlock, ReadingProfile, RenderOptions,
 };
 
 use crate::config::CONFIG;
@@ -60,18 +59,6 @@ pub fn extract_source_selection(
     selected_text: impl AsRef<str>,
 ) -> Option<String> {
     quietmark_markdown::extract_source_selection(source, selected_text, &render_options())
-}
-
-/// The content of one rendered block, read out of the source it was
-/// rendered from, with the same preferences so that the same text counts as
-/// syntax.
-pub fn block_content(
-    source: impl AsRef<str>,
-    kind: BlockKind,
-    range: &SourceRange,
-    until: Option<SourcePosition>,
-) -> Option<String> {
-    quietmark_markdown::block_content(source.as_ref(), kind, range, until, &render_options())
 }
 
 /// The preferences a preview of another document is rendered with: the

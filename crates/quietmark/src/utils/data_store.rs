@@ -1,11 +1,6 @@
-//! Files the app keeps as data rather than as cache: one record per file in
-//! a directory of its own, written whole or not at all, and trimmed to a
-//! size by dropping the records used longest ago — or one value in one JSON
-//! file ([`JsonFile`]), shared by every window ([`Shared`]).
-//!
-//! Data because a new build clears the caches, and what is kept here is the
-//! reader's own — answers that took minutes to write, the version of a
-//! document they last read.
+//! Persistent reader data: records written atomically, or one value in one
+//! JSON file ([`JsonFile`]), shared by every window ([`Shared`]).
+//! Reader data, such as bookmarks and highlights, is independent of caches.
 
 use quietmark_config::Access;
 use parking_lot::{RwLock, RwLockReadGuard};
@@ -15,44 +10,16 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 use tokio::sync::broadcast;
 
 /// Write `bytes` to `path` whole or not at all: a reader never sees half a
 /// record, even when the app stops half-way through writing one.
 ///
-/// What is kept here is the reader's own — copies of what they read, what
-/// was said about it — so a directory or a record this creates is readable
+/// What is kept here is the reader's own — saved annotations and reading
+/// state — so a directory or a record this creates is readable
 /// by its owner alone, whatever the documents themselves allow.
 pub(crate) fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
     quietmark_config::write_atomically(path, bytes, Access::Private)
-}
-
-/// Remove the records in `root` used longest ago until the rest fit in
-/// `max_bytes`, never `keep` — the one just written. Files named in `aside`
-/// are not records: they are neither counted nor removed.
-pub(crate) fn evict(root: &Path, max_bytes: u64, keep: &Path, aside: &[&str]) {
-    let Ok(entries) = fs::read_dir(root) else {
-        return;
-    };
-    let mut records: Vec<(PathBuf, u64, SystemTime)> = entries
-        .filter_map(Result::ok)
-        .filter(|entry| !aside.iter().any(|name| entry.file_name() == *name))
-        .filter_map(|entry| {
-            let metadata = entry.metadata().ok()?;
-            Some((entry.path(), metadata.len(), metadata.modified().ok()?))
-        })
-        .collect();
-    let mut total: u64 = records.iter().map(|(_, size, _)| size).sum();
-    records.sort_by_key(|(_, _, modified)| *modified);
-    for (path, size, _) in records {
-        if total <= max_bytes {
-            break;
-        }
-        if path != keep && fs::remove_file(&path).is_ok() {
-            total -= size;
-        }
-    }
 }
 
 /// The name a record is filed under: the SHA-256 of `parts`, separated by
@@ -69,13 +36,6 @@ pub(crate) fn record_file_name(parts: &[&str], extension: &str) -> String {
     let digest: [u8; 32] = hash.finalize().into();
     let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
     format!("{hex}.{extension}")
-}
-
-/// Mark `path` as just used, so that it is the last to be evicted.
-pub(crate) fn touch(path: &Path) {
-    if let Ok(file) = fs::File::options().append(true).open(path) {
-        let _ = file.set_modified(SystemTime::now());
-    }
 }
 
 /// `<platform data dir>/quietmark/<name>`, or `~/.quietmark/<name>` when the platform
@@ -226,53 +186,6 @@ impl<T: Serialize + DeserializeOwned + Default> Shared<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
-
-    #[test]
-    fn eviction_drops_the_records_used_longest_ago_but_never_the_kept_one() {
-        let dir = tempfile::tempdir().unwrap();
-        let names = ["a", "b", "c"];
-        for name in names {
-            fs::write(dir.path().join(name), vec![0u8; 1000]).unwrap();
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        // `a` is the oldest, but it is the one being kept.
-        let keep = dir.path().join("a");
-
-        evict(dir.path(), 2000, &keep, &[]);
-
-        assert!(keep.exists());
-        assert!(!dir.path().join("b").exists());
-        assert!(dir.path().join("c").exists());
-    }
-
-    #[test]
-    fn files_set_aside_are_neither_counted_nor_removed() {
-        let dir = tempfile::tempdir().unwrap();
-        fs::write(dir.path().join("list.json"), vec![0u8; 1000]).unwrap();
-        std::thread::sleep(Duration::from_millis(20));
-        fs::write(dir.path().join("a"), vec![0u8; 1000]).unwrap();
-
-        evict(dir.path(), 1000, &dir.path().join("a"), &["list.json"]);
-
-        assert!(dir.path().join("list.json").exists());
-        assert!(dir.path().join("a").exists());
-    }
-
-    #[test]
-    fn a_record_touched_is_kept_longer() {
-        let dir = tempfile::tempdir().unwrap();
-        for name in ["a", "b"] {
-            fs::write(dir.path().join(name), vec![0u8; 1000]).unwrap();
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        touch(&dir.path().join("a"));
-
-        evict(dir.path(), 1000, &dir.path().join("none"), &[]);
-
-        assert!(dir.path().join("a").exists());
-        assert!(!dir.path().join("b").exists());
-    }
 
     // === JsonFile ===
 

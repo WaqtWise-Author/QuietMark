@@ -1,342 +1,371 @@
 # Quiet Mark — Project Context
 
-Current source is **Quiet Mark v0.1.0**, updated 21 November 2026. Author and
-Publisher are both **The Author**, exactly as requested. The selected icon is
-the navy/champagne/ivory closed-Q and open book; production PNG/ICO assets are
-integrated. Native package/executable is quietmark/quietmark.exe. GitHub Actions
-produces only a direct, unarchived Windows x64 setup EXE. Earlier checkpoints include
-the history-search regression correction, WebView2 prerequisite fix, and direct
-installer upload, the configurable Full Screen Contents depth, explicit Duplicate
-Tab, the tab/reader chrome refinements, fixed maximized reader windows and centered, size-remembering Preferences. See
-RELEASE-NOTES-0.1.0.md and UI-REVIEW-2026-11-21.md.
+This document is the current technical and product reference for **Quiet Mark v0.1.0**. It describes the application as it is implemented in the source distribution: product behavior, architecture, design, configuration, persistence, testing and release requirements. Code and committed configuration types are authoritative for implementation details. Verification status is recorded separately from product specifications.
 
-## Latest checkpoint — release hardening (21 November 2026)
+## 1. Product identity and purpose
 
-This checkpoint implements the approved pre-release review. The version remains
-0.1.0; prior feature behavior and user data are retained. See
-`PRE-RELEASE-REMEDIATION-2026-11-21.md` for the exact evidence and outstanding checks.
+Quiet Mark is a private Windows desktop application for reading local Markdown documents, including large technical books and SQL learning material. Its primary purpose is a quiet, comfortable, distraction-free reading experience with reliable navigation, annotations and independent document views.
 
-- Corrected stale Portable Test Harness extraction, added the AppState view
-  revision and regression tests for the real maximized policy, zoom and tab
-  transfer traversal. Portable tests are model/contract tests, not a portable
-  application build. They are included in `just ci` along with strict lint.
-- One manually dispatched Windows bundle workflow; removed separate `ci.yml`.
-  Pinned formatters and generated schema run on the disposable checkout before
-  strict checks; diff is logged, diagnostics retained on failure. Only a
-  successful run publishes a direct setup EXE. Added Just archive SHA-256 check.
-- Installed GUI smoke test opens two Markdown files via the actual IPC ready
-  contract, reopens the first, closes, uninstalls and checks removal and WebView2.
-  Ready reporting now rejects missing, stale or error pages and nested document
-  markers rather than silently succeeding after a wait.
-- Removed ineffective `--open=screen` routing and retained old IPC values as
-  last-focused behavior. Explicit new-window and detach remain maximized.
-- Preferences centers within the actual Windows monitor work area (taskbar
-  excluded), uses physical outer window bounds and logical saved dimensions,
-  preserves pending failed writes for retry and avoids storing DPI transitions.
-- Native button activation and tab/menu navigation stay with their controls;
-  preserve F11/Escape and the special Contents row activation. Tab labels are
-  grouped once by path, stable across reorder. Pending anchors win over stale
-  read position; transferring tabs are avoided in keyboard/close navigation.
-- Shared tooltip handles dynamic labels and removal, disabled/mounted controls;
-  document titles unchanged. Raw HTML Allow explicitly restricted by guidance
-  to trusted documents; Filter is still default, with control-prefix regression.
-- Actual local verification: Chromium fixtures for Light/Dark, narrow layout,
-  tooltips, search, keyboard single activation, same-path delayed scroll/zoom
-  and readiness (shortened waits) passed. Scoped wheel TS typecheck and parser,
-  archive, schema and lockfile checks passed. Pinned Rust and dependencies were
-  unavailable; full workspace/portable Rust, Vitest, strict format/lint/type,
-  exact generated schema, PowerShell and native installer/GUI NOT run here.
-  Native mixed-DPI, duplicate detach, preference restart and clean runtime
-  acceptance remain required. No GitHub Actions minutes were used by this task.
+| Property | Value |
+|---|---|
+| Public application name | Quiet Mark |
+| Version | 0.1.0 |
+| Author | The Author |
+| Publisher | The Author |
+| Copyright | Copyright 2026 The Author |
+| Platform | Windows 10/11 x64, MSVC |
+| Native package / executable | `quietmark` / `quietmark.exe` |
+| Bundle identifier | `com.theauthor.quietmark` |
+| Application interface | English |
+| Distribution | Windows x64 NSIS setup EXE |
+| Configuration schema | `urn:quietmark:config:0.1.0` |
+| App icon | Navy/champagne/ivory closed Q and open book |
 
-## Current goal and user workflow
+The icon assets are `crates/quietmark/assets/QuietMark.png` and `platform/windows/QuietMark.ico` (seven standard sizes). The welcome screen uses the application icon and name. About presents the application identity, version, author, publisher and configuration-directory access. `PROVENANCE.md` records upstream attribution.
 
-The user reads a SQL book stored as Markdown. Keep the reading experience:
-maximized startup, local file/folder opens, tabs/duplicate/reorder/detach, outline and
-search, links, syntax highlighting (SQL and all other supported languages),
-code/table/text/image copying, Copy Document Content, bookmarks/highlights/
-notes and reading position. Full Screen retains F11/Escape, adjustable margins,
-1–10 second idle cursor hiding/off option, maximum Contents heading level
-(H1–H6, default H6), blank-space grab/pan scrolling,
-normal text selection and links. Ctrl+wheel changes current document zoom only,
-shows a temporary percentage, and updates an open Preferences window; saved
-default zoom remains independent. Light/Dark are fixed modes with one-time
-legacy Auto migration. Printing remains.
+## 2. Reading and document features
 
-## Latest checkpoint — fixed reader windows and Preferences sizing (21 November 2026)
+- Open local Markdown files and folders through the reader, file picker, drag/drop and supported Windows file associations. Ordinary reading works locally and offline; external links and remote media may require network access.
+- Display rendered Markdown, frontmatter, heading hierarchy, lists, tables, footnotes, alerts, code fences, images, links, math and diagrams. The Markdown engine supports wiki links, definition lists, heading attributes, superscript/subscript, smart punctuation and URL autolinking.
+- Code syntax highlighting uses highlight.js and includes SQL and its other supported languages. KaTeX renders formulas; Mermaid renders diagrams. HTML figure fences use isolated, script-free frames.
+- File explorer, saved places, recent history, fuzzy-search command palette, Find in Document, heading Contents, link previews and backlinks support document navigation.
+- Bookmarks, highlights, notes, pinned searches and reading positions are part of the reading workflow. These records are local and document-scoped. The reader does not rewrite the source Markdown when making annotations.
+- Copy text, code, tables and images using the relevant controls and context menus. Copy Document Content copies the complete original Markdown including syntax and frontmatter, from the active file's immutable rendered source. Image, math and diagram child windows and capture operations remain supported. Printing uses document-focused print styles.
+- Document file watching, reload, source-line anchors and render coordination maintain the reading experience when a file or view changes.
 
-- Every newly created reader starts maximized, including startup, New Window and Detach Tab. The normal external file-open route reuses the last focused visible reader (or another visible one) and opens/focuses tabs. Explicit Duplicate Tab and internal document history are retained. Explicit new-window commands remain. Remove CLI size/position flags; legacy geometry in IPC payloads is ignored, while explicit CLI open target commands and theme remain supported.
-- Removed Window preferences pane, position/size/offset and file-opening configuration, default folder, matching Startup rows, obsolete helpers and schema fields. Old configuration deserializes safely and drops obsolete fields on save. Startup folder restoration remains independent: Default has no configured starting folder; Last closed restores temporary roots. No reader geometry is persisted. Runtime geometry for layout and Full Screen remains.
-- Preferences opens centered on its reader's monitor using native outer bounds. First size 880 × 640 logical px; ordinary minimum 600 × 480, fitted down only when a small screen requires it. Saved independent `preferences-window.json` in local app data holds width and height only. Coalesced autosave on resize (400ms), flush on unmount, no saved position. Missing/invalid records fall back to defaults. Existing open Preferences is focused.
-- Approved UI audit follow-up implemented: native caption Light/Dark sync, shared chrome tooltip, clear-in-place in Find and Palette, semantic palette/menu buttons, compact Preferences nav, responsive header/controls/sidebar focus, bounded note/menu scrolling, forced-colors and reduced-motion improvements. Native OS caption color still belongs to Windows. Existing tab style, Full Screen, reading content and annotations are preserved.
-- See `WINDOW-UI-REVIEW-2026-11-21.md` for decisions and verification. Chromium representative Light/Dark fixtures passed compact Preferences (880/600/360px), clear visibility, tooltip bounds and dismissal, long note and forced-colors, and the previous tab/scroll/wheel regressions. Scoped TS and JS syntax checks and JSON Schema validation passed. New Rust and Vitest tests remain unrun: full native Windows build, GUI including monitor/DPI and actual size persistence, formatter/lint, full suites, exact schema parity and installer are pending. No new dependencies; version 0.1.0 remains.
+## 3. Windows and document tabs
 
-## Previous checkpoint — Duplicate Tab and interface polish (21 November 2026)
+### 3.1 Reader windows
 
-- Right-click a document tab → **Duplicate Tab** (also use the Context Menu key
-  or Shift+F10 while a tab has focus). New tab sits beside its source and becomes
-  active, with the source's view position, current zoom and cloned link history.
-  It has a unique TabId. Both views point to the same filesystem file and share
-  file-level annotations; reading position, zoom and link history can diverge.
-  Same-file tabs display compact ordinals; normal file opens continue deduplicating.
-  Welcome and transferring tabs cannot be duplicated. The feature does not add
-  persistent tab-session restoration or split-pane viewing.
-- `tabs.rs` owns explicit duplication; `state/app_state/tabs.rs` snapshots the
-  active view, clones the requested model entry and projects the new view;
-  `components/tabs.rs` and `strings/ui.json` expose the menu, numbering and keyboard
-  access. Use the existing Popover and native reorder/detach workflow.
-- Same-file view identity: `file_viewer.rs` stamps committed loads with
-  `data-quietmark-view` = reload revision and request. A newer revision cancels
-  stale asynchronous file reads and scroll reports. `handle_scroll_anchor`
-  observes the stamp (even when HTML does not change), guards both immediate
-  and render-complete scroll restoration and cancels superseded observers.
-  `content.rs` checks the report revision; `wheel-zoom.ts` and Rust `wheel_zoom.rs`
-  tag wheel events and feedback with the view and reset partial deltas on switch.
-- `tabs.css` changes the strip from the muted sidebar surface to `--bg-color`
-  shared with Header. Selected tab retains the accent rule. Close hover changes
-  ink only (`--error-color`), without a grey rectangle or layout change. Menu
-  is bounded to viewport; same-file ordinal stays visible when names truncate.
-  Native Windows caption remains system-owned, so OS theme/accent can differ.
-- Broader, conservative UI polish: `header.css` makes hidden file actions visible
-  with keyboard focus, `content/code-copy.css` reveals focused copy controls,
-  `content/welcome.css` respects reduced motion. No change to document typography,
-  palette values, assets or existing Full Screen settings.
-- `DESIGN.md` reconciles old icon identity and establishes current tab contracts.
-  `UI-REVIEW-2026-11-21.md` records findings across the main interface, completed
-  fixes, remaining recommendations and verification limits.
-- Verification: representative Light/Dark Chromium fixture using production CSS
-  passed canvas/hover/geometry/focus/narrow overflow checks. Production inline
-  scroll-restore script and compiled wheel module passed real Chromium tests
-  with test doubles. Scoped TypeScript strict check passed. Added Rust model and
-  scroll report tests and Vitest wheel regression, not executed here. Full
-  Rust/Vitest, format/lint, compile, generated frontend bundle, premium auditor,
-  Windows GUI/DPI/caption and installer verification remain pending. Run native
-  GitHub Actions and BUILD-WINDOWS.md acceptance checklist before release.
+Every newly created reading window starts **Maximized**, including the first window, explicit New Window and a detached document tab. Maximized is a native window state; the taskbar and title bar remain available. Manual restore, resize and minimize use normal Windows behavior. Reader geometry is fixed at creation by the maximized policy and is not a user-configurable preference.
 
-## Removed systems
+Ordinary external file opening targets the last focused visible reader, or another visible reader if needed, creating a reader if none is available. A new file opens a new tab. A file already open in the target reader normally focuses its existing tab. Explicit New Window and Duplicate Tab are separate operations. F11 Full Screen is a temporary reading mode, independent of maximization.
 
-1. Lenses/AI: provider/agent runners, model/key handling, recipes, jobs and
-   caches, UI/settings/context menus/header controls, actions and frontend
-   runtime/CSS. AI-answer detached rendering and its feature-specific tests
-   were also removed.
-2. MCP: the complete server crate, CLI subcommand and dependencies. Keep
-   quietmark-lsp/IPC: the desktop needs single-instance file handoff, readiness and
-   normal window coordination. A retained local IPC method is not an MCP server.
-3. HTML export/external Embed: quietmark-page and quietmark-frontend crates, CLI command,
-   page/embed entry points, separate library bundles, external embed stylesheet,
-   scoped stylesheet build plugin and standalone idle backfill. Desktop Vite
-   now builds main.js/main.css/sprite only. Local HTML code fences remain reader
-   content; KaTeX, Mermaid and image/diagram capture are still supported.
-4. Changes/Baselines: stored-version comparison logic, snapshots, UI/settings,
-   gutter marks/counts and heading dots, actions/default keys and frontend
-   runtime/CSS. No user-data directories were deleted. Historical files on an
-   existing Windows installation are not erased by source changes.
+`crates/quietmark/src/window/main.rs` owns reader construction, registration, visibility and focus. `ipc/` and `quietmark-lsp` coordinate file handoff and readiness. `cli.rs` and `main.rs` define the desktop launch contract; explicit `--open=new`, last-focused routing, theme selection and ready-waiting are supported desktop operations.
 
-## Architecture and shared contracts
+### 3.2 Tabs
 
-- Remaining workspace crates: quietmark (native Windows app), quietmark-config,
-  quietmark-keybindings, quietmark-lsp, quietmark-markdown and quietmark-types. The native package is quietmark; all support crates use the QuietMark namespace. Rust toolchain 1.99.0,
-  Dioxus 0.7.10/WebView2, Windows MSVC x64; frontend Node 24/pnpm 10.34.4/Vite.
-- RenderedSource moved from lenses.rs to state/rendered_source.rs and is
-  re-exported by state.rs. Keep immutable source, path and monotonic generation:
-  Copy Document Content and highlights use them to reject stale work.
-- FileViewer loads Markdown, owns render generation/profile, highlights,
-  file watch/reload, link previews and search reapplication. It no longer does
-  any baseline comparison or AI lifecycle work.
-- Shared full-width state/CSS/content_uses_full_width remain because Full Screen
-  relies on them, although the independent toolbar button is gone.
-- Config serde ignores old advanced fields and omits them on the next save.
-  Unknown old shortcut IDs are skipped by the existing resolver; remaining
-  shortcuts still load. No removed-feature placeholder actions were added.
-- PreferencesTab has six main navigation tabs plus its separate About entry.
-  Both its production enum/implementation and desktop CLI declarations/tests
-  are compiled by the portable host harness to catch native-only drift.
-- Header/source copy and current zoom are protected by existing production
-  contract tests. Highlight and full-screen gutter CSS after the removed
-  Changes section was retained byte-for-byte.
+The tab strip is above the reader workspace and below the native caption. It supports opening, switching, closing, reordering and detaching tabs. The Plus button opens the file picker and stays outside the horizontally scrolling tab list. Keyboard arrows/Home/End, close controls, context-menu key and Shift+F10 provide keyboard access. Escape cancels tab dragging. A detached tab is removed from its source only after its destination mounts successfully; transferring tabs are skipped for navigation and are not available for duplication.
 
-## Verification of this checkpoint
+Each tab has a unique `TabId`, its own document history, source-line scroll anchor and content zoom. The active tab is projected into the shared viewer signals; inactive tabs are model entries rather than extra live WebViews. The reader persists document reading positions, but independent tab sessions, including the complete open tab set, are in-memory for the current application session.
 
-Historical verification (before the complete internal namespace rename):
-**388 frontend tests in 39 files**, **608 Rust tests/doctests** across config,
-keybindings/Markdown/LSP/types and **66 portable production/model/UI/CLI checks**
-passed: **1,062 total**. Tests belonging solely to removed features were removed
-with those features; compare coverage scope, not the prior 1,257 count.
-Frontend lint/types/format and desktop production assets passed. Rust formatting
-and Clippy for the core crates and portable harness passed. The root lockfile
-prunes 32 package entries and adds no new third-party versions. The test-only
-harness adds clap so it can compile the real desktop CLI without native windows.
+### 3.3 Duplicate Tab
 
-The subsequent Windows regression run reported **628 passed, 1 failed** in the
-native QuietMark library: `visits::tests::case_is_smart_and_the_whole_path_is_the_haystack`.
-Its erroneous assertion was corrected; the corrected expectation was checked
-against the documented fuzzy-matching rules. The later installation screenshot
-showed the Microsoft Edge WebView2 bootstrapper reporting that the runtime was
-already installed. This is what prompted the custom prerequisite logic below.
+Right-click a document tab and choose **Duplicate Tab**, or use the keyboard context menu. The new active tab is inserted immediately beside its source. It initially copies the source view's anchor, current zoom and document navigation history. The two views refer to the same file but can then be navigated independently.
 
-For the current checkpoint, the custom template and includes were successfully
-compiled with NSIS 3.11 using test payloads on Linux, the official bootstrapper's
-embedded certificate identified Microsoft Corporation, and the Dioxus TOML and
-workflow YAML were parsed and their relevant settings checked. The source archive
-and file inventory were also checked for completeness. These checks do not replace
-a real x64 Windows build: the corrected Rust suite, final installer, PowerShell
-execution, native GUI, and direct Artifact download have not been re-run here.
-GitHub Actions now includes a native silent install/uninstall smoke test before
-uploading the setup. Run it and the BUILD-WINDOWS.md acceptance checklist before
-release; use a clean test VM to verify the missing-runtime and offline cases.
+| Per-tab state | File-level shared state |
+|---|---|
+| Reading position and pending scroll anchor | Filesystem document and file identity |
+| Current content zoom | Bookmarks |
+| Back/forward document history | Highlights and notes |
 
-## Latest change (21 November 2026): Full Screen Contents depth
+Same-file views display compact ordinal numbers separate from the truncated filename. Ordinals identify the currently open views visually; the stable internal identity is the tab ID. Welcome and transferring entries cannot be duplicated.
 
-The new preference is **Preferences → Reading → Full Screen → Maximum Heading
-Level**. Six segmented choices (H1–H6) set the deepest visible heading, inclusive:
-H1 shows H1 only; H3 shows H1/H2/H3; H6 shows all headings. Default H6 preserves
-existing behavior and is the shipped reset value. The setting is always available,
-including when auto-hide cursor is disabled. It is global across windows and
-files, applies only during Full Screen, and uses the existing preference autosave
-and configuration revision broadcast (no restart or Save button). Normal mode
-always shows all headings. No source Markdown, parser, document render payload,
-anchor IDs, heading links, bookmark/highlight records, or keybindings are changed.
-The package version and existing schema identity remain 0.1.0.
+Same-file switching is guarded by a committed view stamp, `data-quietmark-view` (reload revision and request). File loading, scroll restoration and Ctrl+wheel requests check view identity, not merely file path. Stale asynchronous reports cannot update another view of the same document. Pending navigation anchors take precedence over delayed reading-position reports.
 
-- `crates/quietmark-config/src/full_screen_config.rs`: `max_heading_level: u32`,
-  saved as `reading.fullScreen.maxHeadingLevel`; missing field defaults to 6.
-  Effective depth is clamped to 1–6 for unsigned hand-edited integer values;
-  normal mode ignores the preference. The schema specifies integer 1–6.
-  `reading_config.rs` round-trip test and `schemas/config.schema.json` defaults
-  and property definition are updated.
-- `components/content/preferences_view/tabs/reading_tab.rs` uses the existing
-  `ChoiceRow`; `choice_row.rs` labels the radio group for accessibility. Scoped
-  rules in `frontend/style/components/preferences/shared.css` put the control
-  below its description and allow wrapping at narrow window widths. Strings
-  are in `crates/quietmark/strings/ui.json`.
-- `state/app_state.rs` derives `contents_headings()` from the complete original
-  `headings` signal and the config revision/full-screen signals. Both the ruler
-  ticks and Contents rows get the same filtered list from `components/content.rs`.
-  The list changes without replacing Markdown or explicitly restoring scroll.
-  If all headings are excluded, `gutter.rs` retains a disclosure affordance and
-  shows “No headings match the selected level”; highlights/pinned searches remain
-  listed. A headingless document keeps its existing behavior.
-- Contents keyboard focus now stores a stable heading ID rather than a row
-  index. `keybindings/dispatcher/contents.rs` steps over visible rows only and
-  verifies the selected ID before jumping. A removed focus is cleared; an ID
-  still visible remains selected. Enter keeps the list open in Full Screen as
-  before. F11/Escape, outside dismissal, and normal-mode closure are unchanged.
-- `frontend/src/reading-position.ts` keeps the current indicator on the last
-  visible heading at/above the reading fold (or first if still above it). When
-  headings are actually filtered, hit colours from hidden sections are grouped
-  under the previous visible heading without duplicate colours. Marks preceding
-  the first visible section have no heading tick, but remain in the document
-  and in their existing mark lists. Normal mode and unfiltered H6 retain prior
-  hit attribution. The Contents memo schedules a refresh on depth changes.
+Implementation owners: `tabs.rs`, `state/app_state/tabs.rs`, `components/tabs.rs`, `components/tabs/drag.rs`, `components/content/file_viewer.rs`, `components/content.rs`, `scroll_anchor.rs`, `components/app/wheel_zoom.rs` and `frontend/src/wheel-zoom.ts`.
 
-### Verification of this change
+## 4. Full Screen and zoom
 
-Added regression tests for old configuration/default H6, each depth, clamped
-unsigned values, round-trip serialization, normal-mode isolation, empty results,
-keyboard traversal/stale focus, six-option Preferences SSR with auto-hide on/off,
-and frontend mark grouping. The existing full-screen exit test was updated for
-stable heading IDs. No third-party dependency or installer/workflow changes.
+### 4.1 Distraction-free Full Screen
 
-Executed in the available Linux environment: strict TypeScript 5.8.3 check of
-`reading-position.ts` and `scroll-indicator.ts`; five assertions against the
-compiled production JavaScript using a minimal mock DOM (including hidden mark
-aggregation, normal attribution, and an empty visibility set); JSON Schema
-Draft 2020-12 validation, all six legal levels, five invalid inputs, legacy config,
-both nested defaults, and UI strings JSON parsing. All these checks passed.
-The schema was updated manually; its exact generated-copy regression test is
-still pending. Rust/Cargo/Rustfmt, the pinned Node/pnpm dependencies and WebView2
-were not available here. The full Rust, Vitest, SSR, lint/format, native Windows
-GUI, build and installer smoke tests have not been run for this checkpoint.
-Run `just ci` and the bundle workflow on Windows; use the acceptance checklist
-in BUILD-WINDOWS.md. Prior test totals are historical, not results for this change.
+F11 toggles native borderless Full Screen; bare Escape exits it directly, including when search, Contents or another overlay is open. Repeated keydown must not repeatedly toggle the mode. On exit the preceding native window placement and maximized state are restored. The mode belongs to the current window and is not persisted.
 
-## Previous changes (20 November 2026)
+The document is the only visible surface by default. Header, tabs, rail, sidebar, visible Contents ruler, margin trace and copy-hover chrome are suppressed. Normal scrolling, keyboard navigation, links, selection and content zoom remain active. Search and command palette can be explicitly opened without restoring the full toolbar.
 
-### History fuzzy-search regression
+Reading settings control independent left/right margins from 0% to 25% (default 3% each). They affect document padding only and are reduced on narrow displays when required for readable content. Auto-hide Cursor is on by default with a three-second delay, configurable from one to ten seconds. Mouse activity reveals the pointer; dragging, interactive overlays and an unfocused/hidden window suspend hiding. Disabling the preference or exiting Full Screen restores the cursor.
 
-- `crates/quietmark/src/visits.rs`: the query `readme` is a valid, noncontiguous
-  match of `/home/reader/QuietMark/docs/Guide.md` (read + M + e). The Windows test
-  now expects that match, separately checks the exact-pattern `'readme` does not
-  match, and tests an absent query (`zzz`). No production search behavior or
-  unrelated tests were changed.
+### 4.2 Contents and heading depth
 
-### WebView2 prerequisite and reliable Windows setup
+The right-edge Contents hit area reveals the original ruler ticks on hover or keyboard focus. Clicking opens a Contents overlay without reflowing the reading surface. It stays open on pointer leave and heading navigation until dismissed by the toggle, an outside press, F11 or Escape.
 
-- Dioxus CLI 0.7.10's generated bootstrapper snippet runs unconditionally after
-  copying app files. `crates/quietmark/Dioxus.toml` now selects the custom NSIS
-  template and disables that built-in snippet (`webview_install_mode = "Skip"`).
-  This does not remove Quiet Mark's WebView2 dependency; the custom prerequisite
-  is responsible for detection and installation before any app files are copied.
-- `platform/windows/installer.nsi` adapts the pinned Dioxus template, retains the
-  existing shortcuts, uninstaller, metadata and file-association mechanism, and
-  calls `QuietMarkEnsureWebView2` as its first installation operation. The template
-  source and upstream MIT notice are documented in `DIOXUS-TEMPLATE-LICENSE.txt`.
-- `platform/windows/webview2.nsh` reads the documented WebView2 `pv` value under
-  the Edge Update client GUID in HKLM32, HKCU32, HKLM64 and HKCU64. It requires a
-  version greater than 0.0.0.0. It does not alter the installer's registry view.
-  If already installed, it immediately continues with no runtime installation or
-  download. Otherwise it extracts the embedded bootstrapper to the NSIS plugin
-  directory, executes `/silent /install`, and rechecks the runtime, with a bounded
-  polling window. A nonzero bootstrapper exit is tolerated only if a subsequent
-  check detects the prerequisite. If still missing, the setup stops before copying
-  Quiet Mark files and reports installation/manual recovery guidance. Uninstalling
-  Quiet Mark never removes the shared runtime.
-- `platform/windows/prepare-webview2.ps1` downloads the Evergreen Bootstrapper
-  from Microsoft's official HTTPS link at build time and verifies valid Microsoft
-  Corporation Authenticode signing before staging it. `crates/quietmark/justfile`
-  runs this step before `dx bundle`; `.gitignore` excludes the generated
-  `platform/windows/.webview2/` directory. No new Rust/JS dependency was introduced.
-- `platform/windows/file-associations.nsh` includes the prerequisite logic and
-  otherwise retains prior Markdown/text registration behavior.
-- `platform/windows/test-installer.ps1` is limited to GitHub Actions runners. It
-  installs silently into an isolated runner directory, checks the executable and
-  uninstaller, independently verifies WebView2 via the registry, then uninstalls
-  and checks WebView2 remains registered. The workflow runs this smoke test with
-  a ten-minute timeout before uploading an artifact.
+**Preferences → Reading → Full Screen → Maximum Heading Level** controls the deepest displayed Markdown heading in this mode. Six inclusive choices are available: H1, H2, H3, H4, H5 and H6. Selecting H3, for example, displays H1–H3. H6 is the default and reset value. Normal reading uses all heading levels.
 
-### Direct executable upload (no ZIP)
+The preference is global and autosaved as `reading.fullScreen.maxHeadingLevel`. Its effective unsigned value is clamped to 1–6. The setting is available regardless of cursor-hide configuration. Configuration changes apply live, without reloading the document or moving the reading position.
 
-- `.github/workflows/bundle.yml` retains the existing test/build/binary verification
-  and new installer smoke test. The final `actions/upload-artifact@v7` step uses
-  `archive: false` and the existing `target/dx/quietmark/bundle/**/*-setup.exe`
-  path, with `if-no-files-found: error` and seven-day retention. The action accepts
-  only one file in direct mode and uses that file's name as the artifact name.
-- The deliverable of GitHub Actions is a single downloadable `*-setup.exe`, not a
-  zipped artifact. No portable/console output is published by the workflow; both
-  local build recipes remain available.
-- The source-code distribution ZIP is separate from the Windows setup artifact.
-  The source ZIP contains the complete project, not a compiled executable. Use
-  `just build` or the GitHub Actions bundle workflow to produce the setup EXE.
+`AppState::contents_headings()` derives the visible list from the complete heading signal. Both the gutter ticks and the Contents list use this list; navigation uses stable heading IDs and steps only through visible entries. The source Markdown, full parser heading information, anchor IDs and heading links are independent of this filtering. If every heading is filtered out, the disclosure remains available with “No headings match the selected level”. Highlights and pinned search lists remain accessible. A document with no headings follows the ordinary headingless behavior.
 
-## Final identity and compatibility
+The reading indicator uses the last visible heading at or above the reading fold (or the first visible heading when above it). When levels are filtered, hidden-section mark colors are attributed to the preceding visible heading without duplicate colors; marks before the first visible section remain in the document and mark lists.
 
-All workspace package versions and the portable harness are 0.1.0. The native
-Cargo package, subcrate names and directories use the quietmark namespace.
-Dioxus name Quiet Mark, publisher The Author, bundle com.theauthor.quietmark,
-copyright Copyright 2026 The Author. About shows both Author and Publisher.
-The selected production PNG is crates/quietmark/assets/QuietMark.png, transparent
-outside the navy tile. platform/windows/QuietMark.ico has seven standard sizes.
-The Windows GUI/installer use that asset; no presentation number/margin remains.
+Key owners: `quietmark-config/src/full_screen_config.rs`, `components/content/preferences_view/tabs/reading_tab.rs`, `state/app_state.rs`, `components/content/gutter.rs`, `keybindings/dispatcher/contents.rs`, `frontend/src/reading-position.ts`, `frontend/style/components/distraction-free.css`.
 
-Windows output paths use target/dx/quietmark. GitHub Actions produces only the
-unarchived Windows setup EXE; portable and console recipes remain local-only.
-The socket suffix is
-com.theauthor.quietmark.sock so the original upstream app cannot take the launch.
-Settings and annotations are stored in the renamed quietmark data directories;
-see BUILD-WINDOWS.md for safe migration from older builds. The JS bridge and IPC
-method namespace have also been renamed throughout. Original attribution
-is retained in PROVENANCE.md separately from new product metadata. The default
-schema identity is urn:quietmark:config:0.1.0 with a local shipped schema; no
-unprovided new GitHub/homepage URL was fabricated. Original user-supplied schema
-settings continue to be preserved by the existing persistence policy.
+### 4.3 Hand scrolling and text interaction
 
-Build/acceptance: BUILD-WINDOWS.md and RELEASE-NOTES-0.1.0.md. The 1,062
-host-compatible checks and production asset builds refer to the previous release
-before the full internal rename. Current verification and pending native tests
-are listed above; do not describe them as complete without the actual CI result.
-Earlier release notes/review/checkpoint documents are historical.
+In Full Screen, dragging with the primary mouse button over blank rendered space pans the document vertically. Text hit-testing distinguishes real text rectangles from paragraph padding and wrapped-line gaps. Selection, links, code, tables, media, buttons and standard modified/touch/pen gestures retain their normal behavior. Pointer capture maintains the gesture; release, capture loss, blur, document replacement, an overlay and mode exit terminate it. Escape cancels a pan and retains its Full Screen exit behavior.
 
-## Source inventory
+### 4.4 Current content zoom
+
+Ctrl+vertical wheel adjusts only the active tab's current content zoom in normal and Full Screen modes. The zoom uses a 0.1 step and a 0.5–5.0 range. High-resolution wheel deltas accumulate, and the browser's own Ctrl+wheel zoom is prevented. Feedback appears at bottom center for one second after the last accepted change. It is not document content and does not print.
+
+The wheel bridge tags requests and feedback with view identity and resets accumulated deltas on tab switch. Open Preferences follows the originating reader's current zoom using its live read-only broadcast; the saved default zoom is independent. Sidebar and media-window zoom have their own owners.
+
+## 5. Preferences and application configuration
+
+### 5.1 Preferences window
+
+Preferences is a separate, resizable native window. Only one Preferences child window is registered at a time; opening it again focuses the existing instance. Its current-setting snapshot belongs to the reader that originally opened it. Its first-use inner size is **880 × 640 logical px**, with a normal minimum of **600 × 480**. It is not maximizable. When necessary, dimensions are fitted to a smaller monitor work area.
+
+Every creation centers the actual outer native frame (including caption and border) in the monitor work area of the originating reader, excluding the Windows taskbar. Primary monitor is the fallback when the originating monitor is unavailable. Physical placement and logical saved dimensions account for DPI scaling.
+
+Only the last valid manually changed width and height are persisted in `preferences-window.json` under the local application data directory (`%LOCALAPPDATA%/quietmark/` on Windows). Position is calculated afresh at each opening. The resize handler coalesces pending size writes on a 400 ms timer, retries failures, and flushes pending values on close with a final bounded retry. Invalid/minimized sizes and automatic DPI transitions are not intentional user resize events. Missing or invalid saved dimensions are handled with defaults.
+
+The native geometry owner is `crates/quietmark/src/window/preferences.rs`. Preferences UI lives in `components/preferences_window.rs` and `components/content/preferences_view/`.
+
+### 5.2 Preferences navigation
+
+| Pane | Responsibility |
+|---|---|
+| Startup | Default or last-closed theme, zoom, panel and temporary roots at app startup; default or last-focused theme, zoom and panel for new readers. |
+| Appearance | Fixed Light/Dark modes, per-mode palette choices and interface icon enlargement. |
+| Reading | Current/default document zoom, reading-time estimation, document typography and Full Screen margins, cursor hiding/delay and maximum heading depth. |
+| Markdown | Markdown rendering options and raw HTML handling. |
+| Panel | Sidebar size, zoom, pinning, peek, open behavior, visible files, minimum document width and recent trace. |
+| Keybindings | Keyboard preset and customizable action bindings. |
+| About | App identity, version, author, publisher and configuration-directory access. |
+
+The six main panes share one draft configuration signal; About is a separate navigation entry. The controls preview eligible changes, autosave via the preference debounce and broadcast configuration revisions to open windows. Reset controls restore shipped values. Config and keybinding files reload independently; malformed files preserve the last good in-memory value, or use defaults on first launch, and save failures are reported. Only changed files are written.
+
+### 5.3 Default configuration
+
+`quietmark-config::Config` and `schemas/config.schema.json` define the persisted contract. The following is the shipped configuration shape (shortcut settings are in `keys.toml`):
+
+```json
+{
+  "$schema": "urn:quietmark:config:0.1.0",
+  "directory": {
+    "onStartup": "default"
+  },
+  "markdown": {
+    "autoLinkUrls": true,
+    "math": true,
+    "htmlEmbed": true,
+    "wikiLinks": true,
+    "superscript": true,
+    "subscript": true,
+    "definitionLists": true,
+    "headingAttributes": true,
+    "smartPunctuation": true,
+    "headingPermalinks": false,
+    "rawHtml": "filter"
+  },
+  "theme": {
+    "defaultTheme": "light",
+    "lightTheme": "light",
+    "darkTheme": "dark",
+    "iconSize": 0.0,
+    "onStartup": "default",
+    "onNewWindow": "default"
+  },
+  "sidebar": {
+    "defaultPinned": false,
+    "defaultWidth": 280.0,
+    "defaultShowAllFiles": false,
+    "defaultZoomLevel": 1.0,
+    "minContentWidth": 640.0,
+    "recentTrace": "hidden_when_sidebar",
+    "recentTraceCount": 6,
+    "onOpen": "keep_open",
+    "peekOnHover": true,
+    "pinOn": "click",
+    "onStartup": "default",
+    "onNewWindow": "default"
+  },
+  "zoom": {
+    "defaultZoomLevel": 1.0,
+    "onStartup": "default",
+    "onNewWindow": "default"
+  },
+  "typography": {
+    "measure": 60.0,
+    "lineHeight": 1.5,
+    "fontFamily": "sans",
+    "customFontFamily": "",
+    "fontSize": 16.0
+  },
+  "reading": {
+    "fullScreen": {
+      "leftMargin": 3.0,
+      "rightMargin": 3.0,
+      "autoHideCursor": true,
+      "cursorHideDelaySeconds": 3,
+      "maxHeadingLevel": 6
+    },
+    "showTime": true,
+    "wordsPerMinute": 230,
+    "minMinutes": 3
+  }
+}
+```
+
+Typography settings use line measure 30–100 em (default 60), line height 1.2–2.2 (default 1.5, step 0.05), base font size 12–24 px (default 16), and Sans/Serif/Mono/Custom font choices. Document font size and zoom are separate controls: font size does not scale images or diagrams. Custom font lists are validated before use. Icon enlargement ranges from 0% to 100% in whole steps (default 0%, scale 1–2).
+
+Serde supplies defaults for absent configuration fields and tolerates unknown keys, while the editor schema describes the supported properties strictly. User-selected `$schema` values are preserved during save. Keybindings have independent preset/override handling; unrecognized action IDs are skipped. The generated schema must match the production configuration types.
+
+## 6. User interface and design system
+
+`DESIGN.md` defines the visual and interaction contract. The reader prioritizes content, low visual noise, predictable geometry and accessibility over decorative interface elements.
+
+- The tab strip and document Header use the shared canvas token `--bg-color`, with a thin separator and a 2 px accent rule for the active tab. Inactive hover is a subtle 4% ink wash. Hovering Close changes only its glyph ink to `--error-color`; the transparent target and tab geometry remain stable. Keyboard focus has a visible outline.
+- The Windows native caption follows the resolved Light/Dark theme. System-owned accent colors, frame and native controls remain under Windows control. Exact matching to a custom OS accent is not guaranteed.
+- Semantic colors come from Primer primitives through `frontend/style/variables.css`. Supporting UI text uses `--text-secondary` at full opacity (a 65% muted/35% primary mixture); avoid compounding muted-label opacity. The text contrast target is WCAG AA; adapted palettes target 4.5:1 text and 3:1 control/focus contrast.
+- Selectable modes are Light and Dark. The theme picker includes the nine original GitHub palettes, Light Balanced Contrast, and six reading adaptations: Solarized Light, Gruvbox Light, Rosé Pine Dawn, Catppuccin Latte, Nord and Gruvbox Dark. Light Balanced Contrast mixes differing endpoint colors 50:50 in sRGB while retaining the default white canvas. Custom reading palettes are mapped by `frontend/build/reading-palettes.json` → `reading-themes.ts` → generated theme CSS → semantic variables. Theme changes do not need external downloads.
+- UI typography uses Segoe UI/system sans and Consolas/monospace as appropriate. The English UI string sources are `crates/quietmark/strings/ui.json` and `frontend/src/strings.json`; UTF-8 document content, paths, formulas and code are supported.
+- Header controls adapt to available width, with collapsed redundant commands accessible in menus. Sidebar layout protects document width. Icon hit areas and layout spacing scale with the configured icon enlargement; glyphs do not shrink to fit. Copy controls and file actions reveal on keyboard focus as well as hover.
+- Preferences uses a fixed flex root and an independent settings scroll pane. At widths below 680 px, the navigation becomes a horizontally scrolling strip. Segmented controls wrap; long notes and menus use bounded scrolling. Welcome content is capped at 720 px and reserves a 96 × 96 px icon slot.
+- Find and command palette have independent Clear-in-place and Close actions, with stable control geometry. Semantic buttons own Enter/Space activation; reader shortcuts do not duplicate the action. Contents Enter and F11/Escape retain their specialized behavior.
+- Chrome tooltips use `hooks/chrome_tooltip.js` and `.chrome-tooltip`. Dynamic labels use `data-qm-tooltip`; static title attributes are supported. Tooltips respond to label changes, disabled/unmounted triggers, Escape and viewport collision. Document link previews and document titles are independent.
+- Use the shared focus styles, forced-colors scrollbar fallback and reduced-motion policy. Tabs and temporary reading chrome are excluded from printing.
+
+## 7. Architecture and implementation contracts
+
+### 7.1 Stack
+
+- Rust 1.99.0, workspace crates listed below; Dioxus Desktop/CLI 0.7.10, Tao/Wry/WebView2; x86_64-pc-windows-msvc.
+- Frontend: Node 24, pnpm 10.34.4, TypeScript, Vite, Primer CSS/primitives, highlight.js, KaTeX, Mermaid-related renderer, html2canvas. Build dependencies and versions are governed by `frontend/package.json` and `pnpm-lock.yaml`; Rust dependencies by Cargo manifests and lockfiles.
+- Desktop JS/CSS/icon assets are built through `frontend/vite.config.ts` and consumed by the native app's frontend asset integration. Desktop setup installs the controllers for scrolling, rendering, keyboard, mouse, clipboard/capture and view coordination.
+
+| Workspace crate | Responsibility |
+|---|---|
+| `crates/quietmark` | Native application, Dioxus components, app state, native windows, local stores, IPC integration, shortcuts and OS services. |
+| `crates/quietmark-config` | Typed configuration, defaults, validation/schema, themes, settings/keybinding persistence. |
+| `crates/quietmark-keybindings` | Actions, presets, binding resolution, context-aware keyboard engine. |
+| `crates/quietmark-lsp` | Local IPC transport, framing, requests, methods and readiness coordination. |
+| `crates/quietmark-markdown` | Markdown parsing/rendering, headings, source ranges, links, media and raw HTML handling. |
+| `crates/quietmark-types` | Shared types such as theme and file-open behavior. |
+
+### 7.2 Core ownership and invariants
+
+`state/app_state.rs` provides the central reactive reader state with focused submodules for tabs, document/history, zoom, Full Screen, layout and sidebar. `FileViewer` loads Markdown, manages file watching and render profile/generation, highlights, link previews and search reapplication. `state/rendered_source.rs` defines `RenderedSource` (immutable source, path, monotonic generation), re-exported from `state.rs`. Copy Document Content and highlight work validate this identity against the current document. Keep complete source and heading metadata available even when the UI displays a filtered outline.
+
+The Markdown engine owns source mapping and heading IDs. Frontend controllers own DOM interaction, scroll anchoring, render coordination, text hit-testing and visual feedback. The Rust/JS bridge uses the QuietMark namespace. Document and view generations distinguish same-path tab switches from ordinary reloads; stale work must be discarded before applying scroll, zoom, readiness or annotation state.
+
+IPC is local, with socket suffix `com.theauthor.quietmark.sock`. It supports single-instance file handoff, readiness, explicit reader placement policy and normal window coordination. A successful ready response requires the correct committed document marker in the actual document root; missing, stale, nested or error-view markers do not signal success. The installed-app smoke test relies on this contract.
+
+### 7.3 Data protection and persistence
+
+Config files live in the platform configuration directory under `quietmark/` (normally `%APPDATA%/quietmark/` on Windows). Runtime user records use the platform local data directory under `quietmark/` (normally `%LOCALAPPDATA%/quietmark/`). Directory resolution can fall back to `~/.quietmark/`.
+
+| Record | Storage / owner |
+|---|---|
+| Preferences | `config.json`, typed config and atomic persistence |
+| Keybindings | `keys.toml`, preset plus overrides |
+| Preferences window dimensions | `preferences-window.json`, logical width/height |
+| Reader state | `state.json`, theme, zoom, panel, temporary roots and internal full-width state |
+| Bookmarks and saved places | `bookmarks.json` |
+| Visits and reading positions | `visits.json` |
+| Pinned searches | `pinned-searches.json` |
+| Highlights and notes | Per-document records, `highlights.rs` and `highlights/` |
+
+Data-store helpers provide atomic writes, canonical file identity, private access policy and shared notifications across windows. The application must preserve user-owned records when updating source code or packaging a release. Preferences diagnostics are local and bounded (256 KiB); collect only numeric geometry, DOM counts, fixed error categories and numeric stack coordinates, not document text, paths, URLs or raw errors.
+
+Raw HTML handling offers Filter (default GFM-style tag filtering), Escape (render HTML as text) and Allow (trusted documents only). Filter is not a general-purpose security sandbox. Keep sanitization and isolated HTML-fence boundaries intact. Treat untrusted document content as a security boundary; test malformed markup, links and source ranges. Dependency security and large-document performance require appropriate dedicated verification; do not infer them from ordinary unit tests.
+
+## 8. Build, test and release
+
+### 8.1 Windows build environment
+
+Use Windows 10/11 x64 with Visual Studio C++ Build Tools and Windows SDK, PowerShell 7, the pinned Rust toolchain and target, Node 24, pinned pnpm, Just, NASM, NSIS and Dioxus CLI 0.7.10. WebView2 is a runtime prerequisite. Use a developer PowerShell for local native builds. `BUILD-WINDOWS.md` provides the detailed procedure.
+
+| Command | Purpose |
+|---|---|
+| `just fmt` | Apply pinned Rust and frontend formatters, including portable harness. |
+| `just fmt-check` | Strict formatting checks. |
+| `just check` | Frontend assets, Rust Clippy with warnings denied, frontend lint/type check and harness Clippy. |
+| `just test` | Workspace all-target/all-feature tests, doctests, Vitest and portable tests. |
+| `just ci` | Complete verification and Rust documentation with warnings denied. |
+| `just build` | Build desktop assets, stage verified WebView2 bootstrapper and build Windows NSIS installer. |
+| `just verify-bundle` | Verify x64 GUI subsystem, static CRT and icon. |
+| `just portable` | Optional local staging of the verified desktop executable. |
+| `just standalone` | Optional local console-subsystem desktop build. |
+
+The desktop binary output is `target/dx/quietmark/release/windows/app/quietmark.exe`. The setup output is under `target/dx/quietmark/bundle/`.
+
+### 8.2 Test strategy
+
+The workspace contains Rust unit and integration tests, Markdown snapshots, keybindings tests, config serialization/schema checks and frontend Vitest tests. `tools/tab-model-tests` is a separate host-compatible production/model/SSR contract harness, not a distribution format. It imports or extracts real production logic with limited native stand-ins: Document, HistoryManager, ScrollAnchor, Tabs, CLI and reader creation policies, immutable rendered source/copy, current zoom, theme and Preferences controls. It helps catch native-only logic drift without WebView2; it does not establish Windows GUI behavior.
+
+Useful harness commands:
+
+```sh
+cargo test --locked --manifest-path tools/tab-model-tests/Cargo.toml
+cargo clippy --locked --manifest-path tools/tab-model-tests/Cargo.toml --all-targets -- -D warnings
+```
+
+For host testing on Linux, specify `--target x86_64-unknown-linux-gnu` when required by the workspace target setup.
+
+### 8.3 GitHub Actions release pipeline
+
+The single release workflow is `.github/workflows/bundle.yml`, displayed as **Quiet Mark Windows x64** in Actions. It uses manual `workflow_dispatch`, one `windows-latest` job, 120-minute timeout, read-only repository permissions and same-ref concurrency cancellation. It is designed to conserve build minutes by checking quality and correctness before packaging. Use a complete source-tree checkout matching this context.
+
+The workflow performs these operations in order:
+
+1. Checkout; configure pinned Rust, Node and pnpm; cache dependencies; download Just 1.58.0 with SHA-256 verification; ensure NASM is available.
+2. Normalize the disposable checkout with `just fmt`; generate `schemas/config.schema.json` from production types using the schema test and `QUIETMARK_UPDATE_SCHEMA=1`; log the resulting diff and clear the flag.
+3. Run `just ci` (strict format, Clippy, frontend lint/types, workspace/portable tests and doctests, Vitest, schema parity and Rust documentation). Record the formatting/schema patch for diagnostics. The runner does not commit changes to GitHub.
+4. Cache and install the checksum-verified pinned Dioxus CLI 0.7.10.
+5. Build the NSIS installer and verify the native executable.
+6. Run `platform/windows/test-installer.ps1` with a ten-minute smoke-test timeout: silent installation in an isolated runner path, executable and runtime checks, launch the installed GUI, open two Markdown documents through real IPC readiness, reopen the first, shut down, uninstall, and verify removal and retained shared WebView2.
+7. Publish the successful Windows x64 setup as one direct `*-setup.exe` artifact using `actions/upload-artifact@v7` with `archive: false`, `if-no-files-found: error` and seven-day retention. On failure, upload available diagnostics rather than a release binary.
+
+The source distribution is a complete project ZIP; the release artifact is the installer EXE. The workflow does not build separate portable/console application artifacts. Its quality gates are not substitutes for native user acceptance.
+
+### 8.4 Installer and WebView2
+
+`crates/quietmark/Dioxus.toml` selects the custom NSIS template `platform/windows/installer.nsi` with `webview_install_mode = "Skip"`; the template owns prerequisite handling. `QuietMarkEnsureWebView2` runs before application file copying. `platform/windows/webview2.nsh` checks Edge Update's runtime version (`pv`) in HKLM/HKCU and 32/64-bit registry views and requires a version greater than 0.0.0.0, without altering the installer registry view.
+
+If the runtime exists, installation continues without downloading or running the bootstrapper. Otherwise the installer extracts and runs the embedded Microsoft Evergreen Bootstrapper (`/silent /install`) and rechecks runtime presence with bounded polling; a nonzero bootstrapper result is tolerated only if presence is confirmed. If the prerequisite remains missing, installation stops before copying the app with recovery guidance. Uninstallation preserves the shared runtime.
+
+`prepare-webview2.ps1` downloads the official HTTPS bootstrapper at build time and verifies valid Microsoft Corporation Authenticode signing. The generated prerequisite staging directory is excluded by `.gitignore`. `file-associations.nsh` provides Markdown/text registration. `DIOXUS-TEMPLATE-LICENSE.txt` documents the upstream template license.
+
+## 9. Current verification status and acceptance criteria
+
+This section describes evidence for the source distribution, not a product feature or change history. Implemented behavior and verified runtime behavior must be distinguished.
+
+| Verification | Status |
+|---|---|
+| Source archive, manifests, lockfiles and configuration schema metavalidation | Checked successfully |
+| TypeScript syntax (98 files), CSS syntax (55 files), JavaScript, JSON, TOML, YAML parsing | Checked successfully |
+| Scoped TypeScript check | Passed |
+| Chromium fixtures: Light/Dark tab strip, stable Close hover, keyboard menu/focus and narrow layout | Passed |
+| Chromium fixtures: Preferences layout at 880/600/360 px, search clear, header, tooltip lifecycle/collision, long notes and forced colors | Passed |
+| Chromium fixtures: same-path scroll restoration, rapid switch, wheel identity and stale-event rejection | Passed |
+| Chromium fixtures: native button activation without shortcut leakage, Contents Enter and F11, document readiness positive/negative cases | Passed |
+| Portable test extraction references | Static check passed; compilation pending |
+| GitHub Actions: pinned toolchain setup, dependency cache, source normalization and schema regeneration | Passed in the reported Windows run |
+| Full pinned Rust/workspace/portable compilation and test suites, Clippy, rustfmt | Pending successful completion on the current source |
+| Full frontend pinned typecheck, lint/format, Vitest, production Vite build | Pending complete verification |
+| Configuration schema regeneration | Passed in the reported Windows run; committed parity must still be checked |
+| Native installer/GUI execution and PowerShell smoke test | Pending |
+
+The reported Windows run stopped at native Clippy. All five reported diagnostics are addressed in the current source; neither Clippy nor the downstream quality gates have been rerun on this source. The workflow retains `-D warnings`.
+
+The Chromium checks use production JS/CSS with representative DOM fixtures and test doubles for native services where necessary. They are not installed-app screenshots or native end-to-end tests. The pinned Rust toolchain, pnpm dependencies and native Windows/WebView2 environment were unavailable for full execution. The current source distribution is not independently established as formatter-clean or byte-identical to generated schema; the release workflow normalizes and strictly checks both on its disposable checkout. A successful native GitHub Actions result is required before treating this source distribution as a verified release. No full dependency vulnerability audit or large-document profiling result is established.
+
+Native acceptance must verify maximized startup/New Window/Detach, ordinary file opening and explicit duplication, independent scroll and zoom under rapid same-file switching and detach, F11/Escape and cursor behavior, heading-depth filtering and live updates, copy/printing/annotations, keyboard and context-menu interactions, theme/caption behavior, Preferences centering in the correct work area and size persistence across application restart, multiple monitors/mixed DPI, and installer behavior on clean Windows with WebView2 present, missing or unavailable offline. Use the full acceptance checklist in `BUILD-WINDOWS.md`.
+
+## 10. Source navigation
+
+The full implementation is organized under the paths below. Relative paths use the repository root. Consult the corresponding code before changing a contract.
+
+| Area | Primary locations |
+|---|---|
+| Build and platform | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `.cargo/config.toml`, `justfile`, `.github/`, `platform/windows/`, `crates/quietmark/Dioxus.toml` |
+| Application entry and native windows | `crates/quietmark/src/main.rs`, `cli.rs`, `window.rs`, `window/` |
+| Reader UI and settings | `crates/quietmark/src/components/`, particularly `content/`, `app/`, `sidebar/`, `tabs.rs`, `preferences_window.rs` |
+| Reading model | `crates/quietmark/src/state/`, `tabs.rs`, `history.rs`, `scroll_anchor.rs`, `visits.rs`, `reading_time.rs` |
+| Annotations and storage | `crates/quietmark/src/bookmarks.rs`, `highlights.rs`, `highlights/`, `pinned_search.rs`, `roots.rs`, `utils/data_store.rs` |
+| Local IPC | `crates/quietmark-lsp/`, `crates/quietmark/src/ipc/` |
+| Configuration | `crates/quietmark-config/src/`, `crates/quietmark/src/config.rs`, `schemas/config.schema.json` |
+| Headings and Markdown | `crates/quietmark-markdown/src/`, `crates/quietmark-markdown/tests/` |
+| Keybindings | `crates/quietmark-keybindings/src/`, `crates/quietmark/src/keybindings/` |
+| Frontend runtime and UI styles | `frontend/src/`, `frontend/style/`, `frontend/build/`, `frontend/vite.config.ts` |
+| Portable test harness | `tools/tab-model-tests/` |
+| Samples | `samples/` |
+| Product/design/build references | `QuietMark_Context.md`, `DESIGN.md`, `BUILD-WINDOWS.md`, `PROVENANCE.md` |
+
+### Active source file inventory
+
+The following inventory is generated from the current source distribution, covering implementation, tests, build tooling, assets and the core reference documents.
 
 ```text
 .cargo/config.toml
@@ -345,22 +374,12 @@ Earlier release notes/review/checkpoint documents are historical.
 .github/workflows/bundle.yml
 .gitignore
 BUILD-WINDOWS.md
-CLEANUP-REVIEW.md
 Cargo.lock
 Cargo.toml
 DESIGN.md
-PRE-RELEASE-REMEDIATION-2026-11-21.md
 PROVENANCE.md
 QuietMark_Context.md
-READER-CORE-NOTES.md
-RELEASE-NOTES-0.1.0.md
-RELEASE-NOTES-0.47.0.md
-RELEASE-NOTES-0.48.0.md
-RELEASE-NOTES-0.49.0.md
-RELEASE-NOTES-0.50.0.md
-UI-REVIEW-2026-11-21.md
 VERSION
-WINDOW-UI-REVIEW-2026-11-21.md
 clippy.toml
 crates/quietmark-config/Cargo.toml
 crates/quietmark-config/src/atomic_write.rs

@@ -41,7 +41,6 @@ pub fn ReadingTime() -> Element {
 }
 
 /// The estimate to show, if any.
-
 fn visible_estimate(
     profile: Option<&ReadingProfile>,
     anchor: ScrollAnchor,
