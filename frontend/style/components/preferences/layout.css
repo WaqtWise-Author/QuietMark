@@ -27,7 +27,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  min-width: 600px;
+  min-width: 0;
   background: var(--bg-color);
   overflow-x: auto;
 
@@ -57,7 +57,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  /* Its own scroll: eight sections outgrow a short window, and the pane
+  /* Its own scroll: seven sections outgrow a short window, and the pane
      beside it must not be dragged along by the navigation. */
   overflow-y: auto;
 }
@@ -120,7 +120,7 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 0 48px 32px;
+  padding: 0 clamp(16px, 5vw, 48px) 32px;
   min-height: 0;
 }
 
@@ -149,3 +149,40 @@
   font-weight: 600;
   color: var(--text-color);
 }
+
+/* On compact or high-DPI viewports the original two columns become a
+   scrollable navigation strip plus one independently scrolling pane. */
+@media (max-width: 680px) {
+  .preferences-page-body {
+    flex-direction: column;
+  }
+
+  .preferences-nav {
+    width: auto;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .preferences-nav .nav-tab {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .preferences-nav .nav-spacer {
+    display: none;
+  }
+
+  .preferences-settings {
+    padding-inline: 16px;
+  }
+
+  .preferences-settings-header {
+    padding-top: 12px;
+  }
+}
+

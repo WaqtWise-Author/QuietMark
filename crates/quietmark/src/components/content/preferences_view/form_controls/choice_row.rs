@@ -43,6 +43,7 @@ pub fn ChoiceRow<T: PartialEq + Clone + 'static>(
                 div {
                     class: "segmented",
                     role: "radiogroup",
+                    "aria-label": "{label}",
                     for option in options {
                         {
                             let class_name = if option.value == selected {

@@ -2,7 +2,7 @@ use super::current_zoom::use_current_content_zoom;
 use super::tabs::{
     about_tab::AboutTab, appearance_tab::AppearanceTab, keybindings_tab::KeybindingsTab,
     markdown_tab::MarkdownTab, panel_tab::PanelTab, reading_tab::ReadingTab,
-    startup_tab::StartupTab, window_tab::WindowTab,
+    startup_tab::StartupTab,
 };
 use crate::components::icon::{Icon, IconName};
 use crate::config::{Config, CONFIG, CONFIG_CHANGED_BROADCAST, CONFIG_SAVE_ERROR};
@@ -21,7 +21,6 @@ pub enum PreferencesTab {
     Markdown,
     Reading,
     Panel,
-    Window,
     Startup,
     Keybindings,
     About,
@@ -29,12 +28,11 @@ pub enum PreferencesTab {
 
 impl PreferencesTab {
     /// The panes in the order the navigation lists them.
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 6] = [
         Self::Appearance,
         Self::Markdown,
         Self::Reading,
         Self::Panel,
-        Self::Window,
         Self::Startup,
         Self::Keybindings,
     ];
@@ -45,7 +43,6 @@ impl PreferencesTab {
             Self::Markdown => t!("preferences.tabs.markdown"),
             Self::Reading => t!("preferences.tabs.reading"),
             Self::Panel => t!("preferences.tabs.panel"),
-            Self::Window => t!("preferences.tabs.window"),
             Self::Startup => t!("preferences.tabs.startup"),
             Self::Keybindings => t!("preferences.tabs.keybindings"),
             Self::About => t!("preferences.tabs.about"),
@@ -59,7 +56,6 @@ impl PreferencesTab {
             Self::Markdown => IconName::Markdown,
             Self::Reading => IconName::Book,
             Self::Panel => IconName::Sidebar,
-            Self::Window => IconName::AppWindow,
             Self::Startup => IconName::Power,
             Self::Keybindings => IconName::Command,
             Self::About => IconName::InfoCircle,
@@ -304,14 +300,6 @@ pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) ->
                                 window_id: snapshot.window_id,
                                 current_width: snapshot.sidebar_width,
                                 current_zoom: sidebar_zoom,
-                            }
-                        },
-                        PreferencesTab::Window => rsx! {
-                            WindowTab {
-                                config,
-                                current_directory: snapshot.directory.clone(),
-                                current_size: snapshot.window_size,
-                                current_position: snapshot.window_position,
                             }
                         },
                         PreferencesTab::Startup => rsx! {

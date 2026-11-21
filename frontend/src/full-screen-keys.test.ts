@@ -140,3 +140,29 @@ describe("native full-screen keys", () => {
     expect(receive.mock.calls[0][0].repeat).toBe(true);
   });
 });
+
+describe("tab controls own their native keys", () => {
+  test.each(["tab-select", "tab-close", "tab-menu-item", "tab-add", "field-clear"])(
+    "Enter and Space on %s never invoke reader commands", (name) => {
+      document.body.innerHTML = `<button class="${name}"><span>Action</span></button>`;
+      const receive = vi.fn();
+      onKeydown(receive);
+      const target = document.querySelector("span")!;
+      expect(key(target, "Enter").defaultPrevented).toBe(false);
+      expect(key(target, " ").defaultPrevented).toBe(false);
+      expect(receive).not.toHaveBeenCalled();
+    },
+  );
+  test("arrows stay in the tab strip while global shortcuts remain available", () => {
+    document.body.innerHTML = '<button class="tab-select"></button>';
+    const receive = vi.fn();
+    onKeydown(receive);
+    const button = document.querySelector("button")!;
+    key(button, "ArrowRight");
+    key(button, "Home");
+    key(button, "F10", { shiftKey: true });
+    expect(receive).not.toHaveBeenCalled();
+    key(button, "F11");
+    expect(receive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "F11" }));
+  });
+});

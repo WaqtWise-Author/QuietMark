@@ -73,7 +73,8 @@ impl AppState {
         let Some(file) = self.current_file() else {
             return;
         };
-        crate::visits::keep_position(&file, *self.current_scroll_anchor.read());
+        let anchor = self.pending_scroll_anchor.peek().unwrap_or(*self.current_scroll_anchor.peek());
+        crate::visits::keep_position(&file, anchor);
     }
 
     /// Follow a link inside the document being read.
@@ -106,25 +107,20 @@ impl AppState {
     /// "Current Settings" section needs from this window is handed over as a
     /// snapshot, since the preferences window has no `AppState` of its own.
     pub fn open_preferences(&mut self) {
-        let (sidebar_width, sidebar_zoom_level, directory) = {
+        let (sidebar_width, sidebar_zoom_level) = {
             let sidebar = self.sidebar.read();
             (
                 sidebar.width,
                 sidebar.zoom_level,
-                sidebar.primary_root().cloned(),
             )
         };
         let window = dioxus::desktop::window();
-        let metrics = crate::window::metrics::capture_window_metrics(&window.window);
         crate::window::preferences::open_or_focus_preferences_window(
             crate::window::preferences::PreferencesSnapshot {
                 window_id: window.id(),
                 sidebar_width,
                 sidebar_zoom_level,
                 content_zoom_level: *self.zoom_level.read(),
-                directory,
-                window_size: metrics.size,
-                window_position: metrics.position,
             },
             *self.current_theme.read(),
         );

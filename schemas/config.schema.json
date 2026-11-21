@@ -12,13 +12,8 @@
     "directory": {
       "$ref": "#/$defs/DirectoryConfig",
       "default": {
-        "defaultDirectory": null,
         "onStartup": "default"
       }
-    },
-    "fileOpen": {
-      "$ref": "#/$defs/FileOpenBehavior",
-      "default": "last_focused"
     },
     "markdown": {
       "description": "How Markdown is rendered.",
@@ -65,45 +60,6 @@
         "onNewWindow": "default"
       }
     },
-    "windowPosition": {
-      "$ref": "#/$defs/WindowPositionConfig",
-      "default": {
-        "defaultPosition": {
-          "x": {
-            "value": 50.0,
-            "unit": "percent"
-          },
-          "y": {
-            "value": 50.0,
-            "unit": "percent"
-          }
-        },
-        "defaultPositionMode": "coordinates",
-        "positionOffset": {
-          "x": 20,
-          "y": 20
-        },
-        "onStartup": "default",
-        "onNewWindow": "default"
-      }
-    },
-    "windowSize": {
-      "$ref": "#/$defs/WindowSizeConfig",
-      "default": {
-        "defaultSize": {
-          "width": {
-            "value": 1000.0,
-            "unit": "pixels"
-          },
-          "height": {
-            "value": 800.0,
-            "unit": "pixels"
-          }
-        },
-        "onStartup": "default",
-        "onNewWindow": "default"
-      }
-    },
     "zoom": {
       "$ref": "#/$defs/ZoomConfig",
       "default": {
@@ -131,7 +87,8 @@
           "leftMargin": 3.0,
           "rightMargin": 3.0,
           "autoHideCursor": true,
-          "cursorHideDelaySeconds": 3
+          "cursorHideDelaySeconds": 3,
+          "maxHeadingLevel": 6
         },
         "showTime": true,
         "wordsPerMinute": 230,
@@ -149,13 +106,6 @@
       "description": "Where the file tree is rooted when the app starts.\n\nThere is no `onNewWindow` here: which folders a new window starts with is\ndecided by the command that opened it — Cmd+N carries the places alone,\nCmd+Shift+N duplicates this window's temporary roots as well — rather\nthan by a setting that has to guess between them.",
       "type": "object",
       "properties": {
-        "defaultDirectory": {
-          "description": "The folder the first window works in, beside the places. `None` starts\nwith the places alone.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "onStartup": {
           "description": "Behavior on app startup: \"default\" or \"last_closed\"",
           "$ref": "#/$defs/StartupBehavior"
@@ -178,26 +128,6 @@
           "description": "Use the setting from the last closed window",
           "type": "string",
           "const": "last_closed"
-        }
-      ]
-    },
-    "FileOpenBehavior": {
-      "description": "Behavior for routing externally opened files/directories.",
-      "oneOf": [
-        {
-          "description": "Always create a new window.",
-          "type": "string",
-          "const": "new_window"
-        },
-        {
-          "description": "Open in the last focused visible window when possible.",
-          "type": "string",
-          "const": "last_focused"
-        },
-        {
-          "description": "Open in a visible window on the cursor's current screen when possible.",
-          "type": "string",
-          "const": "current_screen"
         }
       ]
     },
@@ -494,156 +424,6 @@
         }
       ]
     },
-    "WindowPositionConfig": {
-      "type": "object",
-      "properties": {
-        "defaultPosition": {
-          "$ref": "#/$defs/WindowPosition",
-          "default": {
-            "x": {
-              "value": 50.0,
-              "unit": "percent"
-            },
-            "y": {
-              "value": 50.0,
-              "unit": "percent"
-            }
-          }
-        },
-        "defaultPositionMode": {
-          "$ref": "#/$defs/WindowPositionMode",
-          "default": "coordinates"
-        },
-        "positionOffset": {
-          "$ref": "#/$defs/WindowPositionOffset",
-          "default": {
-            "x": 20,
-            "y": 20
-          }
-        },
-        "onStartup": {
-          "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior",
-          "default": "default"
-        },
-        "onNewWindow": {
-          "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior",
-          "default": "default"
-        }
-      },
-      "additionalProperties": false
-    },
-    "WindowPosition": {
-      "type": "object",
-      "properties": {
-        "x": {
-          "$ref": "#/$defs/WindowDimension"
-        },
-        "y": {
-          "$ref": "#/$defs/WindowDimension"
-        }
-      },
-      "required": [
-        "x",
-        "y"
-      ],
-      "additionalProperties": false
-    },
-    "WindowDimension": {
-      "type": "object",
-      "properties": {
-        "value": {
-          "type": "number",
-          "format": "double"
-        },
-        "unit": {
-          "$ref": "#/$defs/WindowDimensionUnit"
-        }
-      },
-      "required": [
-        "value",
-        "unit"
-      ],
-      "additionalProperties": false
-    },
-    "WindowDimensionUnit": {
-      "type": "string",
-      "enum": [
-        "pixels",
-        "percent"
-      ]
-    },
-    "WindowPositionMode": {
-      "type": "string",
-      "enum": [
-        "coordinates",
-        "mouse"
-      ]
-    },
-    "WindowPositionOffset": {
-      "type": "object",
-      "properties": {
-        "x": {
-          "type": "integer",
-          "format": "int32"
-        },
-        "y": {
-          "type": "integer",
-          "format": "int32"
-        }
-      },
-      "required": [
-        "x",
-        "y"
-      ],
-      "additionalProperties": false
-    },
-    "WindowSizeConfig": {
-      "type": "object",
-      "properties": {
-        "defaultSize": {
-          "$ref": "#/$defs/WindowSize",
-          "default": {
-            "width": {
-              "value": 1000.0,
-              "unit": "pixels"
-            },
-            "height": {
-              "value": 800.0,
-              "unit": "pixels"
-            }
-          }
-        },
-        "onStartup": {
-          "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior",
-          "default": "default"
-        },
-        "onNewWindow": {
-          "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior",
-          "default": "default"
-        }
-      },
-      "additionalProperties": false
-    },
-    "WindowSize": {
-      "type": "object",
-      "properties": {
-        "width": {
-          "$ref": "#/$defs/WindowDimension"
-        },
-        "height": {
-          "$ref": "#/$defs/WindowDimension"
-        }
-      },
-      "required": [
-        "width",
-        "height"
-      ],
-      "additionalProperties": false
-    },
     "ZoomConfig": {
       "description": "Configuration for zoom-related settings",
       "type": "object",
@@ -746,7 +526,8 @@
             "leftMargin": 3.0,
             "rightMargin": 3.0,
             "autoHideCursor": true,
-            "cursorHideDelaySeconds": 3
+            "cursorHideDelaySeconds": 3,
+            "maxHeadingLevel": 6
           }
         },
         "showTime": {
@@ -803,6 +584,14 @@
           "minimum": 1,
           "maximum": 10,
           "default": 3
+        },
+        "maxHeadingLevel": {
+          "description": "Deepest heading shown in the Full Screen Contents, from H1 to H6.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "maximum": 6,
+          "default": 6
         }
       },
       "additionalProperties": false

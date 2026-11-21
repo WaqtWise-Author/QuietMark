@@ -96,28 +96,6 @@ pub fn get_primary_display() -> Option<DisplayInfo> {
         .or_else(|| displays.first().cloned())
 }
 
-pub fn cursor_position_to_logical(x: f64, y: f64, scale_factor: f64) -> (f64, f64) {
-    {
-        if scale_factor > 0.0 {
-            return (x / scale_factor, y / scale_factor);
-        }
-        (x, y)
-    }
-}
-
-/// Get the current cursor position in logical coordinates.
-///
-/// See [`cursor_position_to_logical`] for why normalization is needed.
-/// Returns `None` if the cursor position cannot be determined.
-pub fn get_cursor_logical_position(scale_factor: f64) -> Option<(f64, f64)> {
-    match Mouse::get_mouse_position() {
-        Mouse::Position { x, y } => {
-            Some(cursor_position_to_logical(x as f64, y as f64, scale_factor))
-        }
-        Mouse::Error => None,
-    }
-}
-
 /// Get the display where the cursor is currently located.
 ///
 /// # Returns
@@ -286,22 +264,4 @@ mod tests {
         assert_eq!(position.y, 10);
     }
 
-    #[test]
-    fn test_cursor_position_to_logical_divides_by_scale_on_windows() {
-        // GetCursorPos reports physical pixels, so a cursor at logical (400, 300)
-        // on a 150% display arrives as (600, 450) and must be scaled back down.
-        assert_eq!(
-            cursor_position_to_logical(600.0, 450.0, 1.5),
-            (400.0, 300.0)
-        );
-    }
-
-    #[test]
-    fn test_cursor_position_to_logical_handles_zero_scale() {
-        // A bogus scale factor must not produce NaN/inf coordinates.
-        assert_eq!(
-            cursor_position_to_logical(600.0, 450.0, 0.0),
-            (600.0, 450.0)
-        );
-    }
 }

@@ -6,9 +6,8 @@ use std::path::Path;
 /// The event a CLI invocation asks for: an open request when it names any
 /// valid file or directory, otherwise a plain reopen.
 ///
-/// A reopen still carries the geometry and theme, because naming no path is
-/// how a window is asked for *as a window* — placed, sized, and pinned to a
-/// theme, with whatever it was already reading left in it.
+/// A reopen may still carry a theme and legacy geometry on the IPC wire.
+/// The reader ignores geometry; every new reader starts maximized.
 pub fn open_event_for_invocation(invocation: &CliInvocation) -> OpenEvent {
     match build_open_request(invocation) {
         Some(request) => OpenEvent::Open(request),
@@ -165,14 +164,14 @@ mod tests {
         let invocation = CliInvocation {
             paths: vec![file],
             directory: None,
-            open_mode: CliOpenMode::CurrentScreen,
+            open_mode: CliOpenMode::NewWindow,
             behind: false,
             window: Default::default(),
             wait_ready: false,
         };
 
         let request = build_open_request(&invocation).unwrap();
-        assert_eq!(request.behavior, Some(FileOpenBehavior::CurrentScreen));
+        assert_eq!(request.behavior, Some(FileOpenBehavior::NewWindow));
     }
 
     #[test]
@@ -261,7 +260,7 @@ mod tests {
         assert!(validate_path(temp.path().join("missing.md")).is_none());
     }
 
-    /// What `--position=120,64 --size=1400,920 --theme=light` amounts to.
+    /// A legacy wire request with geometry and theme; readers ignore geometry.
     fn geometry_and_theme() -> quietmark_lsp::WindowOptions {
         quietmark_lsp::WindowOptions {
             position: Some(quietmark_lsp::WindowPoint { x: 120, y: 64 }),
@@ -296,7 +295,7 @@ mod tests {
 
     #[test]
     fn naming_no_path_still_asks_for_the_window() {
-        // `quietmark --open=new --position=80,64` is a request for a window, not
+        // A legacy explicit new-window IPC request is a request for a window, not
         // for a document, and the window half has to survive having nothing
         // to read.
         let invocation = CliInvocation {

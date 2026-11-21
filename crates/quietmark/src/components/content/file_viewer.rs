@@ -64,10 +64,10 @@ fn base_dir_of(file: &Path) -> PathBuf {
 pub fn FileViewer(file: ReadSignal<PathBuf>) -> Element {
     let state = use_context::<AppState>();
     let html = use_signal(String::new);
-    // The file whose HTML `html` holds, set in the same breath, so the page
-    // can tell a document that has arrived from one still being read: the
-    // ready reporter waits for it before asking for a render.
-    let loaded = use_signal(|| None::<PathBuf>);
+    // The file, reload revision and request whose HTML `html` holds. The
+    // revision distinguishes duplicated views of the same file, and the
+    // request distinguishes successive loads within the active view.
+    let loaded = use_signal(|| None::<(PathBuf, usize, u64)>);
 
     // Setup component hooks
     use_file_loader(file, html, loaded, state);
@@ -126,7 +126,8 @@ pub fn FileViewer(file: ReadSignal<PathBuf>) -> Element {
                 // This private build reads English documents.
                 lang: "en",
                 "data-render-generation": generation,
-                "data-quietmark-loaded": loaded.read().as_ref().map(|file| file.to_string_lossy().into_owned()),
+                "data-quietmark-loaded": loaded.read().as_ref().map(|(file, _, _)| file.to_string_lossy().into_owned()),
+                "data-quietmark-view": loaded.read().as_ref().map(|(_, revision, request)| format!("{revision}:{request}")),
                 dangerous_inner_html: "{html}"
             }
             // Context menu is rendered at App level to avoid re-rendering content
@@ -138,7 +139,7 @@ pub fn FileViewer(file: ReadSignal<PathBuf>) -> Element {
 fn use_file_loader(
     file: ReadSignal<PathBuf>,
     html: Signal<String>,
-    loaded: Signal<Option<PathBuf>>,
+    loaded: Signal<Option<(PathBuf, usize, u64)>>,
     mut state: AppState,
 ) {
     let mut load_request = use_signal(|| 0_u64);
@@ -148,7 +149,7 @@ fn use_file_loader(
         let mut loaded = loaded;
         // Reading reload_trigger subscribes this effect to it, so a manual
         // reload or a file-watcher event re-runs the load as well.
-        let _ = state.reload_trigger.read();
+        let revision = *state.reload_trigger.read();
         let request = load_request.peek().wrapping_add(1);
         load_request.set(request);
 
@@ -160,7 +161,7 @@ fn use_file_loader(
         // Handle scroll position SYNCHRONOUSLY before spawning async task.
         // This ensures the onRenderComplete callback is registered before
         // MutationObserver triggers #executeBatchRender().
-        handle_scroll_anchor(&mut state);
+        handle_scroll_anchor(&mut state, revision, request);
 
         spawn(async move {
             tracing::info!("Loading and rendering file: {:?}", &file);
@@ -170,6 +171,7 @@ fn use_file_loader(
             // A slower read from a tab already left must not overwrite the
             // active tab's HTML, headings, source or error state.
             if *load_request.peek() != request
+                || *state.reload_trigger.peek() != revision
                 || state.current_file().as_deref() != Some(file.as_path())
             {
                 return;
@@ -182,7 +184,7 @@ fn use_file_loader(
                         match render_to_html_with_toc(&content, &file) {
                             Ok(rendered) => {
                                 html.set(rendered.html);
-                                loaded.set(Some(file.clone()));
+                                loaded.set(Some((file.clone(), revision, request)));
                                 state.headings.set(rendered.headings);
                                 state.reading_profile.set(Some(Arc::new(rendered.reading)));
                                 let source = RenderedSource::new(file.clone(), content);
@@ -202,7 +204,7 @@ fn use_file_loader(
                                     escaped_content
                                 );
                                 html.set(plain_html);
-                                loaded.set(Some(file.clone()));
+                                loaded.set(Some((file.clone(), revision, request)));
                                 state.headings.set(Vec::new());
                                 state.rendered_source.set(None);
                                 state.reading_profile.set(None);
@@ -217,7 +219,7 @@ fn use_file_loader(
                             escaped_content
                         );
                         html.set(plain_html);
-                        loaded.set(Some(file.clone()));
+                        loaded.set(Some((file.clone(), revision, request)));
                         state.headings.set(Vec::new());
                         state.rendered_source.set(None);
                         state.reading_profile.set(None);
@@ -260,7 +262,7 @@ fn use_file_loader(
 ///
 /// If pending_scroll_anchor is set (from back/forward navigation),
 /// restore that position in two phases:
-/// 1. Immediately when DOM content changes (MutationObserver, before browser paint)
+/// 1. When the expected view's stamp arrives (including identical HTML)
 /// 2. After Mermaid/KaTeX rendering completes (adjusts for content height changes)
 ///
 /// The value is an anchor rather than a pixel offset — a source line plus a
@@ -272,100 +274,60 @@ fn use_file_loader(
 /// heading is scrolled into view once the document is in the DOM, and again
 /// after Mermaid/KaTeX rendering has settled the layout.
 ///
-/// Otherwise, reset to top immediately (for new navigation like clicking a link).
-fn handle_scroll_anchor(state: &mut AppState) {
+/// Otherwise, reset to top when the new view arrives (for new link navigation).
+fn handle_scroll_anchor(state: &mut AppState, revision: usize, request: u64) {
     let pending_scroll = state.pending_scroll_anchor.take();
     let pending_fragment = state.pending_scroll_fragment.take();
-
-    if let Some(fragment) = pending_fragment {
-        let jump = scroll_to_heading_js(&fragment);
-        let fragment_js = format!(
-            r#"(() => {{
-                const jump = () => {{ {jump} }};
-                const container = document.querySelector('.markdown-body');
-                let observer;
-                if (container) {{
-                    observer = new MutationObserver(() => {{
-                        if (observer) {{
-                            observer.disconnect();
-                            observer = null;
-                        }}
-                        jump();
-                    }});
-                    observer.observe(container, {{ childList: true }});
-                    setTimeout(() => {{
-                        if (observer) {{
-                            observer.disconnect();
-                            observer = null;
-                        }}
-                    }}, 5000);
-                }}
-                window.QuietMark.render.onComplete(() => {{
-                    if (observer) {{
-                        observer.disconnect();
-                        observer = null;
-                    }}
-                    jump();
-                }});
-            }})();"#
-        );
-        let _ = document::eval(&fragment_js);
-        tracing::debug!(fragment, "Scheduled scroll to heading after render");
-        return;
-    }
-
-    if let Some(scroll) = pending_scroll {
-        // Fast path: scrolling to top doesn't need two-phase restoration
-        if scroll.is_top() {
-            let _ = document::eval(SCROLL_RESET_JS);
-            tracing::debug!("Reset scroll position to top (fast path)");
-            return;
-        }
-
-        // Two-phase scroll restoration for non-zero positions:
-        // Phase 1: MutationObserver on .markdown-body fires synchronously after innerHTML
-        //          update but before browser paint, preventing visible scroll flash.
-        // Phase 2: onRenderComplete fires after Mermaid/KaTeX render, adjusting for any
-        //          content height changes from dynamic rendering.
-        let scroll_js = format!(
-            r#"(() => {{
-                const target = {};
-                const container = document.querySelector('.markdown-body');
-                let observer;
-                if (container) {{
-                    observer = new MutationObserver(() => {{
-                        if (observer) {{
-                            observer.disconnect();
-                            observer = null;
-                        }}
-                        window.QuietMark.scroll.toAnchor(target);
-                    }});
-                    observer.observe(container, {{ childList: true }});
-                    // Fallback: ensure the observer is disconnected even if no mutation occurs.
-                    setTimeout(() => {{
-                        if (observer) {{
-                            observer.disconnect();
-                            observer = null;
-                        }}
-                    }}, 5000);
-                }}
-                window.QuietMark.render.onComplete(() => {{
-                    if (observer) {{
-                        observer.disconnect();
-                        observer = null;
-                    }}
-                    window.QuietMark.scroll.toAnchor(target);
-                }});
-            }})();"#,
+    let action = if let Some(fragment) = pending_fragment {
+        scroll_to_heading_js(&fragment)
+    } else if let Some(scroll) = pending_scroll.filter(|scroll| !scroll.is_top()) {
+        format!(
+            "window.QuietMark.scroll.toAnchor({});",
             serde_json::to_string(&scroll).unwrap_or_else(|_| "null".to_string())
-        );
-        let _ = document::eval(&scroll_js);
-        tracing::debug!(?scroll, "Scheduled two-phase scroll position restoration");
+        )
     } else {
-        // Reset to top immediately for new navigation
-        let _ = document::eval(SCROLL_RESET_JS);
-        tracing::debug!("Reset scroll position to top");
-    }
+        SCROLL_RESET_JS.to_string()
+    };
+    // The file path alone cannot identify a duplicated tab. Wait for this
+    // particular load's DOM stamp, including when its HTML is unchanged.
+    // Superseded observers and render-complete callbacks are harmless.
+    let script = format!(
+        r#"(() => {{
+            window.__quietmarkCancelScrollRestore?.();
+            const expected = "{revision}:{request}";
+            let cancelled = false;
+            let observer;
+            let timer;
+            const matches = () => !cancelled &&
+                document.querySelector('.markdown-body')?.getAttribute('data-quietmark-view') === expected;
+            const cancel = () => {{
+                cancelled = true;
+                observer?.disconnect();
+                clearTimeout(timer);
+            }};
+            window.__quietmarkCancelScrollRestore = cancel;
+            const restore = () => {{ if (matches()) {{ {action} }} }};
+            const ready = () => {{
+                if (!matches() || !window.QuietMark?.render?.onComplete) return false;
+                observer?.disconnect();
+                clearTimeout(timer);
+                restore();
+                window.QuietMark.render.onComplete(restore);
+                return true;
+            }};
+            observer = new MutationObserver(ready);
+            observer.observe(document.body, {{ subtree: true, childList: true, attributes: true,
+                attributeFilter: ['data-quietmark-view'] }});
+            let attempts = 0;
+            const poll = () => {{
+                if (cancelled || ready()) return;
+                if (attempts++ < 200) timer = setTimeout(poll, 50);
+                else cancel();
+            }};
+            poll();
+        }})();"#
+    );
+    let _ = document::eval(&script);
 }
 
 /// Re-apply search highlighting after DOM changes, after running `before`

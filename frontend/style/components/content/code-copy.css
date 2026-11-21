@@ -53,6 +53,16 @@ body.keyboard-navigating .markdown-body pre:hover .copy-button {
   pointer-events: none;
 }
 
+/* A focused copy action is visible even without pointer hover. Full Screen
+   still hides it via distraction-free.css. */
+body.keyboard-navigating .markdown-body pre .copy-button:focus-visible,
+.markdown-body .copy-button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .markdown-body .copy-button:hover {
   background-color: var(--copy-button-hover-bg);
 }

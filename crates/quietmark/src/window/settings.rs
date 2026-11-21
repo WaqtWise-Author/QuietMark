@@ -1,20 +1,12 @@
-use dioxus::desktop::tao::dpi::{LogicalPosition, LogicalSize};
 use dioxus::prelude::*;
 use std::path::PathBuf;
 
 use crate::config::{
-    normalize_content_zoom, normalize_sidebar_zoom, NewWindowBehavior, StartupBehavior,
-    WindowDimension, WindowDimensionUnit, WindowPosition, WindowPositionMode, WindowSize, CONFIG,
+    normalize_content_zoom, normalize_sidebar_zoom, NewWindowBehavior, StartupBehavior, CONFIG,
 };
-use crate::state::{PersistedState, Position, Size};
+use crate::state::PersistedState;
 use crate::theme::Theme;
-use crate::utils::screen::{
-    display_info_logical_bounds, get_current_display_bounds, get_cursor_display,
-    get_primary_display,
-};
 use crate::window::main::get_last_focused_window_state;
-
-const MIN_WINDOW_DIMENSION: f64 = 100.0;
 
 // ============================================================================
 // Preference Types
@@ -33,14 +25,6 @@ pub struct SidebarPreference {
     pub width: f64,
     pub show_all_files: bool,
     pub zoom_level: f64,
-}
-
-pub struct WindowSizePreference {
-    pub size: LogicalSize<u32>,
-}
-
-pub struct WindowPositionPreference {
-    pub position: LogicalPosition<i32>,
 }
 
 pub struct ZoomPreference {
@@ -84,147 +68,6 @@ fn resolve_from_state_or_persisted<T>(
     } else {
         from_persisted(&PersistedState::load())
     }
-}
-
-fn resolve_window_size(config: WindowSize, max_size: LogicalSize<u32>) -> LogicalSize<u32> {
-    let (width, height) = config.resolve(max_size.width as f64, max_size.height as f64);
-    let width = width
-        .max(MIN_WINDOW_DIMENSION)
-        .min(max_size.width as f64)
-        .round() as u32;
-    let height = height
-        .max(MIN_WINDOW_DIMENSION)
-        .min(max_size.height as f64)
-        .round() as u32;
-    LogicalSize::new(width, height)
-}
-
-fn resolve_window_position(
-    config: WindowPosition,
-    screen_origin: LogicalPosition<i32>,
-    screen_size: LogicalSize<u32>,
-    window_size: LogicalSize<u32>,
-) -> LogicalPosition<i32> {
-    // Clamp to i32::MAX to prevent overflow when casting from u32
-    let available_width_u32 = screen_size.width.saturating_sub(window_size.width);
-    let available_height_u32 = screen_size.height.saturating_sub(window_size.height);
-    let available_width = available_width_u32.min(i32::MAX as u32) as i32;
-    let available_height = available_height_u32.min(i32::MAX as u32) as i32;
-    let (x, y) = config.resolve(available_width as f64, available_height as f64);
-    let position = LogicalPosition::new(x as i32, y as i32);
-    let absolute_position =
-        LogicalPosition::new(screen_origin.x + position.x, screen_origin.y + position.y);
-
-    // Clamp position to ensure window stays on screen
-    // This prevents off-screen windows when monitors are removed or repositioned
-    let max_x = screen_origin.x + available_width;
-    let max_y = screen_origin.y + available_height;
-    let clamped_x = absolute_position.x.clamp(screen_origin.x, max_x);
-    let clamped_y = absolute_position.y.clamp(screen_origin.y, max_y);
-
-    LogicalPosition::new(clamped_x, clamped_y)
-}
-
-fn resolve_window_position_from_cursor(
-    window_size: LogicalSize<u32>,
-) -> Option<LogicalPosition<i32>> {
-    let display = get_cursor_display().or_else(get_primary_display)?;
-    // The cursor is compared against logical display bounds below, so it has to
-    // be normalized first - the raw value is physical pixels on Windows. Scale by
-    // the display under the cursor rather than any window's factor, since that is
-    // the one the bounds are derived from.
-    let (x, y) = crate::utils::screen::get_cursor_logical_position(display.scale_factor as f64)?;
-    let (display_origin, display_size) = display_info_logical_bounds(&display)?;
-    let display_x = display_origin.x as f64;
-    let display_y = display_origin.y as f64;
-    let display_width = display_size.width as f64;
-    let display_height = display_size.height as f64;
-    let (cursor_x, cursor_y) = (x, y);
-    let window_width = window_size.width as f64;
-    let window_height = window_size.height as f64;
-    let max_x = (display_x + display_width - window_width).max(display_x);
-    let max_y = (display_y + display_height - window_height).max(display_y);
-    let clamped_x = cursor_x.clamp(display_x, max_x);
-    let clamped_y = cursor_y.clamp(display_y, max_y);
-    Some(LogicalPosition::new(
-        clamped_x.round() as i32,
-        clamped_y.round() as i32,
-    ))
-}
-
-fn window_size_from_state(size: Size) -> WindowSize {
-    WindowSize {
-        width: WindowDimension {
-            value: size.width as f64,
-            unit: WindowDimensionUnit::Pixels,
-        },
-        height: WindowDimension {
-            value: size.height as f64,
-            unit: WindowDimensionUnit::Pixels,
-        },
-    }
-}
-
-fn window_position_from_state(position: Position) -> WindowPosition {
-    WindowPosition {
-        x: WindowDimension {
-            value: position.x as f64,
-            unit: WindowDimensionUnit::Pixels,
-        },
-        y: WindowDimension {
-            value: position.y as f64,
-            unit: WindowDimensionUnit::Pixels,
-        },
-    }
-}
-
-/// Get window metrics from last focused window's AppState.
-/// Uses WINDOW_STATES mapping for O(1) access instead of iterating windows.
-fn get_last_focused_metrics() -> Option<(Position, Size)> {
-    get_last_focused_window_state().map(|state| {
-        let position = (*state.position.read()).into();
-        let size = (*state.size.read()).into();
-        (position, size)
-    })
-}
-
-fn resolve_window_settings(
-    is_first_window: bool,
-) -> (WindowPosition, WindowPositionMode, WindowSize) {
-    let cfg = CONFIG.read();
-    let position = choose_by_behavior(
-        is_first_window,
-        cfg.window_position.on_startup,
-        cfg.window_position.on_new_window,
-        || cfg.window_position.default_position,
-        || {
-            get_last_focused_metrics()
-                .map(|(pos, _)| window_position_from_state(pos))
-                .unwrap_or_else(|| {
-                    window_position_from_state(PersistedState::load().window_position)
-                })
-        },
-    );
-    let position_mode = choose_by_behavior(
-        is_first_window,
-        cfg.window_position.on_startup,
-        cfg.window_position.on_new_window,
-        || cfg.window_position.default_position_mode,
-        || WindowPositionMode::Coordinates,
-    );
-    let size = choose_by_behavior(
-        is_first_window,
-        cfg.window_size.on_startup,
-        cfg.window_size.on_new_window,
-        || cfg.window_size.default_size,
-        || {
-            get_last_focused_metrics()
-                .map(|(_, sz)| window_size_from_state(sz))
-                .unwrap_or_else(|| window_size_from_state(PersistedState::load().window_size))
-        },
-    );
-
-    (position, position_mode, size)
 }
 
 // ============================================================================
@@ -272,8 +115,8 @@ pub fn get_startup_roots() -> Vec<PathBuf> {
 /// Where the file tree starts.
 ///
 /// Only the first window resolves one: it is restoring a session, so it
-/// takes the directory the last window was reading, or the configured
-/// default. Every later window is opened by a command that already says
+/// takes the directory the last window was reading if session restoration
+/// is chosen, or no directory. Every later window is opened by a command that already says
 /// which folders it wants — Cmd+N the places alone, Cmd+Shift+N this
 /// window's temporary roots too, opening a file its parent — so there is
 /// nothing here for it to guess.
@@ -284,15 +127,10 @@ pub fn get_directory_preference(is_first_window: bool) -> DirectoryPreference {
 
     let cfg = CONFIG.read();
     let directory: Option<PathBuf> = match cfg.directory.on_startup {
-        StartupBehavior::Default => cfg.directory.default_directory.clone(),
+        StartupBehavior::Default => None,
         StartupBehavior::LastClosed => resolve_from_state_or_persisted(
             |state| state.sidebar.read().primary_root().cloned(),
-            |persisted| {
-                persisted
-                    .directory
-                    .clone()
-                    .or_else(|| cfg.directory.default_directory.clone())
-            },
+            |persisted| persisted.directory.clone(),
         ),
     };
     DirectoryPreference { directory }
@@ -366,33 +204,6 @@ pub fn get_zoom_preference(is_first_window: bool) -> ZoomPreference {
     // Normalize to 0.1 step grid and clamp to safe range
     ZoomPreference {
         zoom_level: normalize_content_zoom(zoom_level),
-    }
-}
-
-pub fn get_window_size_preference(is_first_window: bool) -> WindowSizePreference {
-    let (_, _, size) = resolve_window_settings(is_first_window);
-    let (_, screen_size) = get_current_display_bounds()
-        .unwrap_or_else(|| (LogicalPosition::new(0, 0), LogicalSize::new(1000, 800)));
-    let resolved_size = resolve_window_size(size, screen_size);
-    WindowSizePreference {
-        size: resolved_size,
-    }
-}
-
-pub fn get_window_position_preference(is_first_window: bool) -> WindowPositionPreference {
-    let (position, position_mode, size) = resolve_window_settings(is_first_window);
-    let (screen_origin, screen_size) = get_current_display_bounds()
-        .unwrap_or_else(|| (LogicalPosition::new(0, 0), LogicalSize::new(1000, 800)));
-    let resolved_size = resolve_window_size(size, screen_size);
-    let resolved_position = match position_mode {
-        WindowPositionMode::Coordinates => {
-            resolve_window_position(position, screen_origin, screen_size, resolved_size)
-        }
-        WindowPositionMode::Mouse => resolve_window_position_from_cursor(resolved_size)
-            .unwrap_or_else(|| LogicalPosition::new(0, 0)),
-    };
-    WindowPositionPreference {
-        position: resolved_position,
     }
 }
 
@@ -510,107 +321,4 @@ mod tests {
         assert!(result.zoom_level > 0.0);
     }
 
-    #[test]
-    fn test_get_window_size_preference_first_window() {
-        let result = get_window_size_preference(true);
-        assert!(result.size.width > 0);
-        assert!(result.size.height > 0);
-    }
-
-    #[test]
-    fn test_get_window_size_preference_new_window() {
-        let result = get_window_size_preference(false);
-        assert!(result.size.width > 0);
-        assert!(result.size.height > 0);
-    }
-
-    #[test]
-    fn test_get_window_position_preference_first_window() {
-        let result = get_window_position_preference(true);
-        // Position can be any value including negative
-        // We only check that it returns successfully
-        let _ = result.position;
-    }
-
-    #[test]
-    fn test_get_window_position_preference_new_window() {
-        let result = get_window_position_preference(false);
-        // Position can be any value including negative
-        // We only check that it returns successfully
-        let _ = result.position;
-    }
-
-    #[test]
-    fn test_resolve_window_size_enforces_minimum() {
-        let size = WindowSize {
-            width: WindowDimension {
-                value: 10.0,
-                unit: WindowDimensionUnit::Pixels,
-            },
-            height: WindowDimension {
-                value: 5.0,
-                unit: WindowDimensionUnit::Pixels,
-            },
-        };
-        let resolved = resolve_window_size(size, LogicalSize::new(800, 600));
-        assert_eq!(resolved.width, MIN_WINDOW_DIMENSION as u32);
-        assert_eq!(resolved.height, MIN_WINDOW_DIMENSION as u32);
-    }
-
-    #[test]
-    fn test_resolve_window_position_percent() {
-        let position = WindowPosition {
-            x: WindowDimension {
-                value: 50.0,
-                unit: WindowDimensionUnit::Percent,
-            },
-            y: WindowDimension {
-                value: 25.0,
-                unit: WindowDimensionUnit::Percent,
-            },
-        };
-        let screen_origin = LogicalPosition::new(0, 0);
-        let screen_size = LogicalSize::new(1000, 800);
-        let window_size = LogicalSize::new(200, 100);
-        let resolved = resolve_window_position(position, screen_origin, screen_size, window_size);
-        assert_eq!(resolved.x, 400);
-        assert_eq!(resolved.y, 175);
-    }
-
-    #[test]
-    fn test_resolve_window_position_with_negative_origin() {
-        let position = WindowPosition {
-            x: WindowDimension {
-                value: 10.0,
-                unit: WindowDimensionUnit::Pixels,
-            },
-            y: WindowDimension {
-                value: 20.0,
-                unit: WindowDimensionUnit::Pixels,
-            },
-        };
-        let screen_origin = LogicalPosition::new(-300, -200);
-        let screen_size = LogicalSize::new(800, 600);
-        let window_size = LogicalSize::new(200, 100);
-        let resolved = resolve_window_position(position, screen_origin, screen_size, window_size);
-        assert_eq!(resolved.x, -290);
-        assert_eq!(resolved.y, -180);
-    }
-
-    #[test]
-    fn test_resolve_window_size_clamps_to_screen() {
-        let size = WindowSize {
-            width: WindowDimension {
-                value: 2000.0,
-                unit: WindowDimensionUnit::Pixels,
-            },
-            height: WindowDimension {
-                value: 1600.0,
-                unit: WindowDimensionUnit::Pixels,
-            },
-        };
-        let resolved = resolve_window_size(size, LogicalSize::new(1200, 900));
-        assert_eq!(resolved.width, 1200);
-        assert_eq!(resolved.height, 900);
-    }
 }

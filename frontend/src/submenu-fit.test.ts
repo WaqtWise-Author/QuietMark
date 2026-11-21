@@ -42,6 +42,7 @@ describe("fit", () => {
     fit(el, 1000, 800);
 
     expect(el.classList.contains(OPENS_LEFT)).toBe(false);
+    expect(el.style.transform).toBe("translateX(-54px)");
   });
 
   test("a flyout that runs off the foot rises until it fits", () => {

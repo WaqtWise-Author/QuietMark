@@ -86,10 +86,11 @@
   align-items: center;
   gap: 8px;
   opacity: 0;
-  transition: opacity 0.4s;
+  transition: opacity var(--transition-slow);
 }
 
-.header:hover .header-left .file-action-buttons {
+.header:hover .header-left .file-action-buttons,
+.header-left .file-action-buttons:focus-within {
   opacity: 1;
 }
 
@@ -161,6 +162,15 @@
   background: var(--bg-secondary);
 }
 
+/* The hidden-on-hover actions must also be discoverable by keyboard. */
+.header .nav-button:focus-visible,
+.header .bookmark-button:focus-visible,
+.header .theme-selector-main:focus-visible {
+  opacity: 1;
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
 /* ========================================
    Header Bookmark Button Context Styles
    ======================================== */
@@ -170,7 +180,8 @@
   opacity: 0;
 }
 
-.header-left:hover .file-action-buttons .bookmark-button {
+.header-left:hover .file-action-buttons .bookmark-button,
+.file-action-buttons .bookmark-button:focus-visible {
   opacity: var(--opacity-woken);
 }
 
@@ -419,4 +430,88 @@
    they are the header's own quiet buttons. */
 .header-find .nav-button {
   flex-shrink: 0;
+}
+
+/* At narrow widths the document name must not be crushed by secondary actions.
+   The File submenu owns all four actions, so this is a presentation change only. */
+.header-left .file-action-buttons[hidden] {
+  display: none;
+}
+
+.header-left .file-action-buttons {
+  flex: 0 1 auto;
+  overflow-x: auto;
+}
+
+.header-left .breadcrumb {
+  flex: 0 1 auto;
+}
+
+@media (max-width: 1060px) {
+  .header-left .file-action-buttons {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    padding-inline: 8px;
+  }
+
+  .header-left,
+  .header-right {
+    gap: 4px;
+  }
+
+  .header-right .reading-time {
+    display: none;
+  }
+}
+
+@media (max-width: 440px) {
+  .header-find-field > .icon,
+  .header-find-hint {
+    display: none;
+  }
+
+  .header-find-field {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+
+  /* Search owns the narrow row; the same actions remain in View/Edit. */
+  .header:has(.header-find) .header-right {
+    display: none;
+  }
+}
+
+/* A fixed slot prevents the query and controls from shifting as text changes. */
+.field-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(20px + 8px * var(--icon-growth));
+  height: calc(20px + 8px * var(--icon-growth));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.field-clear:hover {
+  color: var(--text-color);
+  background: var(--hover-bg);
+}
+
+.field-clear:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.search-input:placeholder-shown ~ .search-clear,
+.palette-input:placeholder-shown ~ .palette-clear {
+  visibility: hidden;
 }

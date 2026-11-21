@@ -23,6 +23,12 @@
   animation: fadeInUp 0.6s ease-out;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .welcome-content {
+    animation: none;
+  }
+}
+
 /* The mark, and the one line that says what the app is for. A window with no
    document in it has nothing for them to compete with. */
 .welcome-mark {

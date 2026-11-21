@@ -37,6 +37,7 @@ mod clipboard_state {
     pub(crate) struct AppState {
         document: Signal<Document>,
         zoom_level: Signal<f64>,
+        pub(crate) reload_trigger: Signal<usize>,
         rendered_source: Signal<Option<crate::rendered_source::RenderedSource>>,
     }
     impl Default for AppState {
@@ -44,6 +45,7 @@ mod clipboard_state {
             Self {
                 document: Signal::new(Document::default()),
                 zoom_level: Signal::new(1.0),
+                reload_trigger: Signal::new(0),
                 rendered_source: Signal::new(None),
             }
         }
@@ -88,8 +90,7 @@ mod config {
 mod cli;
 
 mod desktop_cli {
-    use crate::cli::{parse_position, parse_size, ThemeArg};
-    use quietmark_lsp::{WindowExtent, WindowPoint};
+    use crate::cli::ThemeArg;
     use clap::{Parser, ValueEnum};
     use std::path::PathBuf;
     const VERSION: &str = "reader-test";
@@ -99,6 +100,11 @@ mod desktop_cli {
 mod preferences_navigation {
     use crate::{components::icon::IconName, text::t};
     include!(concat!(env!("OUT_DIR"), "/preferences_navigation.rs"));
+    #[test]
+    fn no_window_preferences_pane() {
+        assert_eq!(PreferencesTab::ALL.len(), 6);
+        assert!(PreferencesTab::ALL.iter().all(|tab| tab.title() != "Window"));
+    }
 }
 // Only the native window event transport is stubbed for the Preferences render.
 mod events {
@@ -143,3 +149,6 @@ mod current_zoom_hook {
 }
 #[cfg(test)]
 mod current_zoom_sync_tests;
+
+#[path = "../../../crates/quietmark/src/window/preferences_geometry.rs"]
+mod preferences_geometry;

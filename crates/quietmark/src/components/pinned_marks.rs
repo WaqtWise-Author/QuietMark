@@ -68,7 +68,7 @@ fn PinnedMark(pinned: PinnedSearch) -> Element {
                 // its own, and the thing the dot already says.
                 button {
                     class: "contents-toc-pin-dot {color.css_class()}",
-                    title: if disabled { t!("contents.pinned.show").to_string() } else { t!("contents.pinned.hide").to_string() },
+                    "data-qm-tooltip": if disabled { t!("contents.pinned.show").to_string() } else { t!("contents.pinned.hide").to_string() },
                     onclick: {
                         let id = id.clone();
                         move |evt: Event<MouseData>| {
@@ -141,7 +141,7 @@ fn ColorPalettePopover(
             // Visibility toggle (Eye icon)
             button {
                 class: "color-palette-action",
-                title: if is_disabled { t!("contents.pinned.enable").to_string() } else { t!("contents.pinned.disable").to_string() },
+                "data-qm-tooltip": if is_disabled { t!("contents.pinned.enable").to_string() } else { t!("contents.pinned.disable").to_string() },
                 onclick: move |_| on_toggle.call(()),
                 if is_disabled {
                     Icon { name: IconName::EyeOff, size: 18 }

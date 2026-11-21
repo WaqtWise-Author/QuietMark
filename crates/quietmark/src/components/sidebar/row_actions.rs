@@ -63,7 +63,7 @@ pub fn RowActions(
             if root && path.parent().is_some() {
                 button {
                     class: "left-sidebar-row-action",
-                    title: if place { t!("sidebar.row_actions.move_place_up").to_string() } else { t!("sidebar.row_actions.go_up").to_string() },
+                    "data-qm-tooltip": if place { t!("sidebar.row_actions.move_place_up").to_string() } else { t!("sidebar.row_actions.go_up").to_string() },
                     onclick: {
                         let path = path.clone();
                         move |evt: Event<MouseData>| {
@@ -132,7 +132,7 @@ pub fn RowActions(
             if starred {
                 button {
                     class: "left-sidebar-row-action left-sidebar-row-action-shown",
-                    title: if place { t!("sidebar.row_actions.remove_from_places").to_string() } else { t!("sidebar.row_actions.remove_from_starred").to_string() },
+                    "data-qm-tooltip": if place { t!("sidebar.row_actions.remove_from_places").to_string() } else { t!("sidebar.row_actions.remove_from_starred").to_string() },
                     onclick: {
                         let path = path.clone();
                         move |evt: Event<MouseData>| {

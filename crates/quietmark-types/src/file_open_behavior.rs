@@ -10,7 +10,7 @@ pub enum FileOpenBehavior {
     /// Open in the last focused visible window when possible.
     #[default]
     LastFocused,
-    /// Open in a visible window on the cursor's current screen when possible.
+    /// Legacy wire value: readers now treat it as LastFocused.
     CurrentScreen,
 }
 

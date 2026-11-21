@@ -48,6 +48,21 @@ describe("Ctrl+wheel document zoom", () => {
       [{ direction: "out", file: "reading.md" }],
     ]);
   });
+  test("same-file views have separate wheel requests and accumulated deltas", () => {
+    target.setAttribute("data-quietmark-view", "1:1");
+    wheel(-30);
+    target.setAttribute("data-quietmark-view", "2:2");
+    wheel(-20);
+    expect(callback).not.toHaveBeenCalled();
+    wheel(-20);
+    expect(callback).toHaveBeenCalledWith({
+      direction: "in",
+      file: "reading.md",
+      view: "2:2",
+    });
+    showZoom(1.2, "reading.md", "1:1");
+    expect(document.querySelector(".zoom-feedback")).toBeNull();
+  });
   test("ordinary wheels and other modifiers retain native behavior", () => {
     for (const opts of [
       { ctrlKey: false },

@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: QuietMark
-description: A private Windows Markdown reader that uses the Warm Gold icon and a quiet tabbed reading interface.
+description: A private Windows Markdown reader that uses the navy/champagne/ivory Q-book icon and a quiet tabbed reading interface.
 typography:
   sans:
     fontFamily: '"Segoe UI", system-ui, sans-serif'
@@ -24,13 +24,13 @@ omitted:
 
 ## Overview
 
-QuietMark is a desktop reading tool for personal use on Windows x64. Keep the application name QuietMark. The approved 0.47 icon is a warm cream-to-amber A on a black rounded tile; PNG/ICO artwork must agree. The visual reference is the existing
+Quiet Mark is a desktop reading tool for personal use on Windows x64. Keep the public application name Quiet Mark. The approved 0.1.0 icon is the navy/champagne/ivory closed-Q and open book; PNG/ICO artwork must agree. The visual reference is the existing
 document reader: a quiet page, restrained controls, and the reader's chosen
 Primer theme. Avoid turning the welcome or About pages into marketing pages.
 
 The user requested removal of external project links, promotional copy and
-welcome header artwork. The welcome screen uses the original app icon with
-the name QuietMark; About keeps the icon, name, version, and configuration directory.
+welcome header artwork. The welcome screen uses the approved app icon with
+the name Quiet Mark; About keeps the icon, name, version, and configuration directory.
 Recent documents, saved places and reading controls keep their existing behavior.
 
 ## Colors
@@ -45,7 +45,7 @@ fade secondary text a second time: this made hints, dates, labels and folder
 paths too faint on light backgrounds. Disabled controls and decorative quiet
 icons retain their separate opacity states. Document typography stays unchanged.
 Verify normal UI text at WCAG AA contrast in light and dark themes.
-Both themes use the same Warm Gold app icon.
+Both themes use the same approved Q-book app icon.
 
 Keep the nine original GitHub choices and their defaults. The six additional
 reading adaptations are Solarized Light (warm ivory), Gruvbox Light (golden
@@ -75,8 +75,7 @@ changed. The same roles cover UI, table borders, links, syntax and child views.
 
 ## Typography
 
-The interface, menus, native dialog labels, generated pages and built-in AI
-recipe prompts use English only. Text is bundled in `crates/quietmark/strings/ui.json`
+The interface, menus and native dialog labels use English only. Text is bundled in `crates/quietmark/strings/ui.json`
 and `frontend/src/strings.json`, with no OS language selection or translation
 catalog injection. Document font presets use Windows English font stacks;
 there is no CJK font selector, punctuation extension or character-based reading
@@ -176,17 +175,18 @@ margin changes while full screen is active, without reloading document HTML.
 | Interface icons | Icon and use_icon_size | ThemeConfig.icon_size, hooks/icon_size.rs and icon.css | 0..100% enlargement; decorative error/drop artwork fixed | Config/UI tests, native mutation and browser checks; Windows check pending |
 | Form | PreferencesWindow draft and shared form_controls | preferences_window.rs, preferences_view/main_view.rs and preferences/shared.css | Stable reset controls and keyed theme cards; About keeps its directory row | Native mutation replay and headless regressions; Windows interaction check pending |
 | Contents | Existing ContentsGutter and full-screen keyboard bridge | content/gutter.rs, contents-gutter.css and app/keybinding_engine.rs | Normal hover; full-screen hidden disclosure and persistent overlay | Frontend interaction tests, browser CSS/runtime checks; native Windows build check |
+| Document tabs | TabBar, Tabs and AppState | tabs.rs, components/tabs.rs, state/app_state/tabs.rs and tabs.css | Normal opening deduplicates; explicit Duplicate Tab clones the view | Model tests, real Chromium CSS fixture and scroll/zoom bridge checks; Windows check pending |
 | Scrollbar | Global application stylesheet | frontend/style/scrollbar.css | Existing scroll containers | Browser CSS preview and native check pending |
 
 Reuse `assets::app_icon_data_url()` for both welcome and About artwork.
-The welcome icon is decorative beside the QuietMark heading. The About path has
+The welcome icon is decorative beside the Quiet Mark heading. The About path has
 an accessible name. All existing menus and keyboard behavior remain owned by
 their shared Dioxus components and the Windows keybinding engine.
 
 ## Do's and Don'ts
 
 - Keep native reading, file-opening, settings and keyboard functionality.
-- Preserve the canonical reading styles; use the approved Warm Gold PNG/ICO artwork.
+- Preserve the canonical reading styles; use the approved Q-book PNG/ICO artwork.
 - Keep GitHub, project-homepage, issue-report and author-promotion elements out of these screens.
 - Do not claim native Windows verification from a Linux build or a CSS preview.
 
@@ -198,6 +198,34 @@ its own document history, source-line scroll anchor and content zoom. The
 active tab is projected into AppState's viewer signals; inactive tabs do not
 keep extra WebViews alive. File opens create tabs or focus the same file's
 existing tab. Links retain the active tab's back/forward history.
+
+**Duplicate Tab** is an explicit exception to path deduplication: the right-click
+menu (also Context Menu key/Shift+F10) inserts a new active view immediately
+after the selected tab. It copies the source's current anchor, zoom and document
+history into a distinct tab ID. Both refer to the same file and file-scoped
+bookmarks, highlights and notes. Other opens still focus an existing view.
+Duplicate is unavailable for Welcome or while a tab is transferring; missing-file
+error tabs retain their existing file identity. Same-file views show compact
+ordinal numbers, separate from the ellipsized filename. These numbers are
+relative to the currently open views of that file, not persistent IDs.
+
+The tab strip and document toolbar share the canvas role (`--bg-color`, backed
+by Primer's `--bgColor-default`), not the muted sidebar surface. Preserve a thin
+separator and the active tab's existing 2px accent rule. Hover on an inactive
+tab is a 4% ink wash, but hovering its Close button alone leaves the tab surface
+unchanged. Close is an ink-only action (`--error-color` on hover); it keeps the
+same target size, transparent background and keyboard focus outline. Native
+Windows caption controls remain OS-owned; custom Windows accent/title-bar
+colours can still differ from the reader canvas. Do not replace the title bar
+with a bespoke draggable web header for this change.
+
+A view load stamps `data-quietmark-view` with reload revision and request.
+The shared scroll restore waits on that stamp rather than a change to innerHTML;
+queued scroll/zoom reports and stale completion callbacks cannot move a later
+same-file tab. This extends the existing reader projection, not a second WebView.
+The Plus button stays outside the horizontally scrolling list; menu height is
+bounded to the viewport. Header file actions and code-copy buttons reveal on
+keyboard focus as well as hover, while Full Screen keeps its existing exclusions.
 
 The strip scrolls horizontally and supports keyboard arrows/Home/End, close
 buttons, a file-picker plus button and a right-click menu. Native Windows
@@ -218,8 +246,10 @@ shrink to fit. Rust's layout budget includes the extra rail width.
 
 ## Reading controls (0.48.0)
 
-Main reader windows start maximized. Explicit CLI size/position options open a
-window at the requested bounds, and detached tabs open as movable windows.
+Every newly created reader starts maximized, including detached tabs. Manual
+resize/restore/minimize remains native; reader geometry is not configurable or
+persisted. Ordinary opens reuse the last visible reader and open or focus a tab.
+Explicit Duplicate Tab and New Window actions remain separate.
 Copy Document Content copies the entire active file, including Markdown syntax
 and frontmatter. It is available in the header, File menu, document context
 menu, command palette and shortcut preferences.
@@ -262,3 +292,30 @@ last accepted change, including repeated requests at the zoom limits. Feedback
 is excluded from document rendering and print. Open Preferences follows its
 reader's current zoom through a separate read-only broadcast; default settings
 are unchanged. Desktop setup owns these pointer/wheel listeners.
+
+## Window and chrome contract (21 November 2026)
+
+The quiet reading canvas remains the shared background. The native OS caption
+uses the actual resolved Light/Dark theme; keep Windows controls and system
+accessibility. Do not fake an exact OS accent match. The shared `.chrome-tooltip`
+uses existing semantic canvas/ink/border/shadow roles and is managed by
+`hooks/chrome_tooltip.js`. Document link previews stay separate. Find/Palette
+clear-in-place uses a fixed slot; the separate Close action retains its meaning.
+
+Preferences is not a reader: one window, default 880 × 640 logical px, fitted on
+small monitors, minimum 600 × 480 when possible. Center its outer native frame
+on the opener’s monitor every time it is created. Store the last user-changed
+logical dimensions in `preferences-window.json`, never X/Y or reader geometry.
+Six main panes plus About; below 680px use a horizontal scrolling nav strip
+with independent settings scroll. Do not add Window or a second geometry UI.
+Prefer stable targets, wrap segmented controls, and keep menu commands reachable
+when redundant header controls collapse. Use existing focus tokens, forced-colors
+scrollbar fallback and reduced-motion policy. See WINDOW-UI-REVIEW-2026-11-21.md.
+
+
+## Release-hardening interaction rules (21 November 2026)
+
+- The native button is the activation owner. Enter/Space must not also issue reader shortcuts; the Contents cursor exception and native F11/Escape are preserved. Transferring tabs are skipped when choosing keyboard destinations.
+- Author dynamic chrome tooltip labels as `data-qm-tooltip`; legacy static `title` remains a compatibility input to the shared tooltip owner. Remove the attribute to clear it; disable/remove controls to dismiss. Reader document titles remain independent.
+- Preferences centers inside monitor work area, using outer physical geometry and remembered logical width/height; do not persist a position or an automatic DPI adjustment. Reader windows always start maximized.
+

@@ -55,7 +55,7 @@ mod tests {
         let json = serde_json::to_string(&config).unwrap();
         assert_eq!(
             json,
-            r#"{"fullScreen":{"leftMargin":3.0,"rightMargin":3.0,"autoHideCursor":true,"cursorHideDelaySeconds":3},"showTime":false,"wordsPerMinute":180,"minMinutes":5}"#
+            r#"{"fullScreen":{"leftMargin":3.0,"rightMargin":3.0,"autoHideCursor":true,"cursorHideDelaySeconds":3,"maxHeadingLevel":6},"showTime":false,"wordsPerMinute":180,"minMinutes":5}"#
         );
         assert_eq!(
             serde_json::from_str::<ReadingConfig>(&json).unwrap(),

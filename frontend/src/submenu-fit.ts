@@ -35,6 +35,16 @@ export function fit(flyout: HTMLElement, width: number, height: number): void {
       rect = flipped;
     }
   }
+  // If neither side has room, a leaf flyout may overlap its parent rather
+  // than losing an action beyond the edge. Position relative to the chosen
+  // side; the original hover parent still contains it in the DOM.
+  rect = flyout.getBoundingClientRect();
+  if (!flyout.querySelector(".context-menu-branch")) {
+    const shift = rect.right > width - MARGIN
+      ? width - MARGIN - rect.right
+      : Math.max(0, MARGIN - rect.left);
+    if (shift !== 0) flyout.style.transform = `translateX(${shift}px)`;
+  }
   if (rect.bottom > height - MARGIN) {
     // Up by as much as it overhangs, but never past the window's top.
     const rise = Math.min(rect.bottom - (height - MARGIN), rect.top - MARGIN);

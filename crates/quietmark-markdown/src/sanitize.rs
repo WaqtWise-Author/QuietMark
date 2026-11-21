@@ -131,7 +131,7 @@ fn is_script_url(value: &str) -> bool {
     let decoded = html_escape::decode_html_entities(&numeric);
     let normalized: String = decoded
         .chars()
-        .filter(|c| !c.is_ascii_whitespace() && *c != '\0')
+        .filter(|c| !c.is_ascii_whitespace() && !c.is_ascii_control())
         .collect();
     let Some(colon) = normalized.find(':') else {
         return false;
@@ -188,6 +188,7 @@ mod tests {
         assert!(is_script_url("java\tscript:alert(1)"));
         assert!(is_script_url("java\nscript:alert(1)"));
         assert!(is_script_url("java\0script:alert(1)"));
+        assert!(is_script_url("\u{0001}javascript:alert(1)"));
     }
 
     /// The document is read as written, so a scheme can be spelled in entities

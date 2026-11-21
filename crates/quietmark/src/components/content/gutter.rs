@@ -75,13 +75,14 @@ pub fn ContentsGutter(
     // mark — pinned or highlighted — nor a change there is no map to draw.
     // Asked for by name it still answers, so that the key does something
     // rather than nothing.
-    if headings.is_empty() && marks.is_empty() && !highlighted && !open {
+    let filtered_empty = full_screen && headings.is_empty() && !state.headings.read().is_empty();
+    if headings.is_empty() && marks.is_empty() && !highlighted && !open && !filtered_empty {
         return rsx! {};
     }
 
     rsx! {
         if ruler {
-            Ruler { headings: headings.clone(), full_screen, open }
+            Ruler { headings: headings.clone(), full_screen, open, filtered_empty }
         }
 
         if full_screen && open {
@@ -91,13 +92,18 @@ pub fn ContentsGutter(
         // A sibling of the ruler, and after it: resting in the column is what
         // brings this out, and that is said in CSS as
         // `.contents-gutter:hover ~ .contents-toc-stand .contents-toc`.
-        Names { headings, marks, open }
+        Names { headings, marks, open, filtered_empty }
     }
 }
 
 /// The document's shape, as ticks down its edge.
 #[component]
-fn Ruler(headings: Vec<HeadingInfo>, full_screen: bool, open: bool) -> Element {
+fn Ruler(
+    headings: Vec<HeadingInfo>,
+    full_screen: bool,
+    open: bool,
+    filtered_empty: bool,
+) -> Element {
     let mut state = use_context::<AppState>();
     rsx! {
         div {
@@ -116,7 +122,7 @@ fn Ruler(headings: Vec<HeadingInfo>, full_screen: bool, open: bool) -> Element {
             if headings.is_empty() {
                 span {
                     class: "contents-gutter-marks",
-                    Icon { name: IconName::Pin, size: 12 }
+                    Icon { name: if filtered_empty { IconName::Menu2 } else { IconName::Pin }, size: 12 }
                 }
             }
 
@@ -179,11 +185,17 @@ fn FullScreenContentsDismiss() -> Element {
 /// What the ticks stand for: what changed since the document was last read,
 /// the marks a search pinned, the reader's highlights, then the headings.
 #[component]
-fn Names(headings: Vec<HeadingInfo>, marks: Vec<PinnedSearch>, open: bool) -> Element {
+fn Names(
+    headings: Vec<HeadingInfo>,
+    marks: Vec<PinnedSearch>,
+    open: bool,
+    filtered_empty: bool,
+) -> Element {
     let mut state = use_context::<AppState>();
-    let cursor = *state.contents_cursor.read();
+    let cursor = state.contents_cursor.read().clone();
     let nothing_marked = marks.is_empty() && state.highlights.read().is_empty();
     let full_screen = *state.distraction_free_full_screen.read();
+    let filtered = full_screen && headings.len() < state.headings.read().len();
 
     // Normal Contents closes after a choice. Full-screen Contents stays out
     // until explicitly dismissed, even while following headings.
@@ -216,6 +228,7 @@ fn Names(headings: Vec<HeadingInfo>, marks: Vec<PinnedSearch>, open: bool) -> El
                 class: "contents-toc",
                 class: if open { "open" },
                 "aria-label": t!("contents.label").to_string(),
+                "data-filtered-headings": if filtered { Some("true") } else { None },
 
                 PinnedMarks { pinned_searches: marks }
 
@@ -225,11 +238,13 @@ fn Names(headings: Vec<HeadingInfo>, marks: Vec<PinnedSearch>, open: bool) -> El
                     div { class: "contents-toc-label", {t!("contents.heading").to_string()} }
                 }
 
-                if headings.is_empty() && nothing_marked {
+                if filtered_empty {
+                    div { class: "contents-toc-empty", {t!("contents.no_matching_headings").to_string()} }
+                } else if headings.is_empty() && nothing_marked {
                     div { class: "contents-toc-empty", {t!("contents.no_headings").to_string()} }
                 }
 
-                for (at, heading) in headings.iter().cloned().enumerate() {
+                for heading in headings.iter().cloned() {
                     {
                         let id = heading.id.clone();
                         rsx! {
@@ -240,7 +255,7 @@ fn Names(headings: Vec<HeadingInfo>, marks: Vec<PinnedSearch>, open: bool) -> El
                                 // reader is: the row marked `data-current` is
                                 // the one being read, and the two are read
                                 // together.
-                                class: if cursor == Some(at) { "keyboard-focused" },
+                                class: if cursor.as_deref() == Some(heading.id.as_str()) { "keyboard-focused" },
                                 "data-level": "{heading.level}",
                                 "data-heading": "{heading.id}",
                                 onclick: move |_| go_to(id.clone()),

@@ -17,6 +17,7 @@ use crate::window::preferences::PreferencesSnapshot;
 #[component]
 pub fn PreferencesWindow(snapshot: PreferencesSnapshot, theme: Theme) -> Element {
     diagnostics::use_preferences_diagnostics();
+    crate::window::preferences::use_remember_size();
     let config = use_signal(|| CONFIG.read().clone());
     crate::hooks::icon_size::use_icon_size(Some(config));
     let mut current_theme = use_signal(|| crate::theme::fixed_theme(theme));

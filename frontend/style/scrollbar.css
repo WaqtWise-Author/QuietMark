@@ -24,7 +24,7 @@
 
 /* Firefox only - apply when webkit scrollbar is NOT supported */
 @supports not selector(::-webkit-scrollbar) {
-  .content {
+  * {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
@@ -102,4 +102,28 @@
   right: 2px;
   opacity: 1;
   background: var(--scrollbar-thumb-hover);
+}
+
+/* With forced colors the native scrollbar must be visible, including the
+   reader's normal invisible hit lane. Full Screen retains its own policy. */
+@media (forced-colors: active) {
+  * {
+    scrollbar-color: auto;
+  }
+
+  *::-webkit-scrollbar-track,
+  .content::-webkit-scrollbar-track {
+    background: Canvas;
+  }
+
+  *::-webkit-scrollbar-thumb,
+  .content::-webkit-scrollbar-thumb,
+  .content::-webkit-scrollbar-thumb:hover,
+  .content::-webkit-scrollbar-thumb:active {
+    background: ButtonText;
+  }
+
+  .scroll-indicator {
+    display: none;
+  }
 }

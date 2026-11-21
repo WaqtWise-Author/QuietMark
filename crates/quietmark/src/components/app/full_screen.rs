@@ -1,6 +1,5 @@
 //! Native Windows full screen. Tao saves and restores the window's placement,
-//! including whether it was maximized; the application keeps its normal bounds
-//! separately so closing in full screen never saves monitor-sized preferences.
+//! including whether it was maximized. Reader dimensions are not persisted.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -9,26 +8,21 @@ use dioxus::desktop::tao::window::Fullscreen;
 use dioxus::desktop::window;
 use dioxus::prelude::*;
 
-use crate::state::{AppState, Position, Size};
+use crate::state::AppState;
 
 #[derive(Clone)]
 pub(super) struct WindowedPlacement {
-    pub position: Position,
-    pub size: Size,
     previous_full_screen: Option<Fullscreen>,
 }
 
-pub(super) fn use_full_screen(mut state: AppState) -> Rc<RefCell<Option<WindowedPlacement>>> {
+pub(super) fn use_full_screen(mut state: AppState) {
     let restore = use_hook(|| Rc::new(RefCell::new(None::<WindowedPlacement>)));
     let saved = restore.clone();
     use_effect(move || {
         let desktop = window();
         if *state.distraction_free_full_screen.read() {
             if saved.borrow().is_none() {
-                let metrics = crate::window::metrics::capture_window_metrics(&desktop.window);
                 *saved.borrow_mut() = Some(WindowedPlacement {
-                    position: metrics.position,
-                    size: metrics.size,
                     previous_full_screen: desktop.window.fullscreen(),
                 });
                 desktop.window.set_fullscreen(Some(Fullscreen::Borderless(
@@ -49,5 +43,4 @@ pub(super) fn use_full_screen(mut state: AppState) -> Rc<RefCell<Option<Windowed
             state.exit_distraction_free_full_screen();
         }
     });
-    restore
 }

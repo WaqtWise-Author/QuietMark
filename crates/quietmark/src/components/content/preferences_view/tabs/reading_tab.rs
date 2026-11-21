@@ -191,6 +191,19 @@ pub fn ReadingTab(
                 }
             }
 
+            ChoiceRow {
+                name: "full-screen-max-heading-level".to_string(),
+                label: t!("preferences.reading.full_screen.heading_level.label").to_string(),
+                description: Some(t!("preferences.reading.full_screen.heading_level.description").to_string()),
+                options: (1_u32..=6)
+                    .map(|level| ChoiceItem { value: level, label: format!("H{level}") })
+                    .collect(),
+                selected: reading_cfg.full_screen.contents_max_heading_level(true),
+                on_change: move |level: u32| {
+                    config.write().reading.full_screen.max_heading_level = level.clamp(1, 6);
+                },
+                shipped: Some(defaults.reading.full_screen.max_heading_level),
+            }
 
             h3 { class: "preference-section-title", {t!("preferences.reading.typography.title").to_string()} }
 

@@ -1,4 +1,5 @@
 use crate::text::t;
+use dioxus::document;
 use dioxus::prelude::*;
 
 use crate::components::document_name::DocumentName;
@@ -464,7 +465,8 @@ pub fn Palette() -> Element {
                     }
                 }
 
-                div {
+                button {
+                    r#type: "button",
                     class: "palette-row palette-row-all",
                     onclick: move |_| {
                         state.show_face(crate::state::Face::Recent);
@@ -500,6 +502,7 @@ pub fn PaletteField(query: Signal<String>, placeholder: String) -> Element {
         input {
             class: "palette-input",
             r#type: "text",
+            "aria-label": "{placeholder}",
             placeholder,
             autocorrect: "off",
             autocapitalize: "off",
@@ -515,6 +518,22 @@ pub fn PaletteField(query: Signal<String>, placeholder: String) -> Element {
                 // of it rather than wherever they had reached in the old one.
                 state.palette_cursor.set(Some(0));
             },
+        }
+        button {
+            class: "field-clear palette-clear",
+            r#type: "button",
+            title: t!("palette.clear").to_string(),
+            "aria-label": t!("palette.clear").to_string(),
+            onclick: move |_| {
+                query.set(String::new());
+                state.palette_cursor.set(Some(0));
+                spawn(async move {
+                    let _ = document::eval(
+                        "const field = document.querySelector('.palette .palette-input') || document.querySelector('.palette-input'); if (field) { field.value = ''; field.focus(); }",
+                    ).await;
+                });
+            },
+            Icon { name: IconName::Close, size: 12 }
         }
     }
 }
@@ -578,7 +597,8 @@ pub fn PaletteRows(
                     div { class: "palette-group", "{heading}" }
                 }
                 if let Row::Command(action) = row {
-                    div {
+                    button {
+                        r#type: "button",
                         key: "{row.key()}",
                         class: "palette-row",
                         class: if index == current { "keyboard-focused" },
@@ -621,7 +641,8 @@ fn PalettePath(
     on_pick: EventHandler<()>,
 ) -> Element {
     rsx! {
-        div {
+        button {
+            r#type: "button",
             class: "palette-row",
             class: if current { "keyboard-focused" },
             title: "{path.display()}",

@@ -216,7 +216,7 @@ fn open_request_with_behavior(
 ) {
     let behavior = request
         .behavior
-        .unwrap_or_else(|| crate::config::CONFIG.read().file_open);
+        .unwrap_or(crate::config::FileOpenBehavior::LastFocused);
 
     if let Some(window_id) = select_target_window_with_behavior(behavior) {
         if let Some(mut state) = crate::window::main::get_window_state(window_id) {
@@ -296,10 +296,10 @@ fn reopen_with_behavior(
 ) {
     // A reopen asks for the app to come forward, which is the one thing
     // `--behind` refuses to do: every window, visible or hidden, is left
-    // exactly as it is — unless it also asked for a geometry or a theme,
+    // exactly as it is — unless it also asked for a theme,
     // which is a request to change a window rather than to look at it, and
     // is carried out below without anything being brought forward.
-    if behind && window.is_empty() {
+    if behind && window.theme.is_none() {
         return;
     }
 

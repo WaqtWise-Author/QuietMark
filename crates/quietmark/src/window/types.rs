@@ -6,10 +6,8 @@ use crate::state::{Position, Size};
 /// as reported by the windowing system. It is used to:
 /// - Initialize app state position/size on window creation
 /// - Calculate outer-to-inner size deltas for window decorations
-/// - Persist window state when closing
 ///
-/// Unlike configuration values (which may contain percentages or relative positions),
-/// `WindowMetrics` always contains absolute pixel coordinates and dimensions.
+/// `WindowMetrics` contains absolute logical pixel coordinates and dimensions.
 #[derive(Clone, Debug, Default)]
 pub struct WindowMetrics {
     /// Window position in logical pixels (top-left corner)

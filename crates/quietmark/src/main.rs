@@ -15,9 +15,9 @@
     windows_subsystem = "windows"
 )]
 
-use quietmark_lsp::{WindowExtent, WindowOptions, WindowPoint};
+use quietmark_lsp::WindowOptions;
 use clap::{Parser, ValueEnum};
-use quietmark::cli::{parse_position, parse_size, CliInvocation, CliOpenMode, ThemeArg};
+use quietmark::cli::{CliInvocation, CliOpenMode, ThemeArg};
 use std::path::PathBuf;
 
 const VERSION: &str = concat!(
@@ -29,8 +29,6 @@ const VERSION: &str = concat!(
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
 enum OpenModeArg {
-    /// Reuse a visible window on the cursor's current screen
-    Screen,
     /// Always create a new window
     New,
 }
@@ -44,26 +42,24 @@ enum OpenModeArg {
         A desktop app for reading Markdown, locally and offline.\n\n\
         Quiet Mark runs as a single instance — if already running, paths are sent\n\
         to the existing process instead of launching a new one.\n\n\
-        --position, --size and --theme apply to the window --open selects,\n\
+        --theme applies to the window --open selects,\n\
         whether that window is reused or created, and whether or not any\n\
         paths were named; --wait-ready then holds the command until that\n\
         window has drawn what it was given.",
     after_long_help = "Examples:\n\
         \x20 quietmark                     Launch Quiet Mark (shows welcome screen)\n\
         \x20 quietmark README.md           Open a specific file\n\
-        \x20 quietmark --open=screen README.md\n\
         \x20 quietmark --open=new README.md\n\
         \x20 quietmark --behind README.md  Open without taking the focus\n\
         \x20 quietmark --directory=. README.md\n\
-        \x20 quietmark --position=120,120 --size=1400,920 README.md\n\
         \x20 quietmark --theme=light --wait-ready README.md\n\
-        \x20 quietmark --open=new --position=80,64 --size=1400,920 --theme=dark --wait-ready\n\
+        \x20 quietmark --open=new --theme=dark --wait-ready\n\
         \x20 quietmark docs/               Open a directory in the file explorer\n\
-        \x20 quietmark file1.md file2.md   Open each file in its own window\n\
+        \x20 quietmark file1.md file2.md   Open files in separate tabs\n\
         \x20 quietmark --version           Show the build version",
 )]
 struct Cli {
-    /// Open target selection mode (default: use fileOpen setting from config.json)
+    /// Open target selection mode (default: reuse a visible reader)
     #[arg(long, value_enum)]
     open: Option<OpenModeArg>,
     /// Open without activating QuietMark, leaving the focus where it is
@@ -72,12 +68,6 @@ struct Cli {
     /// Root directory for the file explorer sidebar
     #[arg(long)]
     directory: Option<PathBuf>,
-    /// Place the window at these screen coordinates, as X,Y
-    #[arg(long, value_name = "X,Y", value_parser = parse_position, allow_hyphen_values = true)]
-    position: Option<WindowPoint>,
-    /// Give the window this size, as WIDTH,HEIGHT
-    #[arg(long, value_name = "WIDTH,HEIGHT", value_parser = parse_size)]
-    size: Option<WindowExtent>,
     /// Theme for this invocation, overriding the configured one
     #[arg(long, value_enum)]
     theme: Option<ThemeArg>,
@@ -131,7 +121,6 @@ fn main() {
     let cli = Cli::parse();
 
     let open_mode = match cli.open {
-        Some(OpenModeArg::Screen) => CliOpenMode::CurrentScreen,
         Some(OpenModeArg::New) => CliOpenMode::NewWindow,
         None => CliOpenMode::Config,
     };
@@ -142,9 +131,8 @@ fn main() {
         open_mode,
         behind: cli.behind,
         window: WindowOptions {
-            position: cli.position,
-            size: cli.size,
             theme: cli.theme.map(quietmark_config::Theme::from),
+            ..Default::default()
         },
         wait_ready: cli.wait_ready,
     };
@@ -173,6 +161,12 @@ mod tests {
     }
 
     #[test]
+    fn removed_screen_routing_is_rejected_and_new_window_is_explicit() {
+        assert!(Cli::try_parse_from(["quietmark", "--open=screen"]).is_err());
+        assert!(matches!(Cli::try_parse_from(["quietmark", "--open=new"]).unwrap().open, Some(OpenModeArg::New)));
+    }
+
+    #[test]
     fn help_describes_the_reader_without_removed_tools() {
         use clap::CommandFactory;
         let help = Cli::command().render_long_help().to_string();
@@ -181,5 +175,7 @@ mod tests {
         assert!(!help.contains("MCP"));
         assert!(!help.contains("self-contained HTML"));
         assert!(!help.contains("COMMAND"));
+        assert!(!help.contains("--position"));
+        assert!(!help.contains("--size"));
     }
 }

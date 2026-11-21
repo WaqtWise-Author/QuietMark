@@ -121,7 +121,7 @@ mod tests {
         with_state(|mut state| {
             state.toggle_distraction_free_full_screen();
             state.contents_open.set(true);
-            state.contents_cursor.set(Some(0));
+            state.contents_cursor.set(Some("chapter".to_string()));
             state.search_open.set(true);
             state.palette_open.set(true);
             state.exit_distraction_free_full_screen();

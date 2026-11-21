@@ -25,11 +25,17 @@ pub fn AppMenu(on_close: EventHandler<()>) -> Element {
     let can_go_forward = history.can_go_forward();
 
     let close = move || on_close.call(());
+    use_effect(move || {
+        document::eval("document.querySelector('.app-context-menu button:not(:disabled)')?.focus();");
+    });
+    crate::hooks::use_dismiss_on_outside(".app-context-menu, .app-menu-button", move || {
+        on_close.call(());
+    });
 
     rsx! {
         Popover {
             backdrop_class: "context-menu-backdrop",
-            class: "context-menu",
+            class: "context-menu app-context-menu",
             style: "position: absolute; left: 12px; top: var(--header-height);".to_string(),
             contain_clicks: true,
             on_close: move |_| close(),
@@ -81,6 +87,14 @@ pub fn AppMenu(on_close: EventHandler<()>) -> Element {
                 } } }
                 ContextMenuItem { label: t!("app_menu.file.copy_document_content").to_string(), shortcut: shortcut("clipboard.copy_document_content"), icon: Some(IconName::File), disabled: state.document.read().is_empty(), on_click: move |_| {
                     crate::keybindings::dispatcher::dispatch_action(&crate::keybindings::Action::CopyDocumentContent, state);
+                    close();
+                } }
+                ContextMenuItem { label: t!("commands.window.reload").to_string(), shortcut: shortcut("window.reload"), icon: Some(IconName::Refresh), disabled: !has_file, on_click: move |_| {
+                    state.reload_document();
+                    close();
+                } }
+                ContextMenuItem { label: t!("commands.file.toggle_bookmark").to_string(), shortcut: shortcut("file.toggle_bookmark"), icon: Some(IconName::Star), disabled: !has_file, on_click: move |_| {
+                    crate::keybindings::dispatcher::dispatch_action(&crate::keybindings::Action::FileToggleBookmark, state);
                     close();
                 } }
                 ContextMenuItem { label: t!("app_menu.file.reveal_in_finder").to_string(), shortcut: shortcut("file.reveal_in_finder"), icon: Some(IconName::Folder), disabled: !has_file, on_click: { let f = current_file.clone(); move |_| {

@@ -21,6 +21,9 @@ pub struct FullScreenConfig {
     /// Idle seconds before hiding the pointer, from 1 to 10.
     #[schemars(range(min = 1, max = 10))]
     pub cursor_hide_delay_seconds: u32,
+    /// Deepest heading shown in the Full Screen Contents, from H1 to H6.
+    #[schemars(range(min = 1, max = 6))]
+    pub max_heading_level: u32,
 }
 
 impl Default for FullScreenConfig {
@@ -30,6 +33,7 @@ impl Default for FullScreenConfig {
             right_margin: DEFAULT_FULL_SCREEN_MARGIN,
             auto_hide_cursor: true,
             cursor_hide_delay_seconds: 3,
+            max_heading_level: 6,
         }
     }
 }
@@ -46,6 +50,15 @@ pub fn normalize_full_screen_margin(value: f64) -> f64 {
 }
 
 impl FullScreenConfig {
+    /// The effective Contents depth; normal reading always shows all headings.
+    pub fn contents_max_heading_level(&self, full_screen: bool) -> u32 {
+        if full_screen {
+            self.max_heading_level.clamp(1, 6)
+        } else {
+            6
+        }
+    }
+
     pub fn cursor_hide_delay_ms(&self) -> u32 {
         if self.auto_hide_cursor {
             self.cursor_hide_delay_seconds.clamp(1, 10) * 1000
@@ -104,6 +117,26 @@ mod tests {
             serde_json::from_str::<FullScreenConfig>(&saved).unwrap(),
             off
         );
+    }
+
+    #[test]
+    fn contents_depth_defaults_round_trips_and_is_full_screen_only() {
+        let old: FullScreenConfig = serde_json::from_str(r#"{"leftMargin":12}"#).unwrap();
+        assert_eq!(old.max_heading_level, 6);
+        for (input, expected) in [
+            (0, 1), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (99, 6),
+        ] {
+            let config: FullScreenConfig =
+                serde_json::from_value(serde_json::json!({"maxHeadingLevel": input})).unwrap();
+            assert_eq!(config.contents_max_heading_level(true), expected);
+            assert_eq!(config.contents_max_heading_level(false), 6);
+            let saved = serde_json::to_value(&config).unwrap();
+            assert_eq!(saved["maxHeadingLevel"], input);
+            assert_eq!(
+                serde_json::from_value::<FullScreenConfig>(saved).unwrap(),
+                config
+            );
+        }
     }
 
     #[test]

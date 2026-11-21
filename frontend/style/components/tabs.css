@@ -4,7 +4,8 @@
   gap: var(--icon-gap-sm);
   flex: none;
   padding: 6px 8px 0;
-  background: var(--bg-secondary);
+  /* Continue the reader/header canvas up to the native title bar. */
+  background: var(--bg-color);
   border-bottom: 1px solid var(--border-color);
   min-width: 0;
 }
@@ -20,6 +21,7 @@
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .document-tab {
@@ -30,13 +32,13 @@
   max-width: 280px;
   border: 1px solid transparent;
   border-bottom: none;
-  border-radius: 6px 6px 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   color: var(--text-secondary);
   user-select: none;
 }
 
-.document-tab:hover {
-  background: var(--hover-bg);
+.document-tab:not(.active):hover:not(:has(.tab-close:hover)) {
+  background: color-mix(in srgb, var(--text-color) 4%, var(--bg-color));
 }
 .document-tab.active {
   background: var(--bg-color);
@@ -79,7 +81,24 @@
   justify-content: center;
   border-radius: var(--radius-sm);
 }
-.tab-close:hover,
+.tab-copy-number {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* Close is an ink-only action: never paint a second rectangle on the tab. */
+.tab-close {
+  color: var(--text-secondary);
+  transition: color var(--transition-quiet) ease;
+}
+.tab-close:hover:not(:disabled),
+.tab-close:focus-visible {
+  color: var(--error-color);
+}
+.tab-close:active:not(:disabled) {
+  color: var(--text-color);
+}
 .tab-add:hover {
   background: var(--hover-bg);
 }
@@ -122,8 +141,11 @@
   right: 0;
 }
 .tab-context-menu {
-  min-width: 240px;
+  box-sizing: border-box;
   max-width: calc(100vw - 24px);
+  min-width: min(240px, calc(100vw - 24px));
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
 }
 .tab-menu-item {
   width: 100%;
@@ -134,12 +156,21 @@
   text-align: left;
   font-size: var(--font-size-md);
 }
-.tab-menu-item:hover {
+.tab-menu-item:hover:not(:disabled) {
   background: var(--hover-bg);
 }
 .tab-menu-item:disabled {
   cursor: default;
   opacity: 0.5;
+}
+
+@media (forced-colors: active) {
+  .document-tab.active {
+    border-color: Highlight;
+  }
+  .tab-close:hover:not(:disabled) {
+    color: Highlight;
+  }
 }
 
 @media print {

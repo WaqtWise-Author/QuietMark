@@ -9,9 +9,13 @@ default:
 
 setup: frontend::setup
 fmt: quietmark::fmt frontend::fmt
+    cargo fmt --manifest-path tools/tab-model-tests/Cargo.toml --all
 fmt-check: quietmark::fmt-check frontend::fmt-check
+    cargo fmt --manifest-path tools/tab-model-tests/Cargo.toml --all --check
 check: frontend::assets quietmark::check frontend::check
+    cargo clippy --manifest-path tools/tab-model-tests/Cargo.toml --all-targets --locked -- -D warnings
 test: frontend::assets quietmark::test frontend::test
+    cargo test --locked --manifest-path tools/tab-model-tests/Cargo.toml
 verify: fmt-check check test
 ci: verify quietmark::doc
 clean: quietmark::clean frontend::clean

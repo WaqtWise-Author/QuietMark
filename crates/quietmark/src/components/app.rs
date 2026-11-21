@@ -118,6 +118,8 @@ pub fn App(
         app_state
     });
 
+    crate::hooks::viewer_window::use_native_chrome(state.current_theme);
+
     use_hook(move || AppState::acknowledge_tab_transfer(transferred_from));
 
     use_future(|| async {
@@ -209,7 +211,7 @@ pub fn App(
 
     setup_window_listeners(state);
 
-    let full_screen_restore = full_screen::use_full_screen(state);
+    full_screen::use_full_screen(state);
     use_reading_layout(state);
     let distraction_free = use_memo(move || *state.distraction_free_full_screen.read());
     let cursor_hide_delay = use_memo(move || {
@@ -267,17 +269,7 @@ pub fn App(
         crate::visits::save_visits();
 
         // Save last used state from this window to disk for next app launch
-        let mut persisted = PersistedState::from(&state);
-        let window_metrics = crate::window::metrics::capture_window_metrics(&window().window);
-        let placement = full_screen_restore.borrow();
-        if let Some(windowed) = placement.as_ref() {
-            persisted.window_position = windowed.position;
-            persisted.window_size = windowed.size;
-        } else {
-            persisted.window_position = window_metrics.position;
-            persisted.window_size = window_metrics.size;
-        }
-        persisted.save();
+        PersistedState::from(&state).save();
 
         // Close child windows
         crate::window::close_child_windows_for_parent(window_id);

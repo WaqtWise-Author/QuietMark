@@ -63,3 +63,25 @@
   outline: none;
   border-color: var(--accent-bg);
 }
+
+.highlight-card {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+}
+
+.highlight-card-bar {
+  flex-shrink: 0;
+}
+
+.highlight-card-note {
+  resize: none;
+  min-height: 64px;
+  height: clamp(64px, 20vh, 110px);
+  flex: none;
+  overflow-y: auto;
+}
+
+.highlight-card-note:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}

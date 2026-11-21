@@ -19,7 +19,46 @@ Author and Publisher: **The Author** (literal user-supplied text).
   zoom, copying, SQL highlighting, outline/search, tabs, annotations and printing.
   Lenses/AI, MCP, HTML/Embed export and Changes/Baselines remain removed.
 
-## Latest corrections (20 November 2026)
+## fixed reader windows and Preferences sizing (21 November 2026)
+
+- Every newly created reader starts maximized, including startup, New Window and Detach Tab. The normal external file-open route reuses the last focused visible reader (or another visible one) and opens/focuses tabs. Explicit Duplicate Tab and internal document history are retained. Explicit new-window commands remain. Remove CLI size/position flags; legacy geometry in IPC payloads is ignored, while explicit CLI open target commands and theme remain supported.
+- Removed Window preferences pane, position/size/offset and file-opening configuration, default folder, matching Startup rows, obsolete helpers and schema fields. Old configuration deserializes safely and drops obsolete fields on save. Startup folder restoration remains independent: Default has no configured starting folder; Last closed restores temporary roots. No reader geometry is persisted. Runtime geometry for layout and Full Screen remains.
+- Preferences opens centered on its reader's monitor using native outer bounds. First size 880 × 640 logical px; ordinary minimum 600 × 480, fitted down only when a small screen requires it. Saved independent `preferences-window.json` in local app data holds width and height only. Coalesced autosave on resize (400ms), flush on unmount, no saved position. Missing/invalid records fall back to defaults. Existing open Preferences is focused.
+- Approved UI audit follow-up implemented: native caption Light/Dark sync, shared chrome tooltip, clear-in-place in Find and Palette, semantic palette/menu buttons, compact Preferences nav, responsive header/controls/sidebar focus, bounded note/menu scrolling, forced-colors and reduced-motion improvements. Native OS caption color still belongs to Windows. Existing tab style, Full Screen, reading content and annotations are preserved.
+- See `WINDOW-UI-REVIEW-2026-11-21.md` for decisions and verification. Chromium representative Light/Dark fixtures passed compact Preferences (880/600/360px), clear visibility, tooltip bounds and dismissal, long note and forced-colors, and the previous tab/scroll/wheel regressions. Scoped TS and JS syntax checks and JSON Schema validation passed. New Rust and Vitest tests remain unrun: full native Windows build, GUI including monitor/DPI and actual size persistence, formatter/lint, full suites, exact schema parity and installer are pending. No new dependencies; version 0.1.0 remains.
+
+## Duplicate Tab and reader chrome (21 November 2026)
+
+- Document-tab menu offers Duplicate Tab: new adjacent active view of the same
+  file with independent scroll, zoom and history. It uses a separate tab ID,
+  shares file-scoped annotations and preserves ordinary-open deduplication.
+- View revisions distinguish identical-file loads, scroll reports and Ctrl+wheel
+  events; obsolete restoration callbacks cannot restore another tab's position.
+- Tab strip uses the reader canvas and keeps its selected accent. Close hover
+  changes icon ink rather than painting a grey block. Menu supports keyboard
+  access, visible focus and bounded overflow; duplicate views show ordinals.
+- Header file actions and code-copy reveal on keyboard focus; Welcome respects
+  reduced motion. Current title bar remains native Windows chrome. No new
+  dependency or package version change. UI review is documented in
+  UI-REVIEW-2026-11-21.md and DESIGN.md.
+- Focused Chromium CSS and scroll/zoom bridge checks and scoped TypeScript passed;
+  Rust/Vitest tests added but native and full toolchain validation remains pending.
+
+## Full Screen Contents depth (21 November 2026)
+
+- Preferences → Reading → Full Screen → Maximum Heading Level: H1–H6, inclusive,
+  default H6, saved automatically as `reading.fullScreen.maxHeadingLevel`.
+- Filter both the right-edge ticks and Contents rows only in Full Screen, without
+  hiding any document content. Normal mode shows all headings.
+- Keyboard traversal and selection use visible heading IDs; the indicator and
+  highlight/pinned-search colours follow visible sections. Empty filtered lists
+  remain accessible and explain the absence of matching headings.
+- Added configuration, filtering, keyboard, SSR and frontend regression tests.
+  Scoped TypeScript and mock-DOM JavaScript checks and JSON Schema validation
+  passed. Full Rust/Vitest/SSR, generated-schema parity, Windows GUI and installer
+  verification remain pending. Version 0.1.0 is retained.
+
+## Previous corrections (20 November 2026)
 
 - Corrected the single failing Windows history-search test in `visits.rs`:
   fuzzy matching is allowed across path components; the test now validates both
@@ -46,3 +85,44 @@ test payloads on Linux via NSIS 3.11; Dioxus TOML and workflow YAML were validat
 The latest native Windows build, installer smoke test, and direct upload have
 not been executed here. Run Windows CI and the BUILD-WINDOWS.md acceptance
 checklist before release.
+
+## Latest checkpoint — release hardening (21 November 2026)
+
+This checkpoint implements the approved pre-release review. The version remains
+0.1.0; prior feature behavior and user data are retained. See
+`PRE-RELEASE-REMEDIATION-2026-11-21.md` for the exact evidence and outstanding checks.
+
+- Corrected stale Portable Test Harness extraction, added the AppState view
+  revision and regression tests for the real maximized policy, zoom and tab
+  transfer traversal. Portable tests are model/contract tests, not a portable
+  application build. They are included in `just ci` along with strict lint.
+- One manually dispatched Windows bundle workflow; removed separate `ci.yml`.
+  Pinned formatters and generated schema run on the disposable checkout before
+  strict checks; diff is logged, diagnostics retained on failure. Only a
+  successful run publishes a direct setup EXE. Added Just archive SHA-256 check.
+- Installed GUI smoke test opens two Markdown files via the actual IPC ready
+  contract, reopens the first, closes, uninstalls and checks removal and WebView2.
+  Ready reporting now rejects missing, stale or error pages and nested document
+  markers rather than silently succeeding after a wait.
+- Removed ineffective `--open=screen` routing and retained old IPC values as
+  last-focused behavior. Explicit new-window and detach remain maximized.
+- Preferences centers within the actual Windows monitor work area (taskbar
+  excluded), uses physical outer window bounds and logical saved dimensions,
+  preserves pending failed writes for retry and avoids storing DPI transitions.
+- Native button activation and tab/menu navigation stay with their controls;
+  preserve F11/Escape and the special Contents row activation. Tab labels are
+  grouped once by path, stable across reorder. Pending anchors win over stale
+  read position; transferring tabs are avoided in keyboard/close navigation.
+- Shared tooltip handles dynamic labels and removal, disabled/mounted controls;
+  document titles unchanged. Raw HTML Allow explicitly restricted by guidance
+  to trusted documents; Filter is still default, with control-prefix regression.
+- Actual local verification: Chromium fixtures for Light/Dark, narrow layout,
+  tooltips, search, keyboard single activation, same-path delayed scroll/zoom
+  and readiness (shortened waits) passed. Scoped wheel TS typecheck and parser,
+  archive, schema and lockfile checks passed. Pinned Rust and dependencies were
+  unavailable; full workspace/portable Rust, Vitest, strict format/lint/type,
+  exact generated schema, PowerShell and native installer/GUI NOT run here.
+  Native mixed-DPI, duplicate detach, preference restart and clean runtime
+  acceptance remain required. No GitHub Actions minutes were used by this task.
+
+

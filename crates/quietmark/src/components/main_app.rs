@@ -1,5 +1,5 @@
 use crate::ipc::OpenEvent;
-use crate::state::{Document, PersistedState};
+use crate::state::Document;
 use crate::window::settings;
 
 use dioxus::desktop::window;
@@ -48,8 +48,7 @@ pub fn MainApp() -> Element {
         _ => (Document::default(), Vec::new(), None),
     };
 
-    // What the launch asked of the window itself. The geometry was applied
-    // when the window was built (see `run`); the theme is a prop, so it is
+    // What the launch asked of the window itself. Every reader begins maximized; the theme is a prop, so it is
     // applied here — and the two have to agree, because the custom index was
     // already written in the theme the launch named.
     let window_options = match &first_event {
@@ -71,7 +70,6 @@ pub fn MainApp() -> Element {
             let restored = settings::get_startup_roots();
             if restored.is_empty() {
                 crate::window::main::resolve_directory(directory_pref.directory, &document)
-                    .or_else(|| PersistedState::load().directory)
                     .into_iter()
                     .collect()
             } else {

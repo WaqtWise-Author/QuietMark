@@ -219,10 +219,8 @@ fn reader_contracts(root: &std::path::Path) {
     let mut window = String::new();
     let tests = [
         "blank_params",
-        "an_invocation_that_named_nothing_leaves_every_preference_alone",
-        "each_option_replaces_only_its_own_preference",
-        "a_named_theme_replaces_the_configured_one",
-        "a_named_position_starts_windowed",
+        "legacy_window_options_only_override_theme",
+        "legacy_geometry_does_not_change_reader_defaults",
     ];
     let mut selected = 0;
     for item in source.items {

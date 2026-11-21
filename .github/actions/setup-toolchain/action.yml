@@ -42,6 +42,11 @@ runs:
         $ver = '1.58.0'
         $url = "https://github.com/casey/just/releases/download/$ver/just-$ver-x86_64-pc-windows-msvc.zip"
         Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP/just.zip"
+        # Published x64 archive checksum (Chocolatey verification manifest for 1.58.0).
+        $expected = '759f16fb7aa17c5c8b9594b6d4a8c1a6630dfd042cf2b3ff84841454d3d188dc'
+        if ((Get-FileHash "$env:RUNNER_TEMP/just.zip" -Algorithm SHA256).Hash -ne $expected) {
+          throw 'Just archive failed SHA-256 verification.'
+        }
         Expand-Archive "$env:RUNNER_TEMP/just.zip" -DestinationPath "$env:RUNNER_TEMP/just"
         "$env:RUNNER_TEMP/just" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
     - name: Install NASM

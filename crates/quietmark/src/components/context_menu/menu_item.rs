@@ -16,8 +16,13 @@ pub fn ContextMenuItem(
     let mut hover = use_signal(|| 0_u64);
 
     rsx! {
-        div {
+        button {
+            r#type: "button",
+            disabled,
             class: if disabled { "context-menu-item disabled" } else { "context-menu-item" },
+            onfocus: move |_| {
+                settle(&mut OPEN_SUBMENUS.write(), depth, None);
+            },
             // Resting on a plain row puts away a submenu open beside it; only
             // resting, so that a pointer crossing on its way to that submenu
             // does not.
@@ -139,7 +144,7 @@ pub fn ContextMenuSubmenu(
 
     rsx! {
         div {
-            class: "context-menu-item has-submenu",
+            class: "context-menu-branch has-submenu",
             // Kept from the rows this one sits in: see `ContextMenuItem`.
             onmouseenter: move |event| {
                 event.stop_propagation();
@@ -166,19 +171,28 @@ pub fn ContextMenuSubmenu(
                 *hover.write() += 1;
             },
 
-            // A row that opens onto more rows is still a row: it wears its
-            // icon in the same column as the items around it, or the column
-            // breaks wherever a submenu sits in the list.
-            if let Some(icon) = icon {
-                Icon {
-                    name: icon,
-                    size: 14,
-                    class: "context-menu-icon",
+            // The trigger is a real button; the flyout is its sibling, never
+            // an interactive button nested inside another one.
+            button {
+                class: "context-menu-item",
+                r#type: "button",
+                "aria-expanded": show,
+                onfocus: move |_| {
+                    settle(&mut OPEN_SUBMENUS.write(), depth, Some(id));
+                },
+                onclick: move |_| {
+                    settle(&mut OPEN_SUBMENUS.write(), depth, Some(id));
+                },
+                if let Some(icon) = icon {
+                    Icon {
+                        name: icon,
+                        size: 14,
+                        class: "context-menu-icon",
+                    }
                 }
+                span { class: "context-menu-label", "{label}" }
+                span { class: "submenu-arrow", "›" }
             }
-
-            span { class: "context-menu-label", "{label}" }
-            span { class: "submenu-arrow", "›" }
 
             if show {
                 div {

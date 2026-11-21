@@ -91,6 +91,7 @@ async fn report_pending(state: AppState, window_id: WindowId) {
 /// which releases the launches rather than stranding them.
 async fn report_once_drawn(state: AppState, window_id: WindowId, waiting: Vec<ready::Waiting>) {
     let file = shown_file(state);
+    let revision = *state.reload_trigger.peek();
     let (responders, superseded) = ready::split_by_shown_file(waiting, file.as_deref());
     if !superseded.is_empty() {
         tracing::debug!(
@@ -110,7 +111,7 @@ async fn report_once_drawn(state: AppState, window_id: WindowId, waiting: Vec<re
     // body returns, and a finished one takes nothing more from `send`.
     let mut drawn = document::eval(indoc::indoc! {r#"
         await (async () => {
-            const file = await dioxus.recv();
+            const [file, revision] = await dioxus.recv();
             // The renderer bundle arrives after the first frame, and a cold
             // start can be a second or two behind this.
             for (let attempt = 0; attempt < 100; attempt++) {
@@ -130,16 +131,22 @@ async fn report_once_drawn(state: AppState, window_id: WindowId, waiting: Vec<re
             // one arriving. Only those marks count: every document is drawn
             // inside a `.markdown-body`, and raw HTML in the one still on
             // screen may carry the same attribute.
-            const arrived = () =>
-                [...document.querySelectorAll("[data-quietmark-loaded]")].some(
+            const arrival = () =>
+                [...document.querySelectorAll("[data-quietmark-loaded]")].find(
                     (element) =>
                         element.dataset.quietmarkLoaded === file &&
+                        (element.classList.contains("file-error") ||
+                         element.dataset.quietmarkView?.startsWith(`${revision}:`)) &&
                         !element.parentElement?.closest(".markdown-body"),
                 );
             // Bounded like the wait on the Rust side, which gives up on this
             // script without stopping it.
-            for (let attempt = 0; file !== null && !arrived() && attempt < 400; attempt++) {
+            for (let attempt = 0; file !== null && !arrival() && attempt < 400; attempt++) {
                 await new Promise(r => setTimeout(r, 50));
+            }
+            if (file !== null && (!arrival() || arrival().classList.contains("file-error"))) {
+                dioxus.send(false);
+                return;
             }
             // A callback fires on the next batch render, and a batch render
             // happens when the document changes. Asking for one is what
@@ -149,19 +156,20 @@ async fn report_once_drawn(state: AppState, window_id: WindowId, waiting: Vec<re
                 window.QuietMark.render.onComplete(resolve);
                 window.QuietMark.render.schedule();
             });
-            dioxus.send(true);
+            const finalPage = arrival();
+            dioxus.send(file === null || Boolean(finalPage && !finalPage.classList.contains("file-error")));
         })();
     "#});
 
     let marked = file
         .as_ref()
         .map(|file| file.to_string_lossy().into_owned());
-    let answered = match drawn.send(marked) {
+    let answered = match drawn.send((marked, revision)) {
         Ok(()) => {
             tokio::time::timeout(DRAW_TIMEOUT, async {
                 tokio::select! {
                     drew = drawn.recv::<bool>() => Some(drew),
-                    () = moved_on(state, file) => None,
+                    () = moved_on(state, file, revision) => None,
                 }
             })
             .await
@@ -179,7 +187,7 @@ async fn report_once_drawn(state: AppState, window_id: WindowId, waiting: Vec<re
             true
         }
         Ok(Some(Ok(false))) => {
-            tracing::warn!(?window_id, "Renderer never appeared");
+            tracing::warn!(?window_id, "Requested document did not finish rendering");
             false
         }
         // The file asked for was replaced before it arrived, so it will
@@ -208,9 +216,9 @@ fn shown_file(state: AppState) -> Option<PathBuf> {
 }
 
 /// Resolves once the window shows another file than `file`.
-async fn moved_on(state: AppState, file: Option<PathBuf>) {
+async fn moved_on(state: AppState, file: Option<PathBuf>, revision: usize) {
     // Polled: the document is a signal, which offers nothing to await.
-    while shown_file(state) == file {
+    while shown_file(state) == file && *state.reload_trigger.peek() == revision {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
 }

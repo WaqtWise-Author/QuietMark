@@ -10,7 +10,8 @@ PowerShell 7, Just, NASM, NSIS and Dioxus CLI 0.7.10. WebView2 is required at
 runtime. Use a Visual Studio developer PowerShell.
 
 ```powershell
-just ci             # Format, lint, tests and Rust documentation
+just fmt            # Normalize source with the pinned formatters
+just ci             # Strict format, lint, workspace and portable tests, docs
 just build          # Desktop GUI and NSIS installer
 just verify-bundle  # Verify x64/GUI subsystem, static CRT and app icon
 just portable       # Optional manual staging of the verified GUI executable
@@ -18,15 +19,30 @@ just standalone     # Optional manual console-subsystem desktop launcher
 ```
 
 There are no `page` or `mcp` subcommands. The optional console build still opens
-files and accepts desktop launch/window options. Frontend build now emits only
+files and accepts desktop launch options. `--open=new` is an explicit new
+maximized reader. `--open=screen` is removed; older IPC CurrentScreen values
+are treated as LastFocused. Neither custom reader geometry nor monitor routing
+is configurable. Frontend build now emits only
 the desktop bundle; external page/embed runtimes and their library bundles are
 removed. Mermaid, KaTeX, highlight.js (including SQL), html2canvas and HTML code
 fence rendering remain available inside the reader.
 
 ## GitHub Actions
 
-The bundle workflow keeps its existing Windows tests and binary verification,
-and runs a silent installer smoke test before upload. It builds and uploads only
+Use **Actions → Quiet Mark Windows x64 → Run workflow**. This is the single
+manual release workflow (`.github/workflows/bundle.yml`); the old separate
+`ci.yml` is removed to avoid duplicate minute consumption. Upload the complete
+source tree as a replacement, including deletions. The workflow runs pinned
+formatters, regenerates the schema using the production config types, logs the
+schema diff, then runs `just ci` (strict format, frontend lint/typecheck,
+workspace Clippy, Rust tests/doctests, Vitest, separate portable model tests
+and Clippy, documentation). Schema parity is tested again without the update
+flag. Normalization is of the disposable runner checkout only, never a commit
+back to the repository; review the logged diff. On failure a diagnostics
+artifact is retained when files exist. No error is suppressed. It then builds
+and verifies the native binary and silently installs the real setup, launches
+its GUI, probes readiness of two documents and a return to the first, closes
+and uninstalls it before upload. It builds and uploads only
 the Windows NSIS installer from `target/dx/quietmark/bundle/**/*-setup.exe`.
 `actions/upload-artifact@v7` uses `archive: false`, so the single setup EXE is
 published directly under its own filename (no ZIP) with seven-day retention.
@@ -66,7 +82,8 @@ verify the following cases before release:
 
 - Maximized startup, tabs/reorder/detach and current-document reading position.
 - Full Screen via its button, menus, F11 or Escape. The tooltip says Full Screen.
-- Saved full-screen margins, idle cursor delay/off setting and blank-space hand
+- Saved full-screen margins, maximum Contents heading level H1–H6 (default H6),
+  idle cursor delay/off setting and blank-space hand
   dragging. Text selection, links, copy-code and Copy Document Content.
 - Current/default zoom, Ctrl+wheel and the temporary percentage feedback.
 - Fixed Light/Dark, document typography, outline, search, local links, images,
@@ -87,6 +104,82 @@ search/highlights, links and printing. Check settings and command palette have
 no Lenses/AI or Changes controls. Existing config files with removed fields
 should still load their normal reader settings; old removed-action shortcuts
 are treated as unknown and skipped by the existing binding resolver.
+
+### Fixed reader windows and Preferences acceptance
+
+- Launch with no file and with multiple files. New Window and Detach Tab must
+  start maximized, even with old config geometry and fileOpen values. Manual
+  Restore Down/resize, maximize, F11/Escape remain separate native behavior.
+- External Explorer file opens use tabs in the last visible reader; with no
+  visible reader a new maximized reader opens. Existing file focuses its tab;
+  explicit Duplicate Tab still duplicates. CLI `--size`/`--position` are removed.
+- Preferences must have no Window tab; Startup must have no size/position rows.
+  Old config should load; save another setting and check obsolete fields omitted.
+- Delete only the test VM's `preferences-window.json` before first-open test.
+  Preferences opens 880×640 logical pixels and centered on the opener monitor.
+  Resize to e.g. 1100×750, move it away from center, close/reopen, then quit and
+  restart the app; size should persist but position should re-center. Check file
+  contains only width/height. Repeat closing immediately after resize, corrupt
+  file fallback, switching to a smaller monitor, and 125/150/200% mixed DPI.
+- Verify native Light/Dark caption follows app palette, distinct Clear/Close
+  Search actions, keyboard and IME behavior, focused Palette rows, tooltip
+  hover/focus/edge/Escape, short Notes, high contrast scrollbar and narrow shell.
+  Test all Preferences sections and long keybindings at the smallest window.
+- Native geometry, full Rust/Vitest, format/lint, exact generated schema,
+  WebView2 GUI and installer have not been executed in the current environment.
+  See WINDOW-UI-REVIEW-2026-11-21.md for checked fixtures and remaining gates.
+
+### Duplicate Tab and interface acceptance
+
+- Right-click an active `.md` tab and choose Duplicate Tab. Verify adjacent active
+  copy, same file/title, two visible ordinal labels and unchanged source view.
+  Scroll the new tab to another chapter; switch back and forth and confirm both
+  anchors and current zooms are independent. Repeat with more than two copies.
+- Duplicate a background tab, one with long filenames, and one with link back/
+  forward history. Verify history, closing one copy, reordering, detaching and
+  closing other tabs continue to address stable IDs. Regular open of the same
+  file must not create a third copy, and Welcome/transfer duplication is disabled.
+- Rapidly alternate duplicates during loading/diagram settlement, Ctrl+wheel
+  each tab, and ensure old scroll/zoom callbacks cannot overwrite the active
+  view. Check links, search, annotations, reload, file watcher, F11/Escape, saved
+  Full Screen maximum heading depth and current/default zoom independence.
+- Windows Light/Dark, normal/high contrast, a warm palette, native OS accent,
+  DPI 125/150/200% and maximum icon scale: verify chrome match (OS caption may
+  follow system settings), no grey rectangle on Close hover, clear active tab,
+  consistent focus outlines, truncation, horizontal scroll, and reachable Plus.
+- Open the tab menu by right click and by Context Menu key/Shift+F10. Check
+  enabled first item focus, arrows/Home/End, Enter, Escape and outside dismissal.
+  At short/narrow window sizes check menu scrolling and position. Use keyboard
+  to reveal Header and code copy actions. Verify print excludes tabs and normal
+  Full Screen hides the same controls as before.
+- The 21 November review uses representative Chromium fixtures and test doubles,
+  not a real Windows UI session. Run `just fmt`, `just verify`, the Windows GUI
+  checklist and GitHub Actions bundle validation before distribution.
+
+### Full Screen Contents depth acceptance
+
+- On a fresh config and on an older config without `maxHeadingLevel`, verify H6
+  is selected and all heading levels appear in Full Screen.
+- Open a Markdown file containing H1–H6 and select each maximum level. Hover and
+  click the right-hand strip: both ticks and rows contain only levels at/below
+  the chosen maximum (H3 includes H1, H2, H3). All Markdown content remains visible.
+- Walk the list with the existing Contents keys and confirm with Enter; verify
+  only visible headings are visited and the Full Screen panel remains open.
+- With a Contents row focused, change depth from Preferences. Verify focus remains
+  if the row is visible and clears if hidden; the current-heading marker and hit
+  dots update without moving the document. Check highlights and pinned searches
+  in hidden subsections remain visible under the appropriate displayed section.
+- Open a document whose headings are all deeper than the selected level and
+  verify that the disclosure is still available and the empty message appears.
+- Exit Full Screen with Escape/F11; normal Contents again shows all levels.
+  Re-enter Full Screen, switch tabs/windows, and restart: the saved maximum
+  persists. Reset to H6, and verify the setting is available with cursor hide off.
+- Check the six options at the minimum Preferences size, in Light and Dark.
+  Verify heading links, search, marks, copy, scroll position and zoom still work.
+
+The 21 November Contents update passed scoped TypeScript, mock-DOM JavaScript
+assertions and JSON Schema validation; full native build/test, frontend suite,
+SSR and exact generated-schema parity remain unverified in this environment.
 
 The preceding release's documented host-compatible suites and production
 assets were verified on Linux, not a native Windows executable/installer or GUI

@@ -93,9 +93,9 @@ pub struct AppState {
     /// and answers to the keyboard while it does. It is also the only way to
     /// the headings at a width that folded the gutter away.
     pub contents_open: Signal<bool>,
-    /// Which heading the keys are on while the contents are held open, as an
-    /// index into [`Self::headings`].
-    pub contents_cursor: Signal<Option<usize>>,
+    /// The heading ID the keys are on while Contents is held open. An ID
+    /// remains stable when the displayed heading depth changes.
+    pub contents_cursor: Signal<Option<String>>,
     /// What is typed into the palette, and which row the keys act on.
     ///
     /// Here rather than inside the palette, because the keys that move through
@@ -272,6 +272,19 @@ impl Default for AppState {
 }
 
 impl AppState {
+    /// One shared list for the Contents ruler, rows and keyboard navigation.
+    /// Keep the original document headings untouched for other reader tools.
+    pub fn contents_headings(&self) -> Vec<HeadingInfo> {
+        let _ = self.config_revision.read();
+        let full_screen = *self.distraction_free_full_screen.read();
+        let max_level = crate::config::CONFIG
+            .read()
+            .reading
+            .full_screen
+            .contents_max_heading_level(full_screen);
+        visible_contents_headings(&self.headings.read(), max_level)
+    }
+
     /// Hold the contents open, or let them go.
     ///
     /// The cursor starts nowhere: the list marks the heading being read on its
@@ -485,5 +498,60 @@ mod document_clipboard_tests {
                 .set(Some(RenderedSource::new("old.md".into(), "old")));
             assert!(state.document_content_to_copy().is_none());
         });
+    }
+}
+
+/// Derive presentation data without mutating the source outline.
+fn visible_contents_headings(headings: &[HeadingInfo], max_level: u32) -> Vec<HeadingInfo> {
+    headings
+        .iter()
+        .filter(|heading| u32::from(heading.level) <= max_level)
+        .cloned()
+        .collect()
+}
+
+#[cfg(test)]
+mod contents_depth_tests {
+    use super::*;
+    use crate::config::FullScreenConfig;
+
+    #[test]
+    fn each_depth_is_cumulative_and_normal_mode_keeps_the_full_outline() {
+        let headings: Vec<_> = [1, 4, 2, 6, 3, 5, 1]
+            .into_iter()
+            .enumerate()
+            .map(|(index, level)| HeadingInfo {
+                level,
+                text: format!("Heading {index}"),
+                id: format!("heading-{index}"),
+            })
+            .collect();
+        for maximum in 1..=6 {
+            let config = FullScreenConfig {
+                max_heading_level: maximum,
+                ..Default::default()
+            };
+            let visible =
+                visible_contents_headings(&headings, config.contents_max_heading_level(true));
+            let expected_ids: &[&str] = match maximum {
+                1 => &["heading-0", "heading-6"],
+                2 => &["heading-0", "heading-2", "heading-6"],
+                3 => &["heading-0", "heading-2", "heading-4", "heading-6"],
+                4 => &["heading-0", "heading-1", "heading-2", "heading-4", "heading-6"],
+                5 => &["heading-0", "heading-1", "heading-2", "heading-4", "heading-5", "heading-6"],
+                _ => &["heading-0", "heading-1", "heading-2", "heading-3", "heading-4", "heading-5", "heading-6"],
+            };
+            assert_eq!(
+                visible.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(),
+                expected_ids
+            );
+            assert_eq!(
+                visible_contents_headings(&headings, config.contents_max_heading_level(false)),
+                headings
+            );
+        }
+        assert!(visible_contents_headings(&headings[1..2], 1).is_empty());
+        assert!(visible_contents_headings(&[], 6).is_empty());
+        assert_eq!(headings.len(), 7);
     }
 }

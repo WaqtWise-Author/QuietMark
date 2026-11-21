@@ -190,7 +190,20 @@ pub fn CopyImageButton(js_function: String, label: String) -> Element {
 
 /// Dispatch a theme-changed event to JavaScript.
 /// Call from a `use_effect` that watches the current_theme signal.
+pub fn use_native_chrome(current_theme: Signal<crate::theme::Theme>) {
+    let color_theme = crate::theme::use_color_theme(current_theme);
+    use_effect(move || {
+        window().window.set_theme(Some(crate::window::native_palette_theme(color_theme())));
+    });
+    use_effect(move || {
+        spawn(async move {
+            let _ = document::eval(include_str!("chrome_tooltip.js")).await;
+        });
+    });
+}
+
 pub fn use_theme_dispatch(current_theme: Signal<crate::theme::Theme>) {
+    use_native_chrome(current_theme);
     // The renderer is told which GitHub theme to paint, not which mode, so
     // the preference, the system appearance and the configured choice for
     // each mode all resolve here.

@@ -167,3 +167,38 @@
   color: var(--text-secondary);
   opacity: 1;
 }
+
+/* Native result buttons retain the previous row rhythm and fuzzy highlights. */
+button.palette-row {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+}
+
+button.palette-row.keyboard-focused,
+button.palette-row:hover {
+  background: var(--bg-secondary);
+}
+
+button.palette-row:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+button.palette-row-all {
+  width: calc(100% - 8px);
+}
+
+.palette-row-name {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.palette-row .icon {
+  flex-shrink: 0;
+}

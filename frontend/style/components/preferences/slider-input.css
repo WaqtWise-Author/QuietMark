@@ -104,3 +104,14 @@
   background: var(--hover-bg);
   border-color: var(--hover-border);
 }
+
+@media (max-width: 680px) {
+  .slider-input {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .slider-input input[type="range"] {
+    min-width: 80px;
+  }
+}

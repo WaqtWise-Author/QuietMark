@@ -110,7 +110,10 @@ const HIT_COLOURS: Record<string, string> = {
  * is a different answer from one that holds either of them, and the reader
  * asked the question by keeping both.
  */
-export function hitsByHeading(body: HTMLElement): Map<string, string[]> {
+export function hitsByHeading(
+  body: HTMLElement,
+  visibleIds?: ReadonlySet<string>,
+): Map<string, string[]> {
   const hits = new Map<string, string[]>();
   let heading: string | null = null;
 
@@ -120,7 +123,11 @@ export function hitsByHeading(body: HTMLElement): Map<string, string[]> {
       continue;
     }
     if (/^H[1-6]$/.test(node.tagName) && node.id) {
-      heading = node.id;
+      // Hidden descendants inherit the last displayed section. Before the
+      // first displayed heading, there is no section to attribute them to.
+      if (!visibleIds || visibleIds.has(node.id)) {
+        heading = node.id;
+      }
       continue;
     }
     const coloured =
@@ -324,7 +331,10 @@ function update(): void {
     }
   }
 
-  const hits = body ? hitsByHeading(body) : new Map<string, string[]>();
+  const visibleIds = area?.querySelector(".contents-toc[data-filtered-headings]")
+    ? new Set(Array.from(marks, (mark) => mark.dataset.heading ?? ""))
+    : undefined;
+  const hits = body ? hitsByHeading(body, visibleIds) : new Map<string, string[]>();
 
   for (const mark of marks) {
     if (mark.dataset.heading === currentId) {

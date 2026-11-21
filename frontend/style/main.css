@@ -13,6 +13,7 @@
 
 /* Shared components */
 @import url("./components/icon.css");
+@import url("./components/chrome-tooltip.css");
 @import url("./components/document-name.css");
 @import url("./components/matched.css");
 @import url("./components/row-hover.css");
@@ -86,3 +87,11 @@ body {
     transform: rotate(360deg);
   }
 }
+
+/* Native controls and overlays remain legible in high contrast. */
+@media (prefers-reduced-motion: reduce) {
+  body {
+    transition: none;
+  }
+}
+

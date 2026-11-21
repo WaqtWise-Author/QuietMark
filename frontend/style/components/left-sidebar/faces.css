@@ -274,3 +274,74 @@
   color: var(--text-color);
   font-weight: 500;
 }
+
+/* Quiet at rest is not absent from the keyboard. Reveal the existing action
+   group on focus, just as on hover, without changing the row's height. */
+.left-sidebar-tree-node-content:focus-within .left-sidebar-row-actions {
+  width: auto;
+}
+
+.left-sidebar-tree-node-content:focus-within .left-sidebar-row-action,
+.left-sidebar-tree-node-content:focus-within .left-sidebar-row-actions .bookmark-button {
+  display: flex;
+}
+
+.left-sidebar-tree-node-content:focus-within .left-sidebar-row-when {
+  display: none;
+}
+
+.left-sidebar-row-action:focus-visible,
+.left-sidebar-row-actions .bookmark-button:focus-visible,
+.left-sidebar-root-group-action:focus-visible {
+  opacity: 1;
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* Keep one entry to the actions in the tab sequence at rest. Once focused,
+   the row expands and all the other buttons become reachable. */
+.left-sidebar-row-actions > .left-sidebar-row-action:first-child {
+  display: flex;
+  opacity: 0;
+  flex: none;
+  pointer-events: none;
+}
+
+.left-sidebar-tree-node-content:hover .left-sidebar-row-actions > .left-sidebar-row-action:first-child,
+.left-sidebar-tree-node-content:focus-within .left-sidebar-row-actions > .left-sidebar-row-action:first-child {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.left-sidebar-row-actions:has(.bookmark-button.bookmarked, .left-sidebar-row-action-shown):not(:focus-within) > .left-sidebar-row-action:first-child:not(.left-sidebar-row-action-shown) {
+  position: absolute;
+  pointer-events: none;
+}
+
+.left-sidebar-tree-node-content:hover .left-sidebar-row-actions > .left-sidebar-row-action:first-child {
+  position: static;
+  pointer-events: auto;
+}
+
+
+.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-actions {
+  width: auto;
+}
+
+.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-action,
+.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-actions .bookmark-button {
+  display: flex;
+  opacity: 1;
+}
+
+@container left-panel (max-width: 190px) {
+  .left-sidebar-row-actions {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .left-sidebar-row-action,
+  .left-sidebar-row-actions .bookmark-button {
+    flex-shrink: 0;
+  }
+}

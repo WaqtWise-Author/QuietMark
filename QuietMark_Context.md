@@ -1,25 +1,117 @@
 # Quiet Mark — Project Context
 
-Current source is **Quiet Mark v0.1.0**, updated 20 November 2026. Author and
+Current source is **Quiet Mark v0.1.0**, updated 21 November 2026. Author and
 Publisher are both **The Author**, exactly as requested. The selected icon is
 the navy/champagne/ivory closed-Q and open book; production PNG/ICO assets are
 integrated. Native package/executable is quietmark/quietmark.exe. GitHub Actions
-produces only a direct, unarchived Windows x64 setup EXE. This checkpoint includes
+produces only a direct, unarchived Windows x64 setup EXE. Earlier checkpoints include
 the history-search regression correction, WebView2 prerequisite fix, and direct
-installer upload. See RELEASE-NOTES-0.1.0.md.
+installer upload, the configurable Full Screen Contents depth, explicit Duplicate
+Tab, the tab/reader chrome refinements, fixed maximized reader windows and centered, size-remembering Preferences. See
+RELEASE-NOTES-0.1.0.md and UI-REVIEW-2026-11-21.md.
+
+## Latest checkpoint — release hardening (21 November 2026)
+
+This checkpoint implements the approved pre-release review. The version remains
+0.1.0; prior feature behavior and user data are retained. See
+`PRE-RELEASE-REMEDIATION-2026-11-21.md` for the exact evidence and outstanding checks.
+
+- Corrected stale Portable Test Harness extraction, added the AppState view
+  revision and regression tests for the real maximized policy, zoom and tab
+  transfer traversal. Portable tests are model/contract tests, not a portable
+  application build. They are included in `just ci` along with strict lint.
+- One manually dispatched Windows bundle workflow; removed separate `ci.yml`.
+  Pinned formatters and generated schema run on the disposable checkout before
+  strict checks; diff is logged, diagnostics retained on failure. Only a
+  successful run publishes a direct setup EXE. Added Just archive SHA-256 check.
+- Installed GUI smoke test opens two Markdown files via the actual IPC ready
+  contract, reopens the first, closes, uninstalls and checks removal and WebView2.
+  Ready reporting now rejects missing, stale or error pages and nested document
+  markers rather than silently succeeding after a wait.
+- Removed ineffective `--open=screen` routing and retained old IPC values as
+  last-focused behavior. Explicit new-window and detach remain maximized.
+- Preferences centers within the actual Windows monitor work area (taskbar
+  excluded), uses physical outer window bounds and logical saved dimensions,
+  preserves pending failed writes for retry and avoids storing DPI transitions.
+- Native button activation and tab/menu navigation stay with their controls;
+  preserve F11/Escape and the special Contents row activation. Tab labels are
+  grouped once by path, stable across reorder. Pending anchors win over stale
+  read position; transferring tabs are avoided in keyboard/close navigation.
+- Shared tooltip handles dynamic labels and removal, disabled/mounted controls;
+  document titles unchanged. Raw HTML Allow explicitly restricted by guidance
+  to trusted documents; Filter is still default, with control-prefix regression.
+- Actual local verification: Chromium fixtures for Light/Dark, narrow layout,
+  tooltips, search, keyboard single activation, same-path delayed scroll/zoom
+  and readiness (shortened waits) passed. Scoped wheel TS typecheck and parser,
+  archive, schema and lockfile checks passed. Pinned Rust and dependencies were
+  unavailable; full workspace/portable Rust, Vitest, strict format/lint/type,
+  exact generated schema, PowerShell and native installer/GUI NOT run here.
+  Native mixed-DPI, duplicate detach, preference restart and clean runtime
+  acceptance remain required. No GitHub Actions minutes were used by this task.
 
 ## Current goal and user workflow
 
 The user reads a SQL book stored as Markdown. Keep the reading experience:
-maximized startup, local file/folder opens, tabs/reorder/detach, outline and
+maximized startup, local file/folder opens, tabs/duplicate/reorder/detach, outline and
 search, links, syntax highlighting (SQL and all other supported languages),
 code/table/text/image copying, Copy Document Content, bookmarks/highlights/
 notes and reading position. Full Screen retains F11/Escape, adjustable margins,
-1–10 second idle cursor hiding/off option, blank-space grab/pan scrolling,
+1–10 second idle cursor hiding/off option, maximum Contents heading level
+(H1–H6, default H6), blank-space grab/pan scrolling,
 normal text selection and links. Ctrl+wheel changes current document zoom only,
 shows a temporary percentage, and updates an open Preferences window; saved
 default zoom remains independent. Light/Dark are fixed modes with one-time
 legacy Auto migration. Printing remains.
+
+## Latest checkpoint — fixed reader windows and Preferences sizing (21 November 2026)
+
+- Every newly created reader starts maximized, including startup, New Window and Detach Tab. The normal external file-open route reuses the last focused visible reader (or another visible one) and opens/focuses tabs. Explicit Duplicate Tab and internal document history are retained. Explicit new-window commands remain. Remove CLI size/position flags; legacy geometry in IPC payloads is ignored, while explicit CLI open target commands and theme remain supported.
+- Removed Window preferences pane, position/size/offset and file-opening configuration, default folder, matching Startup rows, obsolete helpers and schema fields. Old configuration deserializes safely and drops obsolete fields on save. Startup folder restoration remains independent: Default has no configured starting folder; Last closed restores temporary roots. No reader geometry is persisted. Runtime geometry for layout and Full Screen remains.
+- Preferences opens centered on its reader's monitor using native outer bounds. First size 880 × 640 logical px; ordinary minimum 600 × 480, fitted down only when a small screen requires it. Saved independent `preferences-window.json` in local app data holds width and height only. Coalesced autosave on resize (400ms), flush on unmount, no saved position. Missing/invalid records fall back to defaults. Existing open Preferences is focused.
+- Approved UI audit follow-up implemented: native caption Light/Dark sync, shared chrome tooltip, clear-in-place in Find and Palette, semantic palette/menu buttons, compact Preferences nav, responsive header/controls/sidebar focus, bounded note/menu scrolling, forced-colors and reduced-motion improvements. Native OS caption color still belongs to Windows. Existing tab style, Full Screen, reading content and annotations are preserved.
+- See `WINDOW-UI-REVIEW-2026-11-21.md` for decisions and verification. Chromium representative Light/Dark fixtures passed compact Preferences (880/600/360px), clear visibility, tooltip bounds and dismissal, long note and forced-colors, and the previous tab/scroll/wheel regressions. Scoped TS and JS syntax checks and JSON Schema validation passed. New Rust and Vitest tests remain unrun: full native Windows build, GUI including monitor/DPI and actual size persistence, formatter/lint, full suites, exact schema parity and installer are pending. No new dependencies; version 0.1.0 remains.
+
+## Previous checkpoint — Duplicate Tab and interface polish (21 November 2026)
+
+- Right-click a document tab → **Duplicate Tab** (also use the Context Menu key
+  or Shift+F10 while a tab has focus). New tab sits beside its source and becomes
+  active, with the source's view position, current zoom and cloned link history.
+  It has a unique TabId. Both views point to the same filesystem file and share
+  file-level annotations; reading position, zoom and link history can diverge.
+  Same-file tabs display compact ordinals; normal file opens continue deduplicating.
+  Welcome and transferring tabs cannot be duplicated. The feature does not add
+  persistent tab-session restoration or split-pane viewing.
+- `tabs.rs` owns explicit duplication; `state/app_state/tabs.rs` snapshots the
+  active view, clones the requested model entry and projects the new view;
+  `components/tabs.rs` and `strings/ui.json` expose the menu, numbering and keyboard
+  access. Use the existing Popover and native reorder/detach workflow.
+- Same-file view identity: `file_viewer.rs` stamps committed loads with
+  `data-quietmark-view` = reload revision and request. A newer revision cancels
+  stale asynchronous file reads and scroll reports. `handle_scroll_anchor`
+  observes the stamp (even when HTML does not change), guards both immediate
+  and render-complete scroll restoration and cancels superseded observers.
+  `content.rs` checks the report revision; `wheel-zoom.ts` and Rust `wheel_zoom.rs`
+  tag wheel events and feedback with the view and reset partial deltas on switch.
+- `tabs.css` changes the strip from the muted sidebar surface to `--bg-color`
+  shared with Header. Selected tab retains the accent rule. Close hover changes
+  ink only (`--error-color`), without a grey rectangle or layout change. Menu
+  is bounded to viewport; same-file ordinal stays visible when names truncate.
+  Native Windows caption remains system-owned, so OS theme/accent can differ.
+- Broader, conservative UI polish: `header.css` makes hidden file actions visible
+  with keyboard focus, `content/code-copy.css` reveals focused copy controls,
+  `content/welcome.css` respects reduced motion. No change to document typography,
+  palette values, assets or existing Full Screen settings.
+- `DESIGN.md` reconciles old icon identity and establishes current tab contracts.
+  `UI-REVIEW-2026-11-21.md` records findings across the main interface, completed
+  fixes, remaining recommendations and verification limits.
+- Verification: representative Light/Dark Chromium fixture using production CSS
+  passed canvas/hover/geometry/focus/narrow overflow checks. Production inline
+  scroll-restore script and compiled wheel module passed real Chromium tests
+  with test doubles. Scoped TypeScript strict check passed. Added Rust model and
+  scroll report tests and Vitest wheel regression, not executed here. Full
+  Rust/Vitest, format/lint, compile, generated frontend bundle, premium auditor,
+  Windows GUI/DPI/caption and installer verification remain pending. Run native
+  GitHub Actions and BUILD-WINDOWS.md acceptance checklist before release.
 
 ## Removed systems
 
@@ -56,7 +148,7 @@ legacy Auto migration. Printing remains.
 - Config serde ignores old advanced fields and omits them on the next save.
   Unknown old shortcut IDs are skipped by the existing resolver; remaining
   shortcuts still load. No removed-feature placeholder actions were added.
-- PreferencesTab has seven main navigation tabs plus its separate About entry.
+- PreferencesTab has six main navigation tabs plus its separate About entry.
   Both its production enum/implementation and desktop CLI declarations/tests
   are compiled by the portable host harness to catch native-only drift.
 - Header/source copy and current zoom are protected by existing production
@@ -93,7 +185,72 @@ GitHub Actions now includes a native silent install/uninstall smoke test before
 uploading the setup. Run it and the BUILD-WINDOWS.md acceptance checklist before
 release; use a clean test VM to verify the missing-runtime and offline cases.
 
-## Latest changes (20 November 2026)
+## Latest change (21 November 2026): Full Screen Contents depth
+
+The new preference is **Preferences → Reading → Full Screen → Maximum Heading
+Level**. Six segmented choices (H1–H6) set the deepest visible heading, inclusive:
+H1 shows H1 only; H3 shows H1/H2/H3; H6 shows all headings. Default H6 preserves
+existing behavior and is the shipped reset value. The setting is always available,
+including when auto-hide cursor is disabled. It is global across windows and
+files, applies only during Full Screen, and uses the existing preference autosave
+and configuration revision broadcast (no restart or Save button). Normal mode
+always shows all headings. No source Markdown, parser, document render payload,
+anchor IDs, heading links, bookmark/highlight records, or keybindings are changed.
+The package version and existing schema identity remain 0.1.0.
+
+- `crates/quietmark-config/src/full_screen_config.rs`: `max_heading_level: u32`,
+  saved as `reading.fullScreen.maxHeadingLevel`; missing field defaults to 6.
+  Effective depth is clamped to 1–6 for unsigned hand-edited integer values;
+  normal mode ignores the preference. The schema specifies integer 1–6.
+  `reading_config.rs` round-trip test and `schemas/config.schema.json` defaults
+  and property definition are updated.
+- `components/content/preferences_view/tabs/reading_tab.rs` uses the existing
+  `ChoiceRow`; `choice_row.rs` labels the radio group for accessibility. Scoped
+  rules in `frontend/style/components/preferences/shared.css` put the control
+  below its description and allow wrapping at narrow window widths. Strings
+  are in `crates/quietmark/strings/ui.json`.
+- `state/app_state.rs` derives `contents_headings()` from the complete original
+  `headings` signal and the config revision/full-screen signals. Both the ruler
+  ticks and Contents rows get the same filtered list from `components/content.rs`.
+  The list changes without replacing Markdown or explicitly restoring scroll.
+  If all headings are excluded, `gutter.rs` retains a disclosure affordance and
+  shows “No headings match the selected level”; highlights/pinned searches remain
+  listed. A headingless document keeps its existing behavior.
+- Contents keyboard focus now stores a stable heading ID rather than a row
+  index. `keybindings/dispatcher/contents.rs` steps over visible rows only and
+  verifies the selected ID before jumping. A removed focus is cleared; an ID
+  still visible remains selected. Enter keeps the list open in Full Screen as
+  before. F11/Escape, outside dismissal, and normal-mode closure are unchanged.
+- `frontend/src/reading-position.ts` keeps the current indicator on the last
+  visible heading at/above the reading fold (or first if still above it). When
+  headings are actually filtered, hit colours from hidden sections are grouped
+  under the previous visible heading without duplicate colours. Marks preceding
+  the first visible section have no heading tick, but remain in the document
+  and in their existing mark lists. Normal mode and unfiltered H6 retain prior
+  hit attribution. The Contents memo schedules a refresh on depth changes.
+
+### Verification of this change
+
+Added regression tests for old configuration/default H6, each depth, clamped
+unsigned values, round-trip serialization, normal-mode isolation, empty results,
+keyboard traversal/stale focus, six-option Preferences SSR with auto-hide on/off,
+and frontend mark grouping. The existing full-screen exit test was updated for
+stable heading IDs. No third-party dependency or installer/workflow changes.
+
+Executed in the available Linux environment: strict TypeScript 5.8.3 check of
+`reading-position.ts` and `scroll-indicator.ts`; five assertions against the
+compiled production JavaScript using a minimal mock DOM (including hidden mark
+aggregation, normal attribution, and an empty visibility set); JSON Schema
+Draft 2020-12 validation, all six legal levels, five invalid inputs, legacy config,
+both nested defaults, and UI strings JSON parsing. All these checks passed.
+The schema was updated manually; its exact generated-copy regression test is
+still pending. Rust/Cargo/Rustfmt, the pinned Node/pnpm dependencies and WebView2
+were not available here. The full Rust, Vitest, SSR, lint/format, native Windows
+GUI, build and installer smoke tests have not been run for this checkpoint.
+Run `just ci` and the bundle workflow on Windows; use the acceptance checklist
+in BUILD-WINDOWS.md. Prior test totals are historical, not results for this change.
+
+## Previous changes (20 November 2026)
 
 ### History fuzzy-search regression
 
@@ -186,13 +343,13 @@ Earlier release notes/review/checkpoint documents are historical.
 .gitattributes
 .github/actions/setup-toolchain/action.yml
 .github/workflows/bundle.yml
-.github/workflows/ci.yml
 .gitignore
 BUILD-WINDOWS.md
 CLEANUP-REVIEW.md
 Cargo.lock
 Cargo.toml
 DESIGN.md
+PRE-RELEASE-REMEDIATION-2026-11-21.md
 PROVENANCE.md
 QuietMark_Context.md
 READER-CORE-NOTES.md
@@ -201,7 +358,9 @@ RELEASE-NOTES-0.47.0.md
 RELEASE-NOTES-0.48.0.md
 RELEASE-NOTES-0.49.0.md
 RELEASE-NOTES-0.50.0.md
+UI-REVIEW-2026-11-21.md
 VERSION
+WINDOW-UI-REVIEW-2026-11-21.md
 clippy.toml
 crates/quietmark-config/Cargo.toml
 crates/quietmark-config/src/atomic_write.rs
@@ -217,9 +376,6 @@ crates/quietmark-config/src/schema.rs
 crates/quietmark-config/src/sidebar_config.rs
 crates/quietmark-config/src/theme_config.rs
 crates/quietmark-config/src/typography_config.rs
-crates/quietmark-config/src/window_dimension.rs
-crates/quietmark-config/src/window_position_config.rs
-crates/quietmark-config/src/window_size_config.rs
 crates/quietmark-config/src/zoom_config.rs
 crates/quietmark-keybindings/Cargo.toml
 crates/quietmark-keybindings/src/action.rs
@@ -356,8 +512,6 @@ crates/quietmark/src/components/content/preferences_view.rs
 crates/quietmark/src/components/content/preferences_view/current_zoom.rs
 crates/quietmark/src/components/content/preferences_view/form_controls.rs
 crates/quietmark/src/components/content/preferences_view/form_controls/choice_row.rs
-crates/quietmark/src/components/content/preferences_view/form_controls/dimension_input.rs
-crates/quietmark/src/components/content/preferences_view/form_controls/directory_picker.rs
 crates/quietmark/src/components/content/preferences_view/form_controls/option_cards.rs
 crates/quietmark/src/components/content/preferences_view/form_controls/preference_item.rs
 crates/quietmark/src/components/content/preferences_view/form_controls/reset_line.rs
@@ -373,7 +527,6 @@ crates/quietmark/src/components/content/preferences_view/tabs/markdown_tab.rs
 crates/quietmark/src/components/content/preferences_view/tabs/panel_tab.rs
 crates/quietmark/src/components/content/preferences_view/tabs/reading_tab.rs
 crates/quietmark/src/components/content/preferences_view/tabs/startup_tab.rs
-crates/quietmark/src/components/content/preferences_view/tabs/window_tab.rs
 crates/quietmark/src/components/content/search_handler.rs
 crates/quietmark/src/components/content/trace.rs
 crates/quietmark/src/components/content/welcome_view.rs
@@ -424,6 +577,7 @@ crates/quietmark/src/highlights/card.rs
 crates/quietmark/src/highlights/page.rs
 crates/quietmark/src/history.rs
 crates/quietmark/src/hooks.rs
+crates/quietmark/src/hooks/chrome_tooltip.js
 crates/quietmark/src/hooks/dismiss.rs
 crates/quietmark/src/hooks/icon_size.rs
 crates/quietmark/src/hooks/layout_budget.rs
@@ -499,6 +653,7 @@ crates/quietmark/src/window/index.rs
 crates/quietmark/src/window/main.rs
 crates/quietmark/src/window/metrics.rs
 crates/quietmark/src/window/preferences.rs
+crates/quietmark/src/window/preferences_geometry.rs
 crates/quietmark/src/window/settings.rs
 crates/quietmark/src/window/types.rs
 crates/quietmark/strings/ui.json
@@ -607,6 +762,7 @@ frontend/src/wheel-zoom.ts
 frontend/style/components/action-feedback.css
 frontend/style/components/app.css
 frontend/style/components/buttons/bookmark.css
+frontend/style/components/chrome-tooltip.css
 frontend/style/components/content.css
 frontend/style/components/content/code-copy.css
 frontend/style/components/content/content-cursor.css

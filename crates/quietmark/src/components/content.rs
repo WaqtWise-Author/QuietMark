@@ -49,7 +49,21 @@ pub fn Content() -> Element {
     use_scroll_anchor_tracker(state);
     use_measure_on_zoom(zoom_level);
 
-    let headings = state.headings;
+    let headings = use_memo(move || state.contents_headings());
+    // A depth change replaces the ruler and rows without re-rendering Markdown.
+    // Refresh their current-heading and mark indicators even without a scroll.
+    let mut contents_cursor = state.contents_cursor;
+    use_effect(move || {
+        let visible = headings.read();
+        let cursor_hidden = contents_cursor
+            .peek()
+            .as_ref()
+            .is_some_and(|id| !visible.iter().any(|heading| &heading.id == id));
+        if cursor_hidden {
+            contents_cursor.set(None);
+        }
+        document::eval("window.QuietMark?.readingPosition?.refresh?.();");
+    });
 
     // The trace answers to the setting first and to the width last; the
     // gutter only to the width. Both come from `AppState`, so narrowing the
@@ -186,11 +200,13 @@ fn use_scroll_anchor_tracker(mut state: AppState) {
                 // even when it fits on one screen.
                 const sendAnchor = () => {
                     const anchor = window.QuietMark?.scroll?.anchor?.();
-                    const file = document.querySelector('[data-quietmark-loaded]')?.getAttribute('data-quietmark-loaded');
-                    if (anchor && file) {
+                    const viewer = document.querySelector('[data-quietmark-loaded]');
+                    const file = viewer?.getAttribute('data-quietmark-loaded');
+                    const view = viewer?.getAttribute('data-quietmark-view');
+                    if (anchor && file && view) {
                         const atEnd = content.scrollTop > 0
                             && content.scrollTop + content.clientHeight >= content.scrollHeight - 2;
-                        dioxus.send({ ...anchor, atEnd, file });
+                        dioxus.send({ ...anchor, atEnd, file, revision: Number(view.split(':')[0]) });
                     }
                 };
 
@@ -226,7 +242,9 @@ fn use_scroll_anchor_tracker(mut state: AppState) {
 
         spawn(async move {
             while let Ok(report) = eval.recv::<ScrollReport>().await {
-                if report.file.as_deref() != state.current_file().as_deref() {
+                if report.file.as_deref() != state.current_file().as_deref()
+                    || report.revision != Some(*state.reload_trigger.peek())
+                {
                     continue;
                 }
                 state.current_scroll_anchor.set(report.anchor);
@@ -253,6 +271,8 @@ struct ScrollReport {
     at_end: bool,
     #[serde(default)]
     file: Option<std::path::PathBuf>,
+    #[serde(default)]
+    revision: Option<usize>,
 }
 
 #[cfg(test)]
@@ -272,7 +292,21 @@ mod tests {
                 },
                 at_end: true,
                 file: None,
+                revision: None,
             }
+        );
+    }
+
+    #[test]
+    fn a_report_carries_the_reload_revision_even_for_the_same_file() {
+        let report: ScrollReport = serde_json::from_str(
+            r#"{"line":42,"fraction":0.5,"file":"reading.md","revision":7}"#,
+        )
+        .unwrap();
+        assert_eq!(report.revision, Some(7));
+        assert_eq!(
+            report.file.as_deref(),
+            Some(std::path::Path::new("reading.md"))
         );
     }
 

@@ -64,8 +64,6 @@ pub struct PersistedState {
     pub sidebar_show_all_files: bool,
     #[serde(default = "default_zoom_level")]
     pub sidebar_zoom_level: f64,
-    pub window_position: Position,
-    pub window_size: Size,
     #[serde(default = "default_zoom_level")]
     pub zoom_level: f64,
 }
@@ -85,8 +83,6 @@ impl Default for PersistedState {
             sidebar_width: 280.0,
             sidebar_show_all_files: false,
             sidebar_zoom_level: 1.0,
-            window_position: Position::default(),
-            window_size: Size::default(),
             zoom_level: 1.0,
         }
     }
@@ -104,8 +100,6 @@ impl From<&AppState> for PersistedState {
             sidebar_width: sidebar.width,
             sidebar_show_all_files: sidebar.show_all_files,
             sidebar_zoom_level: sidebar.zoom_level,
-            window_position: (*state.position.read()).into(),
-            window_size: (*state.size.read()).into(),
             zoom_level: *state.zoom_level.read(),
         }
     }

@@ -5,4 +5,3 @@ pub mod markdown_tab;
 pub mod panel_tab;
 pub mod reading_tab;
 pub mod startup_tab;
-pub mod window_tab;

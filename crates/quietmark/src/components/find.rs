@@ -101,6 +101,7 @@ pub fn HeaderFind() -> Element {
                     r#type: "text",
                     class: "search-input",
                     placeholder: t!("find.placeholder").to_string(),
+                    "aria-label": t!("find.placeholder").to_string(),
                     autocorrect: "off",
                     autocapitalize: "off",
                     spellcheck: "false",
@@ -117,6 +118,19 @@ pub fn HeaderFind() -> Element {
                             evt.prevent_default();
                         }
                     },
+                }
+
+                button {
+                    class: "field-clear search-clear",
+                    r#type: "button",
+                    title: t!("find.clear").to_string(),
+                    "aria-label": t!("find.clear").to_string(),
+                    onclick: move |_| {
+                        spawn(async move {
+                            let _ = document::eval(JS_CLEAR).await;
+                        });
+                    },
+                    Icon { name: IconName::Close, size: 12 }
                 }
 
                 // What is true of what was typed, inside the field that holds

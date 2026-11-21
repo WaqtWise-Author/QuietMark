@@ -63,7 +63,7 @@ pub fn BookmarkButton(
     rsx! {
         button {
             class: "bookmark-button {bookmarked_class}",
-            title: "{title}",
+            "data-qm-tooltip": "{title}",
             draggable: false,
             onclick: handle_click,
             Icon { name: icon_name, size }

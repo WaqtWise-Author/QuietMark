@@ -75,6 +75,7 @@ pub fn Header() -> Element {
                     // opens a panel under itself gets no tooltip at all; the
                     // panel says what the tooltip would.
                     "aria-label": t!("header.menu").to_string(),
+                    "aria-expanded": *is_menu_open.read(),
                     onclick: move |_| is_menu_open.toggle(),
                     Icon { name: IconName::Menu2 }
                 }

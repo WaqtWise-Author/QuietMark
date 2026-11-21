@@ -94,3 +94,30 @@ fn every_complete_window_initializer_including_test_fixtures_supplies_all_fields
         "check both the production constructor and native test fixture"
     );
 }
+
+#[test]
+fn reader_builder_always_starts_maximized() {
+    let root = Path::new(env!("QUIETMARK_DESKTOP_TEST_ROOT"));
+    let source = fs::read_to_string(root.join("window/main.rs")).unwrap();
+    let parsed = syn::parse_file(&source).unwrap();
+    let builder = parsed.items.into_iter().find_map(|item| match item {
+        Item::Fn(item) if item.sig.ident == "create_main_window_config" => Some(item),
+        _ => None,
+    }).unwrap();
+    struct Check { maximized: bool, custom_geometry: bool }
+    impl<'ast> Visit<'ast> for Check {
+        fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
+            if call.method == "with_maximized" {
+                self.maximized = matches!(call.args.first(), Some(syn::Expr::Lit(lit))
+                    if matches!(&lit.lit, syn::Lit::Bool(value) if value.value));
+            }
+            if call.method == "with_position" || call.method == "with_inner_size" {
+                self.custom_geometry = true;
+            }
+            visit::visit_expr_method_call(self, call);
+        }
+    }
+    let mut check = Check { maximized: false, custom_geometry: false };
+    check.visit_item_fn(&builder);
+    assert!(check.maximized && !check.custom_geometry);
+}

@@ -198,6 +198,21 @@ function handleKeydown(e: KeyboardEvent): void {
     e.preventDefault();
   }
 
+  // Native buttons own their activation, except the Contents cursor case above.
+  const bare = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
+  const button = e.target instanceof Element ? e.target.closest("button") : null;
+  if (bare && button && (key === "Enter" || key === " ") && !e.defaultPrevented) {
+    return;
+  }
+  // The tab strip and its menu implement their own roving keyboard focus.
+  if (button && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (button.matches(".tab-select") &&
+        (["ArrowLeft", "ArrowRight", "Home", "End", "ContextMenu"].includes(key) ||
+          (key === "F10" && e.shiftKey))) return;
+    if (button.matches(".tab-menu-item") &&
+        ["ArrowUp", "ArrowDown", "Home", "End", "Escape"].includes(key)) return;
+  }
+
   // Skip modifier-only key presses
   if (key === "Control" || key === "Shift" || key === "Alt" || key === "Meta") {
     return;

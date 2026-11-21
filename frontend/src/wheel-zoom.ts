@@ -5,6 +5,7 @@ import { t } from "./text";
 export interface WheelZoomRequest {
   direction: "in" | "out";
   file: string;
+  view?: string;
 }
 let callback: ((request: WheelZoomRequest) => void) | null = null;
 let dispose: (() => void) | null = null;
@@ -15,7 +16,12 @@ export function onZoom(handler: (request: WheelZoomRequest) => void): void {
 }
 
 /** Display the authoritative current content zoom returned by Rust. */
-export function showZoom(zoom: number, file?: string): void {
+export function showZoom(zoom: number, file?: string, view?: string): void {
+  if (
+    view !== undefined &&
+    document.querySelector(".content [data-quietmark-loaded]")?.getAttribute("data-quietmark-view") !== view
+  )
+    return;
   if (
     file !== undefined &&
     document.querySelector(".content [data-quietmark-loaded]")?.getAttribute("data-quietmark-loaded") !== file
@@ -44,6 +50,7 @@ export function setupWheelZoom(): void {
   let accumulated = 0;
   let lastAt = 0;
   let lastFile: string | null = null;
+  let lastView: string | null = null;
   const wheel = (event: WheelEvent): void => {
     if (
       !event.ctrlKey ||
@@ -57,18 +64,20 @@ export function setupWheelZoom(): void {
       return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    const file = document
-      .querySelector(".content [data-quietmark-loaded]")
-      ?.getAttribute("data-quietmark-loaded");
+    const viewer = document.querySelector(".content [data-quietmark-loaded]");
+    const file = viewer?.getAttribute("data-quietmark-loaded");
+    const view = viewer?.getAttribute("data-quietmark-view") ?? null;
     if (!file || !callback) return;
     const now = Date.now();
     if (
       file !== lastFile ||
+      view !== lastView ||
       now - lastAt > 250 ||
       Math.sign(accumulated) !== Math.sign(event.deltaY)
     )
       accumulated = 0;
     lastFile = file;
+    lastView = view;
     lastAt = now;
     if (event.deltaMode === 0 && Math.abs(event.deltaY) < 40) {
       accumulated += event.deltaY;
@@ -76,7 +85,7 @@ export function setupWheelZoom(): void {
     }
     accumulated = 0;
     releaseDestination();
-    callback({ direction: event.deltaY < 0 ? "in" : "out", file });
+    callback({ direction: event.deltaY < 0 ? "in" : "out", file, ...(view ? { view } : {}) });
   };
   document.addEventListener("wheel", wheel, { capture: true, passive: false });
   dispose = () => {

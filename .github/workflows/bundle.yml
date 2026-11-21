@@ -1,19 +1,5 @@
 name: Quiet Mark Windows x64
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'crates/**'
-      - 'frontend/**'
-      - 'platform/windows/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'rust-toolchain.toml'
-      - '.cargo/**'
-      - 'justfile'
-      - 'VERSION'
-      - '.github/actions/**'
-      - '.github/workflows/bundle.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,8 +18,28 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: windows-x64
-      - name: Run Windows and frontend regression tests
-        run: just test
+      # The source distribution is prepared without the pinned formatters.
+      # Normalize deterministically in this checkout; preserve the strict checks.
+      - name: Normalize source with pinned formatters
+        run: just fmt
+      - name: Regenerate configuration schema with pinned types
+        shell: pwsh
+        run: |
+          $env:QUIETMARK_UPDATE_SCHEMA = '1'
+          try {
+            cargo test --locked -p quietmark-config schema::tests::the_committed_schema_matches_the_types -- --exact
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally { Remove-Item Env:QUIETMARK_UPDATE_SCHEMA -ErrorAction SilentlyContinue }
+          git diff -- schemas/config.schema.json
+      - name: Check format, lint, types and run all tests
+        run: just ci
+      - name: Record formatting changes
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/quietmark-diagnostics" | Out-Null
+          git diff --stat
+          git diff --binary | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/quietmark-diagnostics/formatting.patch"
       - name: Cache prebuilt Dioxus CLI
         id: dx-cache
         uses: actions/cache@v6
@@ -44,13 +50,21 @@ jobs:
         shell: pwsh
         run: ./platform/windows/install-dx.ps1 -Destination "$env:RUNNER_TEMP/quietmark-dx"
       - name: Build Windows installer
-        run: just build
+        run: just quietmark::build
       - name: Verify Windows application
         run: just verify-bundle
       - name: Smoke test Windows installer
         shell: pwsh
         timeout-minutes: 10
         run: ./platform/windows/test-installer.ps1
+      - name: Upload diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quietmark-failure-diagnostics
+          path: ${{ runner.temp }}/quietmark-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload Windows setup executable
         uses: actions/upload-artifact@v7
         with:

@@ -92,3 +92,9 @@
   opacity: 1;
   background: var(--bg-row-active);
 }
+
+.left-rail-button:focus-visible {
+  opacity: 1;
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}

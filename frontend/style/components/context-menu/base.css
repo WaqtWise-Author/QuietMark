@@ -128,3 +128,46 @@
   background: var(--border-color);
   margin: 4px 8px;
 }
+
+/* Shared native-button styling. The submenu wrapper owns positioning, the
+   trigger owns focus and activation. */
+.context-menu-branch {
+  position: relative;
+}
+
+button.context-menu-item {
+  width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font-family: inherit;
+  text-align: left;
+}
+
+button.context-menu-item:hover {
+  background: color-mix(in srgb, var(--accent-bg) 8%, transparent);
+}
+
+button.context-menu-item:disabled {
+  background: transparent;
+}
+
+button.context-menu-item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.context-menu,
+.context-submenu {
+  box-sizing: border-box;
+  min-width: min(200px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+}
+
+/* Do not clip nested flyouts in their ancestor. A leaf list, however, can
+   scroll on its own when the viewport is too short for every action. */
+.context-submenu:not(:has(.context-menu-branch)) {
+  max-height: calc(100vh - 12px);
+  overflow-y: auto;
+}

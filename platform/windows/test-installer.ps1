@@ -11,6 +11,14 @@ if ($installers.Count -ne 1) {
 }
 $installDir = Join-Path $env:RUNNER_TEMP ('quietmark-install-test-' + [guid]::NewGuid().ToString('N'))
 $uninstaller = Join-Path $installDir 'uninstall.exe'
+$diagnostics = Join-Path $env:RUNNER_TEMP 'quietmark-diagnostics'
+New-Item -ItemType Directory -Force $diagnostics | Out-Null
+$reader = $null
+$probe = $null
+$firstFile = Join-Path $diagnostics 'first.md'
+$secondFile = Join-Path $diagnostics 'second.md'
+Set-Content -LiteralPath $firstFile -Value '# Quiet Mark first smoke document' -Encoding utf8
+Set-Content -LiteralPath $secondFile -Value '# Quiet Mark second smoke document' -Encoding utf8
 
 # Independently verify the prerequisite using .NET registry APIs.
 function Find-WebView2Version {
@@ -49,13 +57,62 @@ try {
     $after = Find-WebView2Version
     if (-not $after) { throw 'WebView2 Runtime is not registered after successful setup.' }
     Write-Host "WebView2 after setup: $after"
-    Write-Host 'Quiet Mark installer smoke test passed.'
+    # Start the actual installed GUI, then use the existing --wait-ready
+    # handoff contract to verify that a second file gets rendered in its reader.
+    $exe = Join-Path $installDir 'quietmark.exe'
+    $reader = Start-Process -FilePath $exe -ArgumentList ('"' + $firstFile + '"') `
+        -PassThru -RedirectStandardOutput (Join-Path $diagnostics 'reader.stdout.log') `
+        -RedirectStandardError (Join-Path $diagnostics 'reader.stderr.log')
+    $deadline = [DateTime]::UtcNow.AddSeconds(90)
+    do {
+        $reader.Refresh()
+        if ($reader.HasExited) { throw "Installed reader exited during startup: $($reader.ExitCode)." }
+        if ($reader.MainWindowHandle -ne [IntPtr]::Zero) { break }
+        Start-Sleep -Milliseconds 500
+    } while ([DateTime]::UtcNow -lt $deadline)
+    if ($reader.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Reader has no visible main window.' }
+    $index = 0
+    foreach ($document in @($firstFile, $secondFile, $firstFile)) {
+        $index++
+        $probe = Start-Process -FilePath $exe -ArgumentList ('--wait-ready "' + $document + '"') `
+            -PassThru -RedirectStandardOutput (Join-Path $diagnostics "probe-$index.stdout.log") `
+            -RedirectStandardError (Join-Path $diagnostics "probe-$index.stderr.log")
+        if (-not $probe.WaitForExit(60000)) { throw "Reader IPC readiness probe $index timed out." }
+        if ($probe.ExitCode -ne 0) { throw "Reader probe $index failed: $($probe.ExitCode)." }
+        $probe.Dispose()
+        $probe = $null
+        $reader.Refresh()
+        if ($reader.HasExited) { throw 'Installed reader exited during render.' }
+    }
+    if (-not $reader.CloseMainWindow() -or -not $reader.WaitForExit(30000)) {
+        throw 'Installed reader did not close normally.'
+    }
+    if ($reader.ExitCode -ne 0) { throw "Reader exit code: $($reader.ExitCode)." }
+    Write-Host 'Quiet Mark installation and reader readiness smoke test passed.' 
 } finally {
+    foreach ($child in @($probe, $reader)) {
+        if ($null -ne $child) {
+            $child.Refresh()
+            if (-not $child.HasExited) {
+                Stop-Process -Id $child.Id -Force -ErrorAction SilentlyContinue
+                $child.WaitForExit(10000) | Out-Null
+            }
+            $child.Dispose()
+        }
+    }
     if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
         $process = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
         if ($process.ExitCode -ne 0) {
             throw "Quiet Mark test uninstall failed with exit code $($process.ExitCode)."
         }
+        if (Test-Path -LiteralPath (Join-Path $installDir 'quietmark.exe')) {
+            throw 'Uninstall left the installed executable behind.'
+        }
+        $deadline = [DateTime]::UtcNow.AddSeconds(10)
+        while ((Test-Path -LiteralPath $uninstaller) -and [DateTime]::UtcNow -lt $deadline) {
+            Start-Sleep -Milliseconds 250
+        }
+        if (Test-Path -LiteralPath $uninstaller) { throw 'Uninstall left its executable behind.' }
         if (-not (Find-WebView2Version)) {
             throw 'WebView2 Runtime is missing after the Quiet Mark uninstall.'
         }

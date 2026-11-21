@@ -15,6 +15,7 @@ enum ZoomDirection {
 struct WheelZoomRequest {
     direction: ZoomDirection,
     file: String,
+    view: Option<String>,
 }
 
 pub(super) fn setup_wheel_zoom(mut state: AppState) {
@@ -36,11 +37,17 @@ pub(super) fn setup_wheel_zoom(mut state: AppState) {
             "#,
             );
             while let Ok(request) = eval.recv::<WheelZoomRequest>().await {
-                if let Some(zoom) = state.apply_wheel_zoom(
+                let revision = request
+                    .view
+                    .as_deref()
+                    .and_then(|view| view.split_once(':'))
+                    .and_then(|(revision, _)| revision.parse::<usize>().ok());
+                if let Some(zoom) = state.apply_view_wheel_zoom(
+                    revision,
                     &request.file,
                     matches!(request.direction, ZoomDirection::In),
                 ) {
-                    let args = serde_json::json!([zoom, request.file]);
+                    let args = serde_json::json!([zoom, request.file, request.view]);
                     let _ = document::eval(&format!("window.QuietMark?.mouse?.showZoom?.(...{args});"))
                         .await;
                 }

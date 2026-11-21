@@ -6,10 +6,8 @@ use dioxus::prelude::*;
 /// Whether a window opens with the defaults or carries something over.
 ///
 /// This is one question — "the default, or what the last window had?" — asked
-/// of every setting that has a default. It used to be asked twice at the foot
-/// of every pane, which put eleven copies of the same two cards across the
-/// preferences and left no way to see what a window would actually open with.
-/// Asked once, in a column, the answer reads as the single decision it is.
+/// of the remaining reading preferences. Reader geometry is deliberately not
+/// configurable: each new reader is always maximized.
 #[component]
 pub fn StartupTab(config: Signal<Config>) -> Element {
     let cfg = config.read().clone();
@@ -32,20 +30,6 @@ pub fn StartupTab(config: Signal<Config>) -> Element {
                 selected: cfg.theme.on_startup,
                 on_change: move |value| config.write().theme.on_startup = value,
                 shipped: Some(defaults.theme.on_startup),
-            }
-            OnStartupRow {
-                name: "startup-window-size",
-                label: t!("preferences.startup.rows.window_size").to_string(),
-                selected: cfg.window_size.on_startup,
-                on_change: move |value| config.write().window_size.on_startup = value,
-                shipped: Some(defaults.window_size.on_startup),
-            }
-            OnStartupRow {
-                name: "startup-window-position",
-                label: t!("preferences.startup.rows.window_position").to_string(),
-                selected: cfg.window_position.on_startup,
-                on_change: move |value| config.write().window_position.on_startup = value,
-                shipped: Some(defaults.window_position.on_startup),
             }
             OnStartupRow {
                 name: "startup-zoom",
@@ -82,20 +66,6 @@ pub fn StartupTab(config: Signal<Config>) -> Element {
                 selected: cfg.theme.on_new_window,
                 on_change: move |value| config.write().theme.on_new_window = value,
                 shipped: Some(defaults.theme.on_new_window),
-            }
-            OnNewWindowRow {
-                name: "new-window-size",
-                label: t!("preferences.startup.rows.window_size").to_string(),
-                selected: cfg.window_size.on_new_window,
-                on_change: move |value| config.write().window_size.on_new_window = value,
-                shipped: Some(defaults.window_size.on_new_window),
-            }
-            OnNewWindowRow {
-                name: "new-window-position",
-                label: t!("preferences.startup.rows.window_position").to_string(),
-                selected: cfg.window_position.on_new_window,
-                on_change: move |value| config.write().window_position.on_new_window = value,
-                shipped: Some(defaults.window_position.on_new_window),
             }
             OnNewWindowRow {
                 name: "new-window-zoom",

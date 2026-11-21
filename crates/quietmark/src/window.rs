@@ -4,6 +4,7 @@ pub mod index;
 pub mod main;
 pub mod metrics;
 pub mod preferences;
+mod preferences_geometry;
 pub mod settings;
 mod types;
 
@@ -59,3 +60,16 @@ pub use main::{
     shutdown_all_windows, unregister_window_state, update_last_focused_window,
     CreateMainWindowConfigParams,
 };
+
+/// Native caption follows the actual reading palette, including previews.
+/// Windows still owns caption metrics, accent and accessibility policy.
+pub(crate) fn native_palette_theme(
+    palette: crate::theme::ColorTheme,
+) -> dioxus::desktop::tao::window::Theme {
+    use dioxus::desktop::tao::window::Theme;
+    if palette.is_dark() {
+        Theme::Dark
+    } else {
+        Theme::Light
+    }
+}

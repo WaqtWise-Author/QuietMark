@@ -41,13 +41,14 @@ impl AppState {
         self.pending_scroll_anchor.set(Some(tab.anchor));
         self.current_scroll_anchor.set(tab.anchor);
         self.scrolled_to_end.set(false);
+        document::eval("document.querySelector('.zoom-feedback')?.classList.remove('is-visible');");
         self.zoom_level.set(tab.zoom);
         self.document.set(tab.document);
         self.reload_document();
     }
 
     pub fn select_tab(&mut self, id: TabId) {
-        if self.tabs.peek().active == id || self.tabs.peek().get(id).is_none() {
+        if self.tabs.peek().active == id || self.tabs.peek().get(id).is_none() || self.detaching_tabs.peek().contains(&id) {
             return;
         }
         self.keep_reading_position();
@@ -60,6 +61,23 @@ impl AppState {
                 self.record_visit(file);
             }
         }
+    }
+
+    pub fn duplicate_tab(&mut self, id: TabId) -> Option<TabId> {
+        if self.detaching_tabs.peek().contains(&id) || self.tabs.peek().get(id).is_none() {
+            return None;
+        }
+        self.snapshot_active_tab();
+        // Check the freshly snapshotted document, not a stale model entry.
+        self.tabs.peek().get(id)?.document.file()?;
+        self.keep_reading_position();
+        let duplicate = self.tabs.write().duplicate(id)?;
+        self.show_active_tab();
+        if let Some(file) = self.current_file() {
+            self.reveal_in_roots(&file);
+            self.record_visit(file);
+        }
+        Some(duplicate)
     }
 
     pub fn new_tab(&mut self) {
@@ -76,15 +94,9 @@ impl AppState {
 
     pub fn step_tab(&mut self, direction: isize) {
         let tabs = self.tabs.peek();
-        let index = tabs
-            .items
-            .iter()
-            .position(|tab| tab.id == tabs.active)
-            .unwrap_or(0);
-        let next = (index as isize + direction).rem_euclid(tabs.items.len() as isize) as usize;
-        let id = tabs.items[next].id;
+        let next = tabs.keyboard_target(tabs.active, &self.detaching_tabs.peek(), direction, false);
         drop(tabs);
-        self.select_tab(id);
+        if let Some(id) = next { self.select_tab(id); }
     }
 
     pub fn close_tab(&mut self, id: TabId) {
@@ -98,12 +110,24 @@ impl AppState {
         let changed = self.tabs.write().close(id);
         self.detaching_tabs.write().retain(|pending| *pending != id);
         if changed {
+            let pending = self.detaching_tabs.peek().clone();
+            let mut tabs = self.tabs.write();
+            if pending.contains(&tabs.active) {
+                let active = tabs.active;
+                if let Some(next) = tabs.keyboard_target(active, &pending, 1, false) {
+                    tabs.select(next);
+                } else {
+                    let zoom = *self.zoom_level.peek();
+                    tabs.fresh_welcome(zoom);
+                }
+            }
+            drop(tabs);
             self.show_active_tab();
         }
     }
 
     pub fn close_other_tabs(&mut self, id: TabId) {
-        if self.tabs.peek().get(id).is_none() {
+        if self.tabs.peek().get(id).is_none() || self.detaching_tabs.peek().contains(&id) {
             return;
         }
         self.select_tab(id);
@@ -121,7 +145,7 @@ impl AppState {
 
     /// Keep the source tab until the destination App mounts and acknowledges it.
     /// A failed native-window creation therefore cannot lose the document.
-    pub fn detach_tab(&mut self, id: TabId, position: Option<LogicalPosition<i32>>) {
+    pub fn detach_tab(&mut self, id: TabId, _position: Option<LogicalPosition<i32>>) {
         if self.detaching_tabs.peek().contains(&id) {
             return;
         }
@@ -131,7 +155,7 @@ impl AppState {
         };
         let desktop = dioxus::desktop::window();
         let sidebar = self.sidebar.peek();
-        let mut params = crate::window::CreateMainWindowConfigParams {
+        let params = crate::window::CreateMainWindowConfigParams {
             temps: sidebar.roots.temps().to_vec(),
             theme: *self.current_theme.peek(),
             content_full_width: *self.content_full_width.peek(),
@@ -140,16 +164,10 @@ impl AppState {
             sidebar_show_all_files: sidebar.show_all_files,
             sidebar_zoom_level: sidebar.zoom_level,
             zoom_level: tab.zoom,
-            size: *self.size.peek(),
             transferred_from: Some((desktop.id(), id)),
-            maximized: false,
             ..Default::default()
         };
         drop(sidebar);
-        if let Some(position) = position {
-            params.position = position;
-            params.exact_position = true;
-        }
         self.detaching_tabs.write().push(id);
         let mut document = tab.document;
         document.history.save_scroll_anchor(tab.anchor);

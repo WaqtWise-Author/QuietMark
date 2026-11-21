@@ -118,3 +118,20 @@
 .about-link-text {
   flex: 1;
 }
+
+@media (max-height: 500px), (max-width: 480px) {
+  .about-page {
+    height: auto;
+    padding: 24px 16px;
+  }
+
+  .about-config-dir-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-container {
+    animation: none;
+  }
+}
