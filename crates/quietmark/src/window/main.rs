@@ -1,3 +1,4 @@
+use dioxus::core::Runtime;
 use dioxus::desktop::tao::window::WindowId;
 use dioxus::desktop::{
     Config, DesktopService, WeakDesktopContext, WindowBuilder, WindowCloseBehaviour,
@@ -7,7 +8,7 @@ use dioxus::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use quietmark_lsp::WindowKey;
 
@@ -29,9 +30,9 @@ pub fn create_main_window_config(params: &CreateMainWindowConfigParams) -> Confi
         .with_window(icon::apply_app_icon(
             WindowBuilder::new()
                 .with_title("Quiet Mark")
-                .with_theme(Some(super::native_palette_theme(crate::theme::resolve_color_theme(
-                    params.theme,
-                ))))
+                .with_theme(Some(super::native_palette_theme(
+                    crate::theme::resolve_color_theme(params.theme),
+                )))
                 .with_maximized(true)
                 .with_focused(params.focused),
         ))
@@ -109,10 +110,36 @@ impl Default for CreateMainWindowConfigParams {
     }
 }
 
+/// The state and owning Dioxus scope of an existing reader. Tao callbacks
+/// run on the main thread but not necessarily inside a Dioxus runtime. A
+/// different reader's component may also be active during tab detachment.
+#[derive(Clone)]
+struct RegisteredReader {
+    state: AppState,
+    runtime: Weak<Runtime>,
+    scope: ScopeId,
+}
+
+impl RegisteredReader {
+    fn capture(state: AppState) -> Self {
+        let runtime = Runtime::current();
+        Self {
+            state,
+            scope: runtime.current_scope_id(),
+            runtime: Rc::downgrade(&runtime),
+        }
+    }
+
+    fn with_state<T>(&self, apply: impl FnOnce(AppState) -> T) -> Option<T> {
+        let runtime = self.runtime.upgrade()?;
+        Some(runtime.in_scope(self.scope, || apply(self.state)))
+    }
+}
+
 thread_local! {
     static MAIN_WINDOWS: RefCell<Vec<WeakDesktopContext>> = const { RefCell::new(Vec::new()) };
     static LAST_FOCUSED_WINDOW: RefCell<Option<WindowId>> = const { RefCell::new(None) };
-    static WINDOW_STATES: RefCell<HashMap<WindowId, AppState>> = RefCell::new(HashMap::new());
+    static WINDOW_STATES: RefCell<HashMap<WindowId, RegisteredReader>> = RefCell::new(HashMap::new());
     /// What a window is called on the wire.
     static WINDOW_KEYS: RefCell<HashMap<WindowId, WindowKey>> = RefCell::new(HashMap::new());
     /// Never goes back, so a key never names a second window.
@@ -377,10 +404,10 @@ pub fn update_last_focused_window(window_id: WindowId) {
 /// Apply a requested theme to an existing reader; ignore legacy geometry.
 pub fn apply_window_options(window_id: WindowId, options: &quietmark_lsp::WindowOptions) {
     if let Some(theme) = options.theme {
-        if let Some(state) = get_window_state(window_id) {
+        let _ = with_window_state(window_id, |state| {
             let mut current_theme = state.current_theme;
             current_theme.set(crate::theme::fixed_theme(theme));
-        }
+        });
     }
 }
 
@@ -391,8 +418,9 @@ pub fn apply_window_options(window_id: WindowId, options: &quietmark_lsp::Window
 /// Register AppState for a window.
 /// Called when a window is created to enable direct state access.
 pub fn register_window_state(window_id: WindowId, state: AppState) {
+    let reader = RegisteredReader::capture(state);
     WINDOW_STATES.with(|states| {
-        states.borrow_mut().insert(window_id, state);
+        states.borrow_mut().insert(window_id, reader);
     });
     // Named here rather than on first use, so keys run in the order the
     // windows opened.
@@ -416,7 +444,19 @@ pub fn unregister_window_state(window_id: WindowId) {
 ///
 /// Returns None if the window is not registered in the WINDOW_STATES mapping.
 pub fn get_window_state(window_id: WindowId) -> Option<AppState> {
-    WINDOW_STATES.with(|states| states.borrow().get(&window_id).copied())
+    WINDOW_STATES.with(|states| {
+        states.borrow().get(&window_id).map(|reader| reader.state)
+    })
+}
+
+/// Execute UI work in the target reader's own runtime and component scope.
+/// Do not retain the registry borrow while invoking application code.
+pub(crate) fn with_window_state<T>(
+    window_id: WindowId,
+    apply: impl FnOnce(AppState) -> T,
+) -> Option<T> {
+    let reader = WINDOW_STATES.with(|states| states.borrow().get(&window_id).cloned())?;
+    reader.with_state(apply)
 }
 
 /// Get the last focused window's AppState.
@@ -436,6 +476,55 @@ pub(crate) fn get_last_focused_window() -> Option<WindowId> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn registered_reader_restores_its_scope_outside_and_across_runtimes() {
+        fn app() -> Element {
+            rsx! {}
+        }
+
+        let mut source = VirtualDom::new(app);
+        source.rebuild_in_place();
+        let source_reader = source.in_scope(ScopeId::APP, || {
+            provide_context("source reader");
+            RegisteredReader::capture(AppState::default())
+        });
+        let mut other = VirtualDom::new(app);
+        other.rebuild_in_place();
+        let other_reader = other.in_scope(ScopeId::APP, || {
+            provide_context("other reader");
+            RegisteredReader::capture(AppState::default())
+        });
+
+        // Simulate the native event loop, which has no active runtime.
+        assert_eq!(
+            source_reader.with_state(|_| consume_context::<&'static str>()),
+            Some("source reader")
+        );
+        // Simulate a destination tab acknowledging transfer to its source.
+        other_reader
+            .with_state(|_| {
+                assert_eq!(consume_context::<&'static str>(), "other reader");
+                source_reader
+                    .with_state(|mut state| {
+                        assert_eq!(consume_context::<&'static str>(), "source reader");
+                        // The global-signal operation used by show_active_tab.
+                        crate::components::content::close_context_menu();
+                        state.reload_document();
+                    })
+                    .expect("source runtime remains live");
+                assert_eq!(consume_context::<&'static str>(), "other reader");
+            })
+            .expect("other runtime remains live");
+        assert_eq!(
+            source_reader.with_state(|state| *state.reload_trigger.peek()),
+            Some(1)
+        );
+        assert_eq!(
+            other_reader.with_state(|state| *state.reload_trigger.peek()),
+            Some(0)
+        );
+    }
 
     /// Params that name nothing, so a test can see exactly what an option
     /// changed and what it left alone.
@@ -499,7 +588,10 @@ mod tests {
     #[test]
     fn legacy_geometry_does_not_change_reader_defaults() {
         let params = blank_params().with_window_options(&quietmark_lsp::WindowOptions {
-            size: Some(quietmark_lsp::WindowExtent { width: 320, height: 240 }),
+            size: Some(quietmark_lsp::WindowExtent {
+                width: 320,
+                height: 240,
+            }),
             position: Some(quietmark_lsp::WindowPoint { x: -500, y: 400 }),
             ..Default::default()
         });
@@ -512,7 +604,10 @@ mod tests {
     #[test]
     fn legacy_window_options_only_override_theme() {
         let params = blank_params().with_window_options(&quietmark_lsp::WindowOptions {
-            size: Some(quietmark_lsp::WindowExtent { width: 1400, height: 920 }),
+            size: Some(quietmark_lsp::WindowExtent {
+                width: 1400,
+                height: 920,
+            }),
             position: Some(quietmark_lsp::WindowPoint { x: 120, y: 64 }),
             theme: Some(Theme::Dark),
         });

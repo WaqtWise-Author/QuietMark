@@ -48,7 +48,10 @@ impl AppState {
     }
 
     pub fn select_tab(&mut self, id: TabId) {
-        if self.tabs.peek().active == id || self.tabs.peek().get(id).is_none() || self.detaching_tabs.peek().contains(&id) {
+        if self.tabs.peek().active == id
+            || self.tabs.peek().get(id).is_none()
+            || self.detaching_tabs.peek().contains(&id)
+        {
             return;
         }
         self.keep_reading_position();
@@ -96,7 +99,9 @@ impl AppState {
         let tabs = self.tabs.peek();
         let next = tabs.keyboard_target(tabs.active, &self.detaching_tabs.peek(), direction, false);
         drop(tabs);
-        if let Some(id) = next { self.select_tab(id); }
+        if let Some(id) = next {
+            self.select_tab(id);
+        }
     }
 
     pub fn close_tab(&mut self, id: TabId) {
@@ -186,13 +191,15 @@ impl AppState {
 
     pub fn acknowledge_tab_transfer(source: Option<(WindowId, TabId)>) {
         if let Some((window_id, id)) = source {
-            if let Some(mut state) = crate::window::main::get_window_state(window_id) {
+            // A destination mounts in its own Dioxus runtime. Closing the
+            // original tab must operate on the *source* reader's UI instead.
+            let _ = crate::window::main::with_window_state(window_id, |mut state| {
                 let pending = state.detaching_tabs.peek().contains(&id);
                 if pending {
                     state.detaching_tabs.write().retain(|tab| *tab != id);
                     state.close_tab(id);
                 }
-            }
+            });
         }
     }
 }

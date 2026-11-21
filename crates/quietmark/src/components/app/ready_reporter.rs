@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use quietmark_lsp::AppliedResult;
 use dioxus::desktop::tao::window::WindowId;
 use dioxus::desktop::window;
 use dioxus::document;
 use dioxus::prelude::*;
+use quietmark_lsp::AppliedResult;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::events::REPORT_READY_IN_WINDOW;
@@ -48,6 +48,11 @@ pub(super) fn setup_ready_reporter() {
                 .collect();
             report_once_drawn(state, window_id, claimed).await;
         }
+
+        // Requests can be applied after App registers the window but before
+        // this future is first polled. Their broadcast may already be lost;
+        // the registry still owns the responders.
+        report_pending(state, window_id).await;
 
         loop {
             match rx.recv().await {

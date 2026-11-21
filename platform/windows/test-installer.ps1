@@ -60,6 +60,8 @@ try {
     # Start the actual installed GUI, then use the existing --wait-ready
     # handoff contract to verify that a second file gets rendered in its reader.
     $exe = Join-Path $installDir 'quietmark.exe'
+    # Retain a stack trace if the native reader panics in an event callback.
+    $env:RUST_BACKTRACE = '1'
     $reader = Start-Process -FilePath $exe -ArgumentList ('"' + $firstFile + '"') `
         -PassThru -RedirectStandardOutput (Join-Path $diagnostics 'reader.stdout.log') `
         -RedirectStandardError (Join-Path $diagnostics 'reader.stderr.log')
@@ -78,11 +80,17 @@ try {
             -PassThru -RedirectStandardOutput (Join-Path $diagnostics "probe-$index.stdout.log") `
             -RedirectStandardError (Join-Path $diagnostics "probe-$index.stderr.log")
         if (-not $probe.WaitForExit(60000)) { throw "Reader IPC readiness probe $index timed out." }
-        if ($probe.ExitCode -ne 0) { throw "Reader probe $index failed: $($probe.ExitCode)." }
+        $reader.Refresh()
+        if ($reader.HasExited) {
+            Get-Content -LiteralPath (Join-Path $diagnostics 'reader.stderr.log') -Tail 80
+            throw "Installed reader exited during probe $index (reader exit $($reader.ExitCode), probe exit $($probe.ExitCode))."
+        }
+        if ($probe.ExitCode -ne 0) {
+            Get-Content -LiteralPath (Join-Path $diagnostics "probe-$index.stderr.log") -Tail 30
+            throw "Reader probe $index failed: $($probe.ExitCode)."
+        }
         $probe.Dispose()
         $probe = $null
-        $reader.Refresh()
-        if ($reader.HasExited) { throw 'Installed reader exited during render.' }
     }
     if (-not $reader.CloseMainWindow() -or -not $reader.WaitForExit(30000)) {
         throw 'Installed reader did not close normally.'

@@ -48,7 +48,10 @@ not-run stages. Failure diagnostics include stage logs and the summary, not only
 the formatting patch. No error is suppressed. It then builds
 and verifies the native binary and silently installs the real setup, launches
 its GUI, probes readiness of two documents and a return to the first, closes
-and uninstalls it before upload. It builds and uploads only
+and uninstalls it before upload. Each IPC tab activation runs in the receiving
+reader’s Dioxus runtime and scope; cross-window tab transfer uses the source
+reader’s scope. The smoke test retains reader/probe stdout and stderr with
+Rust panic backtraces enabled. A crash or false readiness blocks publication. It builds and uploads only
 the Windows NSIS installer from `target/dx/quietmark/bundle/**/*-setup.exe`.
 `actions/upload-artifact@v7` uses `archive: false`, so the single setup EXE is
 published directly under its own filename (no ZIP) with seven-day retention.

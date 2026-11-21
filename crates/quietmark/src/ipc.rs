@@ -9,9 +9,9 @@ mod window_selection;
 // Listed rather than glob-imported: this module wraps `cleanup_socket` and
 // the server start-up with logging and shutdown handling, and the rest of
 // the app should reach the transport only through those wrappers.
-pub use quietmark_lsp::{OpenEvent, OpenRequest, SendResult};
 pub use parked::{abandon as abandon_parked, answer as answer_parked, refuse as refuse_parked};
 pub use queue::*;
+pub use quietmark_lsp::{OpenEvent, OpenRequest, SendResult};
 pub use request::*;
 pub use state::{report_window_closed, report_window_state};
 
@@ -30,8 +30,11 @@ use window_selection::{select_target_window, select_target_window_with_behavior}
 /// a second app, and only [`SendResult`] can tell it so.
 pub fn try_send_to_existing_instance(invocation: &CliInvocation) -> SendResult {
     let event = open_event_for_invocation(invocation);
-    match quietmark_lsp::send_to_existing_instance(peer_info("quietmark-cli"), &event, invocation.wait_ready)
-    {
+    match quietmark_lsp::send_to_existing_instance(
+        peer_info("quietmark-cli"),
+        &event,
+        invocation.wait_ready,
+    ) {
         SendResult::Failed(error) => {
             tracing::warn!(%error, "Could not reach a running instance; becoming primary");
             SendResult::NoExistingInstance
@@ -219,8 +222,14 @@ fn open_request_with_behavior(
         .unwrap_or(crate::config::FileOpenBehavior::LastFocused);
 
     if let Some(window_id) = select_target_window_with_behavior(behavior) {
-        if let Some(mut state) = crate::window::main::get_window_state(window_id) {
+        // Tao's event callback has no active Dioxus runtime. Opening a tab
+        // dismisses its global context menu and evaluates JavaScript, so the
+        // operation must run with the target reader's runtime AND scope.
+        if crate::window::main::with_window_state(window_id, |mut state| {
             apply_open_request_to_state(&mut state, &request);
+        })
+        .is_some()
+        {
             crate::window::apply_window_options(window_id, &request.window);
             if !request.behind {
                 let _ = crate::window::main::focus_window(window_id);
@@ -363,7 +372,10 @@ fn reopen_visible_window(
 /// Finish a reopen on the hidden window that was just shown again (e.g.,
 /// MainApp with WindowHides): it is the one the request is for, and it is the
 /// one now focused.
-fn adopt_reshown_window(window: &quietmark_lsp::WindowOptions, ready: Option<quietmark_lsp::Responder>) {
+fn adopt_reshown_window(
+    window: &quietmark_lsp::WindowOptions,
+    ready: Option<quietmark_lsp::Responder>,
+) {
     if let Some(window_id) = crate::window::main::get_last_focused_window() {
         crate::window::apply_window_options(window_id, window);
         watch_existing_window(window_id, ready);
