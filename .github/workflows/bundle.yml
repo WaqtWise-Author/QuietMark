@@ -10,20 +10,68 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v7
+        id: checkout
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-toolchain
+        id: toolchain
       - uses: Swatinem/rust-cache@v2
+        id: rust_cache
         with:
           shared-key: windows-x64
-      # The source distribution is prepared without the pinned formatters.
-      # Normalize deterministically in this checkout; preserve the strict checks.
-      - name: Normalize source with pinned formatters
-        run: just fmt
+          workspaces: |
+            . -> target
+            tools/tab-model-tests -> target
+          cache-on-failure: 'true'
+      - name: Locate pnpm store
+        id: pnpm_store
+        working-directory: frontend
+        run: |
+          $store = pnpm store path --silent
+          if ($LASTEXITCODE -ne 0 -or -not $store) { throw 'Could not locate pnpm store.' }
+          "path=$store" >> $env:GITHUB_OUTPUT
+      - name: Restore pnpm store
+        id: pnpm_restore
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: pnpm-windows-x64-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-windows-x64-
+      - name: Install frontend dependencies once
+        id: frontend_install
+        working-directory: frontend
+        run: |
+          ../platform/windows/run-check.ps1 -Name frontend-install -Program pnpm.cmd -CommandArguments @('install', '--frozen-lockfile')
+      - name: Save pnpm store after successful install (on cache miss)
+        id: pnpm_save
+        if: ${{ success() && steps.pnpm_restore.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ steps.pnpm_store.outputs.path }}
+          key: ${{ steps.pnpm_restore.outputs.cache-primary-key }}
+      # Independent verification steps run despite earlier check failures,
+      # provided their own prerequisites succeeded. None ignores exit codes.
+      - name: Normalize Rust source with pinned formatter
+        id: rust_normalize
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          cargo fmt --all
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo fmt --manifest-path tools/tab-model-tests/Cargo.toml --all
+      - name: Normalize frontend source with pinned formatter
+        id: frontend_normalize
+        if: ${{ !cancelled() && steps.frontend_install.outcome == 'success' }}
+        working-directory: frontend
+        run: |
+          ../platform/windows/run-check.ps1 -Name frontend-normalize -Program pnpm.cmd -CommandArguments @('run', 'fmt')
       - name: Regenerate configuration schema with pinned types
-        shell: pwsh
+        id: schema
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
         run: |
           $env:QUIETMARK_UPDATE_SCHEMA = '1'
           try {
@@ -31,32 +79,183 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } finally { Remove-Item Env:QUIETMARK_UPDATE_SCHEMA -ErrorAction SilentlyContinue }
           git diff -- schemas/config.schema.json
-      - name: Check format, lint, types and run all tests
-        run: just ci
+      - name: Rust formatting check
+        id: rust_format
+        if: ${{ !cancelled() && steps.rust_normalize.outcome == 'success' }}
+        run: |
+          cargo fmt --all --check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo fmt --manifest-path tools/tab-model-tests/Cargo.toml --all --check
+      - name: Frontend formatting check
+        id: frontend_format
+        if: ${{ !cancelled() && steps.frontend_normalize.outcome == 'success' }}
+        working-directory: frontend
+        run: |
+          ../platform/windows/run-check.ps1 -Name frontend-format -Program pnpm.cmd -CommandArguments @('run', 'fmt:check')
+      - name: Build production frontend assets once
+        id: frontend_assets
+        if: ${{ !cancelled() && steps.frontend_install.outcome == 'success' }}
+        working-directory: frontend
+        run: |
+          ../platform/windows/run-check.ps1 -Name frontend-assets -Program pnpm.cmd -CommandArguments @('run', 'build')
+      - name: Frontend lint and TypeScript
+        id: frontend_check
+        if: ${{ !cancelled() && steps.frontend_assets.outcome == 'success' }}
+        working-directory: frontend
+        run: |
+          ../platform/windows/run-check.ps1 -Name frontend-check -Program pnpm.cmd -CommandArguments @('run', 'check')
+      - name: Frontend tests (Vitest)
+        id: frontend_tests
+        if: ${{ !cancelled() && steps.frontend_install.outcome == 'success' }}
+        working-directory: frontend
+        # Keep the individual Vitest results in logs; the final summary owns
+        # the overall release verdict, not the frontend-only reporter.
+        run: |
+          ../platform/windows/run-check.ps1 -Name frontend-tests -Program pnpm.cmd -CommandArguments @('exec', 'vitest', 'run', '--reporter=default')
+      - name: Workspace Clippy (strict)
+        id: rust_clippy
+        if: ${{ !cancelled() && steps.frontend_assets.outcome == 'success' }}
+        run: |
+          ./platform/windows/run-check.ps1 -Name rust-clippy -Program cargo -CommandArguments @('clippy', '--workspace', '--all-targets', '--all-features', '--locked', '--', '-D', 'warnings')
+      - name: Portable harness Clippy (strict)
+        id: portable_clippy
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          ./platform/windows/run-check.ps1 -Name portable-clippy -Program cargo -CommandArguments @('clippy', '--manifest-path', 'tools/tab-model-tests/Cargo.toml', '--all-targets', '--locked', '--', '-D', 'warnings')
+      - name: Workspace Rust tests
+        id: rust_tests
+        if: ${{ !cancelled() && steps.frontend_assets.outcome == 'success' }}
+        run: |
+          ./platform/windows/run-check.ps1 -Name rust-tests -Program cargo -CommandArguments @('test', '--workspace', '--all-targets', '--all-features', '--locked', '--no-fail-fast')
+      - name: Workspace Rust doctests
+        id: rust_doctests
+        if: ${{ !cancelled() && steps.frontend_assets.outcome == 'success' }}
+        run: |
+          ./platform/windows/run-check.ps1 -Name rust-doctests -Program cargo -CommandArguments @('test', '--workspace', '--doc', '--locked', '--no-fail-fast')
+      - name: Portable harness tests
+        id: portable_tests
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          ./platform/windows/run-check.ps1 -Name portable-tests -Program cargo -CommandArguments @('test', '--locked', '--manifest-path', 'tools/tab-model-tests/Cargo.toml', '--no-fail-fast')
+      - name: Rust documentation (strict)
+        id: rust_docs
+        if: ${{ !cancelled() && steps.frontend_assets.outcome == 'success' }}
+        run: |
+          ./platform/windows/run-check.ps1 -Name rust-docs -Program just -CommandArguments @('quietmark::doc')
       - name: Record formatting changes
-        if: always()
-        shell: pwsh
+        id: record_diff
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/quietmark-diagnostics" | Out-Null
           git diff --stat
           git diff --binary | Set-Content -Encoding utf8 "$env:RUNNER_TEMP/quietmark-diagnostics/formatting.patch"
+      # Explicit release gate: all required checks must actually have passed.
+      # A skipped check is not a successful check.
+      - name: Confirm all release checks passed
+        id: release_gate
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS: ${{ toJSON(steps) }}
+        run: |
+          $required = @('checkout', 'toolchain', 'rust_cache', 'pnpm_store', 'pnpm_restore', 'frontend_install', 'rust_normalize', 'frontend_normalize', 'schema', 'rust_format', 'frontend_format', 'frontend_assets', 'frontend_check', 'frontend_tests', 'rust_clippy', 'portable_clippy', 'rust_tests', 'rust_doctests', 'portable_tests', 'rust_docs', 'record_diff')
+          $checks = $env:CHECKS | ConvertFrom-Json -AsHashtable
+          $bad = @($required | Where-Object { $checks[$_].outcome -ne 'success' })
+          if ($bad.Count -gt 0) { throw "Release blocked: $($bad -join ', ')" }
       - name: Cache prebuilt Dioxus CLI
+        if: ${{ success() && steps.release_gate.outcome == 'success' }}
         id: dx-cache
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/quietmark-dx
           key: dx-windows-x64-0.7.10-45eb4f87
       - name: Install verified prebuilt Dioxus CLI
+        id: dx_install
         shell: pwsh
         run: ./platform/windows/install-dx.ps1 -Destination "$env:RUNNER_TEMP/quietmark-dx"
+      - name: Save verified Dioxus CLI (on cache miss)
+        id: dx_save
+        if: ${{ success() && steps.dx-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/quietmark-dx
+          key: ${{ steps.dx-cache.outputs.cache-primary-key }}
       - name: Build Windows installer
-        run: just quietmark::build
+        id: build_installer
+        run: |
+          ./platform/windows/run-check.ps1 -Name windows-build -Program just -CommandArguments @('quietmark::build')
       - name: Verify Windows application
-        run: just verify-bundle
+        id: verify_binary
+        run: |
+          ./platform/windows/run-check.ps1 -Name verify-binary -Program just -CommandArguments @('verify-bundle')
       - name: Smoke test Windows installer
+        id: smoke_test
         shell: pwsh
         timeout-minutes: 10
         run: ./platform/windows/test-installer.ps1
+      - name: Upload Windows setup executable
+        id: publish
+        if: ${{ success() && steps.release_gate.outcome == 'success' && steps.smoke_test.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: target/dx/quietmark/bundle/**/*-setup.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - name: Write release verification summary
+        if: always()
+        env:
+          CHECKS: ${{ toJSON(steps) }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          $checks = $env:CHECKS | ConvertFrom-Json -AsHashtable
+          $stages = [ordered]@{
+            checkout = 'Checkout'
+            toolchain = 'Pinned toolchain'
+            rust_cache = 'Rust cache restore'
+            pnpm_store = 'Locate pnpm store'
+            pnpm_restore = 'Restore pnpm store'
+            frontend_install = 'Frontend dependencies'
+            pnpm_save = 'Save pnpm store (cache miss only)'
+            rust_normalize = 'Rust normalization'
+            frontend_normalize = 'Frontend normalization'
+            schema = 'Schema generation'
+            rust_format = 'Rust formatting'
+            frontend_format = 'Frontend formatting'
+            frontend_assets = 'Production frontend assets'
+            frontend_check = 'Frontend lint and TypeScript'
+            frontend_tests = 'Frontend tests (Vitest only)'
+            rust_clippy = 'Workspace Clippy'
+            portable_clippy = 'Portable harness Clippy'
+            rust_tests = 'Workspace Rust tests and schema parity'
+            rust_doctests = 'Workspace Rust doctests'
+            portable_tests = 'Portable harness tests'
+            rust_docs = 'Rust documentation'
+            record_diff = 'Formatting diagnostics'
+            release_gate = 'Release quality gate'
+            'dx-cache' = 'Dioxus CLI cache'
+            dx_install = 'Verified Dioxus CLI'
+            dx_save = 'Save Dioxus CLI (cache miss only)'
+            build_installer = 'Windows installer build'
+            verify_binary = 'Native binary verification'
+            smoke_test = 'Installer and launch smoke test'
+            publish = 'Setup EXE upload'
+          }
+          $verdict = if ($env:JOB_STATUS -eq 'success' -and $checks['publish'].outcome -eq 'success') { 'PASSED - setup published' } elseif ($env:JOB_STATUS -eq 'cancelled') { 'CANCELLED - release not verified' } else { 'FAILED - release not verified' }
+          $lines = @('## Release Verification Summary', '', "**Overall: $verdict**", '', '| Stage | Result |', '| --- | --- |')
+          foreach ($id in $stages.Keys) {
+            $status = switch ($checks[$id].outcome) {
+              'success' { 'Passed' }
+              'failure' { 'Failed' }
+              'cancelled' { 'Cancelled' }
+              default { 'Not run' }
+            }
+            $lines += "| $($stages[$id]) | $status |"
+          }
+          $lines += @('', 'Individual test counts are in the corresponding step logs. Passing tests alone do not certify the Windows installer. Cache-save steps may be skipped on an exact cache hit.')
+          $lines | Add-Content -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          $dir = Join-Path $env:RUNNER_TEMP 'quietmark-diagnostics'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $lines | Set-Content -Encoding utf8 (Join-Path $dir 'release-summary.md')
       - name: Upload diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -64,11 +263,4 @@ jobs:
           name: quietmark-failure-diagnostics
           path: ${{ runner.temp }}/quietmark-diagnostics/
           if-no-files-found: ignore
-          retention-days: 7
-      - name: Upload Windows setup executable
-        uses: actions/upload-artifact@v7
-        with:
-          path: target/dx/quietmark/bundle/**/*-setup.exe
-          archive: false
-          if-no-files-found: error
           retention-days: 7

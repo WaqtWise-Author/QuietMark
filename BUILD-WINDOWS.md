@@ -32,14 +32,20 @@ fence rendering remain available inside the reader.
 Use **Actions → Quiet Mark Windows x64 → Run workflow**. This is the single
 manual release workflow (`.github/workflows/bundle.yml`); the old separate
 `ci.yml` is removed to avoid duplicate minute consumption. Upload the complete
-source tree as a replacement, including deletions. The workflow runs pinned
-formatters, regenerates the schema using the production config types, logs the
-schema diff, then runs `just ci` (strict format, frontend lint/typecheck,
-workspace Clippy, Rust tests/doctests, Vitest, separate portable model tests
-and Clippy, documentation). Schema parity is tested again without the update
-flag. Normalization is of the disposable runner checkout only, never a commit
-back to the repository; review the logged diff. On failure a diagnostics
-artifact is retained when files exist. No error is suppressed. It then builds
+source tree as a replacement, including deletions. The workflow uses pinned
+formatters, regenerates the schema from production types,
+and checks formatting, frontend lint/typecheck, workspace and portable Clippy,
+Rust tests/doctests, Vitest and strict documentation in separate steps. Frontend
+installation and production asset building occur once. Both Rust workspaces are
+cached, including on failure where the cache service permits; pnpm and Dioxus CLI
+caches are saved after successful installation/verification on cache misses.
+Cargo tests use `--no-fail-fast`; independent stages run after failed checks when
+their prerequisites are available. Release requires actual success in all required
+stages. Local `just ci` remains available. Normalization is of the disposable runner
+checkout only, never a commit back to the repository; review the logged diff.
+The final Release Verification Summary distinguishes passed, failed, cancelled and
+not-run stages. Failure diagnostics include stage logs and the summary, not only
+the formatting patch. No error is suppressed. It then builds
 and verifies the native binary and silently installs the real setup, launches
 its GUI, probes readiness of two documents and a return to the first, closes
 and uninstalls it before upload. It builds and uploads only

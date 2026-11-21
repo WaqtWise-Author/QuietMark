@@ -26,16 +26,6 @@ runs:
         corepack enable
         $manager = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).packageManager
         corepack prepare $manager --activate
-    - name: Locate pnpm store
-      id: pnpm-store
-      shell: pwsh
-      working-directory: frontend
-      run: '"path=$(pnpm store path --silent)" >> $env:GITHUB_OUTPUT'
-    - uses: actions/cache@v6
-      with:
-        path: ${{ steps.pnpm-store.outputs.path }}
-        key: pnpm-windows-x64-${{ hashFiles('frontend/pnpm-lock.yaml') }}
-        restore-keys: pnpm-windows-x64-
     - name: Install just
       shell: pwsh
       run: |

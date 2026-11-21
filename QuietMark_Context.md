@@ -299,13 +299,14 @@ The single release workflow is `.github/workflows/bundle.yml`, displayed as **Qu
 
 The workflow performs these operations in order:
 
-1. Checkout; configure pinned Rust, Node and pnpm; cache dependencies; download Just 1.58.0 with SHA-256 verification; ensure NASM is available.
-2. Normalize the disposable checkout with `just fmt`; generate `schemas/config.schema.json` from production types using the schema test and `QUIETMARK_UPDATE_SCHEMA=1`; log the resulting diff and clear the flag.
-3. Run `just ci` (strict format, Clippy, frontend lint/types, workspace/portable tests and doctests, Vitest, schema parity and Rust documentation). Record the formatting/schema patch for diagnostics. The runner does not commit changes to GitHub.
-4. Cache and install the checksum-verified pinned Dioxus CLI 0.7.10.
+1. Check out the source and configure pinned Rust, Node, pnpm, SHA-256-verified Just 1.58.0 and NASM. Restore Rust caches for both the workspace and `tools/tab-model-tests`; allow Rust cache saving after failed runs, subject to GitHub cache keys and quota. Restore the pnpm store, install frontend dependencies once with the frozen lockfile, and save the store after a successful install on a cache miss.
+2. Normalize Rust and frontend formatting with pinned tools; regenerate `schemas/config.schema.json` from production config types using `QUIETMARK_UPDATE_SCHEMA=1` and clear the flag. Record the disposable-checkout diff without committing it to the repository.
+3. Run distinct named stages for strict Rust/frontend format checks, one production frontend asset build, frontend lint/types and Vitest, workspace and portable Clippy, workspace Rust unit/integration tests and doctests, portable tests and Rust documentation. `--no-fail-fast` lets Cargo run other test executables after a test failure when compilation succeeds. Independent stages continue following failed checks when their prerequisites are available; each keeps its real exit status. `just ci` remains available locally. The documentation recipe exports `RUSTDOCFLAGS=-D warnings` via Just's recipe environment attribute, independent of shell syntax. Documentation generation remains a required quality gate; its output is not a release artifact.
+4. Require success for every required verification stage before building. Restore and verify the pinned Dioxus CLI 0.7.10; save it on a cache miss after successful verification, before building the installer.
 5. Build the NSIS installer and verify the native executable.
-6. Run `platform/windows/test-installer.ps1` with a ten-minute smoke-test timeout: silent installation in an isolated runner path, executable and runtime checks, launch the installed GUI, open two Markdown documents through real IPC readiness, reopen the first, shut down, uninstall, and verify removal and retained shared WebView2.
-7. Publish the successful Windows x64 setup as one direct `*-setup.exe` artifact using `actions/upload-artifact@v7` with `archive: false`, `if-no-files-found: error` and seven-day retention. On failure, upload available diagnostics rather than a release binary.
+6. Run `platform/windows/test-installer.ps1` with a ten-minute smoke-test timeout: silent installation, executable and runtime checks, launch, IPC readiness for two documents and a return to the first, shutdown, uninstall and verify removal and retained WebView2.
+7. Publish only after all required stages and smoke tests pass: a single direct `*-setup.exe` via `actions/upload-artifact@v7`, `archive: false`, `if-no-files-found: error` and seven-day retention.
+8. Write a unified Release Verification Summary based on actual step outcomes (Passed, Failed, Cancelled or Not run), including installer upload. Native command output is recorded by `platform/windows/run-check.ps1` with exit-code propagation. On failure, upload available stage logs, summary, formatting/schema diff and smoke-test diagnostics. Individual test counts remain in step logs.
 
 The source distribution is a complete project ZIP; the release artifact is the installer EXE. The workflow does not build separate portable/console application artifacts. Its quality gates are not substitutes for native user acceptance.
 
@@ -330,18 +331,20 @@ This section describes evidence for the source distribution, not a product featu
 | Chromium fixtures: Preferences layout at 880/600/360 px, search clear, header, tooltip lifecycle/collision, long notes and forced colors | Passed |
 | Chromium fixtures: same-path scroll restoration, rapid switch, wheel identity and stale-event rejection | Passed |
 | Chromium fixtures: native button activation without shortcut leakage, Contents Enter and F11, document readiness positive/negative cases | Passed |
-| Portable test extraction references | Static check passed; compilation pending |
+| Portable harness compilation and tests | Reported Windows run: 71 passed, 0 failed; doctests: 0 tests |
 | GitHub Actions: pinned toolchain setup, dependency cache, source normalization and schema regeneration | Passed in the reported Windows run |
-| Native compilation and Clippy | Passed in the reported Windows run on the preceding source; revalidation required for this distribution |
-| Rust configuration tests | Full suite pending; regression coverage for partial preferences is included |
-| Full pinned workspace/portable tests and rustfmt | Pending successful completion on the current source |
-| Full frontend pinned typecheck, lint/format, Vitest, production Vite build | Pending complete verification |
+| Native compilation and strict Clippy | Reported quality/test recipe reached all portable tests; no earlier failure shown |
+| Rust configuration and other workspace tests | Reported run reached final documentation recipe after workspace and portable tests; full log/count not supplied |
+| Pinned workspace/portable tests and formatting | Prior run reached documentation recipe; newly separated CI stages still require execution |
+| Frontend Vitest | Reported Windows run: 396 passed in 39 files; earlier frontend checks completed before final documentation command |
+| Rust documentation generation | Required; prior run failed at shell invocation before cargo doc executed |
+| CI orchestration and summary | Static validation only; native execution pending |
 | Configuration schema regeneration | Passed in the reported Windows run; committed parity must still be checked |
 | Native installer/GUI execution and PowerShell smoke test | Pending |
 
-The current source includes regression coverage for loading partial configuration sections, preserving explicit values and rejecting invalid explicit values. Full execution of this coverage and downstream quality gates remains pending. The workflow retains `-D warnings`.
+Regression coverage includes loading partial configuration sections, preserving explicit values and rejecting invalid explicit values. The workflow retains `-D warnings` and all existing test suites. The latest available screenshots show successful Vitest and portable tests and a shell-level failure launching the documentation command; they do not establish a successful release.
 
-The Chromium checks use production JS/CSS with representative DOM fixtures and test doubles for native services where necessary. They are not installed-app screenshots or native end-to-end tests. The pinned Rust toolchain, pnpm dependencies and native Windows/WebView2 environment were unavailable for full execution. The source incorporates the pinned formatting output from the Windows diagnostics. New edits and the schema still require confirmation with the pinned tools; the release workflow normalizes and strictly checks both on its disposable checkout. A successful native GitHub Actions result is required before treating this source distribution as a verified release. No full dependency vulnerability audit or large-document profiling result is established.
+The Chromium checks use production JS/CSS with representative DOM fixtures and test doubles for native services where necessary. They are not installed-app screenshots or native end-to-end tests. Local verification of the CI scripts is limited by the absence of pinned Rust, Just, PowerShell and Windows/WebView2. The source includes the pinned formatting output matching the supplied diagnostics; the release workflow normalizes and strictly checks formatting and schema on its disposable checkout. The revised CI execution, rustdoc and installer require an actual Windows run. A successful native GitHub Actions result is required before treating this source distribution as a verified release. No full dependency vulnerability audit or large-document profiling result is established.
 
 Native acceptance must verify maximized startup/New Window/Detach, ordinary file opening and explicit duplication, independent scroll and zoom under rapid same-file switching and detach, F11/Escape and cursor behavior, heading-depth filtering and live updates, copy/printing/annotations, keyboard and context-menu interactions, theme/caption behavior, Preferences centering in the correct work area and size persistence across application restart, multiple monitors/mixed DPI, and installer behavior on clean Windows with WebView2 present, missing or unavailable offline. Use the full acceptance checklist in `BUILD-WINDOWS.md`.
 
@@ -850,6 +853,7 @@ platform/windows/installer.nsi
 platform/windows/make-icon.py
 platform/windows/prepare-portable.ps1
 platform/windows/prepare-webview2.ps1
+platform/windows/run-check.ps1
 platform/windows/test-installer.ps1
 platform/windows/verify-bundle.ps1
 platform/windows/webview2.nsh

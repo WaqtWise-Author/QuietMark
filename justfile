@@ -15,7 +15,7 @@ fmt-check: quietmark::fmt-check frontend::fmt-check
 check: frontend::assets quietmark::check frontend::check
     cargo clippy --manifest-path tools/tab-model-tests/Cargo.toml --all-targets --locked -- -D warnings
 test: frontend::assets quietmark::test frontend::test
-    cargo test --locked --manifest-path tools/tab-model-tests/Cargo.toml
+    cargo test --locked --manifest-path tools/tab-model-tests/Cargo.toml --no-fail-fast
 verify: fmt-check check test
 ci: verify quietmark::doc
 clean: quietmark::clean frontend::clean

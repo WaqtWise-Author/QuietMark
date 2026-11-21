@@ -1,3 +1,5 @@
+set windows-shell := ["pwsh", "-NoProfile", "-Command"]
+
 root := source_directory() / "../.."
 target := root / "target"
 
@@ -15,11 +17,12 @@ check:
   cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 test:
-  cargo test --workspace --all-targets --all-features --locked
-  cargo test --workspace --doc --locked
+  cargo test --workspace --all-targets --all-features --locked --no-fail-fast
+  cargo test --workspace --doc --locked --no-fail-fast
 
+[env("RUSTDOCFLAGS", "-D warnings")]
 doc:
-  $env:RUSTDOCFLAGS = '-D warnings'; cargo doc --workspace --no-deps --all-features --locked
+  cargo doc --workspace --no-deps --all-features --locked
 
 clean:
   cargo clean
