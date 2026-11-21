@@ -199,7 +199,7 @@ The six main panes share one draft configuration signal; About is a separate nav
 
 Typography settings use line measure 30–100 em (default 60), line height 1.2–2.2 (default 1.5, step 0.05), base font size 12–24 px (default 16), and Sans/Serif/Mono/Custom font choices. Document font size and zoom are separate controls: font size does not scale images or diagrams. Custom font lists are validated before use. Icon enlargement ranges from 0% to 100% in whole steps (default 0%, scale 1–2).
 
-Serde supplies defaults for absent configuration fields and tolerates unknown keys, while the editor schema describes the supported properties strictly. User-selected `$schema` values are preserved during save. Keybindings have independent preset/override handling; unrecognized action IDs are skipped. The generated schema must match the production configuration types.
+Serde supplies defaults for absent configuration sections and absent fields within partial sections (including directory, theme, sidebar, zoom, Markdown, typography, reading and Full Screen). Explicit valid values are preserved; invalid explicit values remain errors. Unknown keys are tolerated at runtime, while the editor schema describes the supported properties strictly. User-selected `$schema` values are preserved during save. Keybindings have independent preset/override handling; unrecognized action IDs are skipped. The generated schema must match the production configuration types.
 
 ## 6. User interface and design system
 
@@ -332,14 +332,16 @@ This section describes evidence for the source distribution, not a product featu
 | Chromium fixtures: native button activation without shortcut leakage, Contents Enter and F11, document readiness positive/negative cases | Passed |
 | Portable test extraction references | Static check passed; compilation pending |
 | GitHub Actions: pinned toolchain setup, dependency cache, source normalization and schema regeneration | Passed in the reported Windows run |
-| Full pinned Rust/workspace/portable compilation and test suites, Clippy, rustfmt | Pending successful completion on the current source |
+| Native compilation and Clippy | Passed in the reported Windows run on the preceding source; revalidation required for this distribution |
+| Rust configuration tests | Full suite pending; regression coverage for partial preferences is included |
+| Full pinned workspace/portable tests and rustfmt | Pending successful completion on the current source |
 | Full frontend pinned typecheck, lint/format, Vitest, production Vite build | Pending complete verification |
 | Configuration schema regeneration | Passed in the reported Windows run; committed parity must still be checked |
 | Native installer/GUI execution and PowerShell smoke test | Pending |
 
-The reported Windows run stopped at native Clippy. All five reported diagnostics are addressed in the current source; neither Clippy nor the downstream quality gates have been rerun on this source. The workflow retains `-D warnings`.
+The current source includes regression coverage for loading partial configuration sections, preserving explicit values and rejecting invalid explicit values. Full execution of this coverage and downstream quality gates remains pending. The workflow retains `-D warnings`.
 
-The Chromium checks use production JS/CSS with representative DOM fixtures and test doubles for native services where necessary. They are not installed-app screenshots or native end-to-end tests. The pinned Rust toolchain, pnpm dependencies and native Windows/WebView2 environment were unavailable for full execution. The current source distribution is not independently established as formatter-clean or byte-identical to generated schema; the release workflow normalizes and strictly checks both on its disposable checkout. A successful native GitHub Actions result is required before treating this source distribution as a verified release. No full dependency vulnerability audit or large-document profiling result is established.
+The Chromium checks use production JS/CSS with representative DOM fixtures and test doubles for native services where necessary. They are not installed-app screenshots or native end-to-end tests. The pinned Rust toolchain, pnpm dependencies and native Windows/WebView2 environment were unavailable for full execution. The source incorporates the pinned formatting output from the Windows diagnostics. New edits and the schema still require confirmation with the pinned tools; the release workflow normalizes and strictly checks both on its disposable checkout. A successful native GitHub Actions result is required before treating this source distribution as a verified release. No full dependency vulnerability audit or large-document profiling result is established.
 
 Native acceptance must verify maximized startup/New Window/Detach, ordinary file opening and explicit duplication, independent scroll and zoom under rapid same-file switching and detach, F11/Escape and cursor behavior, heading-depth filtering and live updates, copy/printing/annotations, keyboard and context-menu interactions, theme/caption behavior, Preferences centering in the correct work area and size persistence across application restart, multiple monitors/mixed DPI, and installer behavior on clean Windows with WebView2 present, missing or unavailable offline. Use the full acceptance checklist in `BUILD-WINDOWS.md`.
 

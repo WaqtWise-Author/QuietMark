@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 /// Cmd+Shift+N duplicates this window's temporary roots as well — rather
 /// than by a setting that has to guess between them.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct DirectoryConfig {
     /// Behavior on app startup: "default" or "last_closed"
     pub on_startup: StartupBehavior,

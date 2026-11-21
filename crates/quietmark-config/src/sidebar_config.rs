@@ -96,7 +96,7 @@ pub enum PinPanelOn {
 
 /// Configuration for sidebar-related settings
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct SidebarConfig {
     /// Whether sidebar is pinned to the layout by default
     pub default_pinned: bool,

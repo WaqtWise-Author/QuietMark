@@ -108,12 +108,10 @@
       "properties": {
         "onStartup": {
           "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior"
+          "$ref": "#/$defs/StartupBehavior",
+          "default": "default"
         }
       },
-      "required": [
-        "onStartup"
-      ],
       "additionalProperties": false
     },
     "StartupBehavior": {
@@ -218,7 +216,8 @@
       "properties": {
         "defaultTheme": {
           "description": "Default theme preference",
-          "$ref": "#/$defs/Theme"
+          "$ref": "#/$defs/Theme",
+          "default": "light"
         },
         "lightTheme": {
           "description": "Which colour palette to paint in light mode",
@@ -240,18 +239,15 @@
         },
         "onStartup": {
           "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior"
+          "$ref": "#/$defs/StartupBehavior",
+          "default": "default"
         },
         "onNewWindow": {
           "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior"
+          "$ref": "#/$defs/NewWindowBehavior",
+          "default": "default"
         }
       },
-      "required": [
-        "defaultTheme",
-        "onStartup",
-        "onNewWindow"
-      ],
       "additionalProperties": false
     },
     "Theme": {
@@ -306,7 +302,8 @@
       "properties": {
         "defaultPinned": {
           "description": "Whether sidebar is pinned to the layout by default",
-          "type": "boolean"
+          "type": "boolean",
+          "default": false
         },
         "defaultWidth": {
           "description": "Default sidebar width in pixels",
@@ -316,7 +313,8 @@
         },
         "defaultShowAllFiles": {
           "description": "Whether to show all files (including non-markdown) by default",
-          "type": "boolean"
+          "type": "boolean",
+          "default": false
         },
         "defaultZoomLevel": {
           "description": "Default zoom level for sidebar content",
@@ -359,19 +357,15 @@
         },
         "onStartup": {
           "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior"
+          "$ref": "#/$defs/StartupBehavior",
+          "default": "default"
         },
         "onNewWindow": {
           "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior"
+          "$ref": "#/$defs/NewWindowBehavior",
+          "default": "default"
         }
       },
-      "required": [
-        "defaultPinned",
-        "defaultShowAllFiles",
-        "onStartup",
-        "onNewWindow"
-      ],
       "additionalProperties": false
     },
     "RecentTrace": {
@@ -436,17 +430,15 @@
         },
         "onStartup": {
           "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior"
+          "$ref": "#/$defs/StartupBehavior",
+          "default": "default"
         },
         "onNewWindow": {
           "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior"
+          "$ref": "#/$defs/NewWindowBehavior",
+          "default": "default"
         }
       },
-      "required": [
-        "onStartup",
-        "onNewWindow"
-      ],
       "additionalProperties": false
     },
     "TypographyConfig": {

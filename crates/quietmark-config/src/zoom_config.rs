@@ -47,7 +47,7 @@ pub fn normalize_sidebar_zoom(zoom: f64) -> f64 {
 
 /// Configuration for zoom-related settings
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct ZoomConfig {
     /// Default zoom level (1.0 = 100%)
     #[serde(default = "default_zoom_level")]

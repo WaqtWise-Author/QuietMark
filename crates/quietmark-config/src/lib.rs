@@ -15,15 +15,15 @@ mod theme_config;
 mod typography_config;
 mod zoom_config;
 
-pub use quietmark_keybindings::{BindingSet, KeyAction, Preset};
-pub use quietmark_markdown::{RawHtml, RenderOptions};
-pub use quietmark_types::{FileOpenBehavior, Theme};
 pub use atomic_write::*;
 pub use behavior::*;
 pub use color_theme::*;
 pub use directory_config::*;
 pub use full_screen_config::*;
 pub use persistence::*;
+pub use quietmark_keybindings::{BindingSet, KeyAction, Preset};
+pub use quietmark_markdown::{RawHtml, RenderOptions};
+pub use quietmark_types::{FileOpenBehavior, Theme};
 pub use reading_config::*;
 pub use schema::*;
 pub use sidebar_config::*;
@@ -152,7 +152,6 @@ mod tests {
 
         // Keybindings defaults
         assert_keybindings_empty(&config.keybindings);
-
     }
 
     #[test]
@@ -268,13 +267,73 @@ mod tests {
             "windowPosition": {"positionOffset": {"x": 20, "y": 20}},
             "directory": {"defaultDirectory": "/old", "onStartup": "last_closed"},
             "zoom": {"defaultZoomLevel": 1.5}
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(config.zoom.default_zoom_level, 1.5);
+        assert_eq!(config.zoom.on_startup, StartupBehavior::Default);
+        assert_eq!(config.zoom.on_new_window, NewWindowBehavior::Default);
         assert_eq!(config.directory.on_startup, StartupBehavior::LastClosed);
         let saved = serde_json::to_value(config).unwrap();
         for key in ["fileOpen", "windowSize", "windowPosition"] {
             assert!(saved.get(key).is_none());
         }
         assert!(saved["directory"].get("defaultDirectory").is_none());
+    }
+
+    #[test]
+    fn empty_preference_sections_use_their_defaults() {
+        let config: Config = serde_json::from_value(serde_json::json!({
+            "directory": {}, "theme": {}, "sidebar": {}, "zoom": {},
+            "markdown": {}, "typography": {}, "reading": {"fullScreen": {}}
+        }))
+        .unwrap();
+        assert_eq!(config, Config::default());
+    }
+
+    #[test]
+    fn partial_preference_sections_preserve_explicit_values() {
+        let config: Config = serde_json::from_value(serde_json::json!({
+            "directory": {"onStartup": "last_closed"},
+            "theme": {"defaultTheme": "dark"},
+            "sidebar": {"defaultWidth": 320.0, "defaultPinned": true},
+            "zoom": {"defaultZoomLevel": 1.5, "onNewWindow": "last_focused"}
+        }))
+        .unwrap();
+        let expected = Config {
+            directory: DirectoryConfig {
+                on_startup: StartupBehavior::LastClosed,
+            },
+            theme: ThemeConfig {
+                default_theme: Theme::Dark,
+                ..Default::default()
+            },
+            sidebar: SidebarConfig {
+                default_width: 320.0,
+                default_pinned: true,
+                ..Default::default()
+            },
+            zoom: ZoomConfig {
+                default_zoom_level: 1.5,
+                on_new_window: NewWindowBehavior::LastFocused,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        assert_eq!(config, expected);
+        let saved = serde_json::to_value(&config).unwrap();
+        assert_eq!(serde_json::from_value::<Config>(saved).unwrap(), expected);
+    }
+
+    #[test]
+    fn partial_preference_defaults_do_not_accept_invalid_explicit_values() {
+        for invalid in [
+            serde_json::json!({"zoom": {"onStartup": "invalid"}}),
+            serde_json::json!({"zoom": {"defaultZoomLevel": "large"}}),
+            serde_json::json!({"directory": {"onStartup": null}}),
+            serde_json::json!({"theme": {"defaultTheme": "invalid"}}),
+            serde_json::json!({"sidebar": {"defaultPinned": "yes"}}),
+        ] {
+            assert!(serde_json::from_value::<Config>(invalid).is_err());
+        }
     }
 }

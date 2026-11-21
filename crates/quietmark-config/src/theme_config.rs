@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 /// configuration written before they existed omits them, and because the dark
 /// slot defaults to something other than [`ColorTheme::default`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct ThemeConfig {
     /// Default theme preference
     pub default_theme: Theme,
