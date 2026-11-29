@@ -1,6 +1,6 @@
 # Quiet Mark — Project Context
 
-This document is the current technical and product reference for **Quiet Mark v0.1.0**. It describes the application as it is implemented in the source distribution: product behavior, architecture, design, configuration, persistence, testing and release requirements. Code and committed configuration types are authoritative for implementation details. Verification status is recorded separately from product specifications.
+This document is the current technical and product reference for **Quiet Mark v0.1.0**. It describes the application as it is implemented in the source distribution: product behavior, architecture, design, configuration, persistence, testing and release requirements. Code and committed configuration types are authoritative for implementation details. Verification status is recorded separately from product specifications. This revision includes the Find in Document update dated **2026-11-22**; local checks for that update are recorded in section 9.1, independently of the still-pending Windows release acceptance.
 
 ## 1. Product identity and purpose
 
@@ -29,9 +29,36 @@ The icon assets are `crates/quietmark/assets/QuietMark.png` and `platform/window
 - Display rendered Markdown, frontmatter, heading hierarchy, lists, tables, footnotes, alerts, code fences, images, links, math and diagrams. The Markdown engine supports wiki links, definition lists, heading attributes, superscript/subscript, smart punctuation and URL autolinking.
 - Code syntax highlighting uses highlight.js and includes SQL and its other supported languages. KaTeX renders formulas; Mermaid renders diagrams. HTML figure fences use isolated, script-free frames.
 - File explorer, saved places, recent history, fuzzy-search command palette, Find in Document, heading Contents, link previews and backlinks support document navigation.
-- Bookmarks, highlights, notes, pinned searches and reading positions are part of the reading workflow. These records are local and document-scoped. The reader does not rewrite the source Markdown when making annotations.
+- Bookmarks, highlights, notes, pinned searches and reading positions are part of the reading workflow. These records are stored locally. Highlights, notes and reading positions belong to their documents. Pinned search patterns are application-wide in `pinned-searches.json` and are applied to the active document in each reader. The reader does not rewrite the source Markdown when making annotations.
 - Copy text, code, tables and images using the relevant controls and context menus. Copy Document Content copies the complete original Markdown including syntax and frontmatter, from the active file's immutable rendered source. Image, math and diagram child windows and capture operations remain supported. Printing uses document-focused print styles.
 - Document file watching, reload, source-line anchors and render coordination maintain the reading experience when a file or view changes.
+
+### 2.1 Find in Document (updated 2026-11-22)
+
+Find is a single row in the reader header, with a text field, live result status, Previous, Next, Pin Search and Close controls. Clear remains a separate control inside the field. In Full Screen it uses the existing explicitly requested floating Find surface. Interface labels remain English.
+
+| Interaction | Behavior |
+|---|---|
+| Ctrl+F / Edit → Find | Open or refocus Find. A selected text fragment can seed the query; otherwise refocusing an already open field preserves its contents. |
+| Type or edit a query | Preview all matches without scrolling or moving keyboard focus. No match is selected yet; status shows `0 / N`. |
+| First Enter / Next / F3 after changing the query | Select and scroll to the first match, centered through the existing scroll controller. |
+| Subsequent Enter / Next / F3 | Advance one match and wrap from the last match to the first. The query remains in the field. |
+| Shift+Enter / Previous / Shift+F3 | Step backwards and wrap from the first match to the last. With no current match, start at the last match. |
+| Result status | Show the one-based current result and total, such as `3 / 12`. A nonempty unmatched query shows `No results`. Previous/Next are disabled when there are no matches. |
+| Tab / Shift+Tab | Use normal keyboard focus traversal through Find controls; these keys no longer navigate matches in the shipped Search presets. |
+| Pin Search | Explicitly save the current nonempty pattern. Do not clear the query, move the document or reset the current result. Pin is disabled for an empty query. |
+| Clear | Empty the field, remove temporary search marks, restore overlapping pinned marks and keep the field focused. |
+| Close / Escape in normal reading | Close Find and remove temporary search marks. Existing pins and annotations remain. Reopening starts with an empty field unless a text selection seeds it. |
+| Escape in Full Screen | Preserve the existing native rule: exit Full Screen first, even while Find is open. |
+| Switch document tabs | Preserve the existing tab policy: close Find and clear transient search state. Search history and query restoration per tab are not added in this update. |
+
+Navigation from the controls, the Edit menu and keyboard uses the same dispatcher. The dispatcher supplies the live field value so Enter can search correctly even if it arrives before a queued input evaluation. Repeated evaluations of the same query against the same document root do not reset an already selected result. Pin updates and document reload reapplication preserve the current index, clamp it when fewer matches remain and do not initiate scrolling. Search field teardown runs as a window-owned task and does not clear a newly mounted field during a rapid close/reopen or tab switch. A delayed Pin operation is ignored when its reader's document revision has changed or Find has closed.
+
+Search navigation only visits the active transient query. It no longer falls back to an unrelated pinned pattern when the query is empty or has no results. Pinned results remain reachable through Contents. Matches use non-overlapping ranges, preventing repeated characters (for example `ana` in `banana`) from duplicating rendered text. Status uses an accessible live region; controls have explicit names and native button activation. The field remains uncontrolled to preserve input method composition.
+
+**Scope retained in this update:** ordinary Find is literal, case-insensitive and searches the existing rendered-text scope, including inline code and tables. It does not search across separate formatting text nodes, inside fenced code blocks, rendered math, Mermaid diagrams or isolated embedded frames. Match Case/Whole Word controls, expanded code-block/cross-format matching and per-tab remembered queries remain optional follow-up work. Existing user-defined shortcut overrides in `keys.toml` are preserved; an explicit custom Enter → Pin binding continues to override the new shipped preset until the user changes it.
+
+Key owners: `components/find.rs`, `keybindings/dispatcher/search.rs`, `components/app_menu.rs`, `quietmark-keybindings/src/presets/{default,vim,emacs}.toml`, `frontend/src/find-in-page.ts`, `frontend/src/keyboard-interceptor.ts`, `frontend/style/components/header.css` and `strings/ui.json`.
 
 ## 3. Windows and document tabs
 
@@ -212,7 +239,7 @@ Serde supplies defaults for absent configuration sections and absent fields with
 - UI typography uses Segoe UI/system sans and Consolas/monospace as appropriate. The English UI string sources are `crates/quietmark/strings/ui.json` and `frontend/src/strings.json`; UTF-8 document content, paths, formulas and code are supported.
 - Header controls adapt to available width, with collapsed redundant commands accessible in menus. Sidebar layout protects document width. Icon hit areas and layout spacing scale with the configured icon enlargement; glyphs do not shrink to fit. Copy controls and file actions reveal on keyboard focus as well as hover.
 - Preferences uses a fixed flex root and an independent settings scroll pane. At widths below 680 px, the navigation becomes a horizontally scrolling strip. Segmented controls wrap; long notes and menus use bounded scrolling. Welcome content is capped at 720 px and reserves a 96 × 96 px icon slot.
-- Find and command palette have independent Clear-in-place and Close actions, with stable control geometry. Semantic buttons own Enter/Space activation; reader shortcuts do not duplicate the action. Contents Enter and F11/Escape retain their specialized behavior.
+- Find and command palette have independent Clear-in-place and Close actions, with stable control geometry. Find additionally exposes named Previous/Next and Pin controls with live status. Enter/Shift+Enter navigate Find; Tab/Shift+Tab traverse controls. Semantic buttons own Enter/Space activation; reader shortcuts do not duplicate the action. Contents Enter and F11/Escape retain their specialized behavior.
 - Chrome tooltips use `hooks/chrome_tooltip.js` and `.chrome-tooltip`. Dynamic labels use `data-qm-tooltip`; static title attributes are supported. Tooltips respond to label changes, disabled/unmounted triggers, Escape and viewport collision. Document link previews and document titles are independent.
 - Use the shared focus styles, forced-colors scrollbar fallback and reduced-motion policy. Tabs and temporary reading chrome are excluded from printing.
 
@@ -349,6 +376,26 @@ A verified release requires successful Windows installer construction, native bi
 
 Native acceptance must verify maximized startup/New Window/Detach, ordinary file opening and explicit duplication, independent scroll and zoom under rapid same-file switching and detach, F11/Escape and cursor behavior, heading-depth filtering and live updates, copy/printing/annotations, keyboard and context-menu interactions, theme/caption behavior, Preferences centering in the correct work area and size persistence across application restart, multiple monitors/mixed DPI, and installer behavior on clean Windows with WebView2 present, missing or unavailable offline. Use the full acceptance checklist in `BUILD-WINDOWS.md`.
 
+### 9.1 Local verification of the Find update (2026-11-22)
+
+These checks were executed against the source in this distribution on a Linux host. They are separate from the earlier Windows CI checkpoint above and do not update its historical test counts or establish a verified installer release.
+
+| Check | Observed result |
+|---|---|
+| Frontend formatting (`pnpm exec oxfmt --check`) | Passed for all frontend TypeScript/JavaScript/CSS sources. |
+| Frontend lint and TypeScript (`pnpm check`) | Passed. |
+| Frontend suite (`pnpm test`) | 415 tests passed in 41 files. Includes navigation, live-query bridge scripts extracted from the production Rust components, focus, input-method/native button behavior, pinned highlights, reloads and rendered-text preservation. |
+| Production frontend assets (`pnpm build`) | Passed. |
+| Rust workspace and portable harness formatting | Passed with the pinned Rust 1.99.0 formatter. A pre-existing multiline expression in `window/main.rs` was normalized by rustfmt; its behavior is unchanged. |
+| Keybinding tests (`cargo test --locked -p quietmark-keybindings --target x86_64-unknown-linux-gnu`) | 158 tests passed: 154 unit tests plus Find, Full Screen and tab integration tests. All three presets are covered. |
+| Configuration tests (`cargo test --locked -p quietmark-config --target x86_64-unknown-linux-gnu`) | 77 tests passed, including keybinding/config persistence contracts. |
+| Portable production/model/SSR harness | 73 tests passed. The actual HeaderFind component is compiled and SSR-rendered, and the actual search dispatcher compiles against Dioxus document APIs. Native action dispatch/store effects are stand-ins in this harness. |
+| Clippy for keybindings and the portable harness (`--all-targets -- -D warnings`) | Passed. |
+| New Chromium fixture attempt | Not executed successfully: the local browser could not start because the host disallowed its process-singleton socket. No visual/browser acceptance is claimed for this revision. |
+| Native Windows build, GUI interaction and installer/IPC smoke test | Not run for this revision; still required in the Windows workflow. The earlier scoped-dispatch/installer acceptance gate remains open. |
+
+The verified frontend changes add no third-party dependency. Workspace/frontend/portable lockfiles and the persisted configuration schema remain unchanged. Full native workspace tests, Windows document rendering/focus/scroll behavior (including rapid tab switching and Full Screen), accessibility appearance at narrow widths and installer acceptance remain required before release. See the added Find checklist in `BUILD-WINDOWS.md`.
+
 ## 10. Source navigation
 
 The full implementation is organized under the paths below. Relative paths use the repository root. Consult the corresponding code before changing a contract.
@@ -371,7 +418,7 @@ The full implementation is organized under the paths below. Relative paths use t
 
 ### Active source file inventory
 
-The following inventory is generated from the current source distribution, covering implementation, tests, build tooling, assets and the core reference documents.
+The following inventory covers all files in the source distribution, including the Find update. Generated dependencies and build products are excluded.
 
 ```text
 .cargo/config.toml
@@ -380,12 +427,22 @@ The following inventory is generated from the current source distribution, cover
 .github/workflows/bundle.yml
 .gitignore
 BUILD-WINDOWS.md
+CLEANUP-REVIEW.md
 Cargo.lock
 Cargo.toml
 DESIGN.md
+PRE-RELEASE-REMEDIATION-2026-11-21.md
 PROVENANCE.md
 QuietMark_Context.md
+READER-CORE-NOTES.md
+RELEASE-NOTES-0.1.0.md
+RELEASE-NOTES-0.47.0.md
+RELEASE-NOTES-0.48.0.md
+RELEASE-NOTES-0.49.0.md
+RELEASE-NOTES-0.50.0.md
+UI-REVIEW-2026-11-21.md
 VERSION
+WINDOW-UI-REVIEW-2026-11-21.md
 clippy.toml
 crates/quietmark-config/Cargo.toml
 crates/quietmark-config/src/atomic_write.rs
@@ -418,6 +475,7 @@ crates/quietmark-keybindings/src/presets/emacs.toml
 crates/quietmark-keybindings/src/presets/vim.toml
 crates/quietmark-keybindings/src/resolve.rs
 crates/quietmark-keybindings/src/shortcut.rs
+crates/quietmark-keybindings/tests/find.rs
 crates/quietmark-keybindings/tests/full_screen.rs
 crates/quietmark-keybindings/tests/tabs.rs
 crates/quietmark-lsp/Cargo.toml
@@ -707,8 +765,10 @@ frontend/src/content-cursor.test.ts
 frontend/src/content-cursor.ts
 frontend/src/context-menu-handler.test.ts
 frontend/src/context-menu-handler.ts
+frontend/src/find-bridge.test.ts
 frontend/src/find-in-page.test.ts
 frontend/src/find-in-page.ts
+frontend/src/find-keyboard.test.ts
 frontend/src/fragment-link.test.ts
 frontend/src/fragment-link.ts
 frontend/src/full-screen-keys.test.ts
@@ -874,6 +934,7 @@ tools/tab-model-tests/README.md
 tools/tab-model-tests/build.rs
 tools/tab-model-tests/src/current_zoom_sync_tests.rs
 tools/tab-model-tests/src/desktop_contracts.rs
+tools/tab-model-tests/src/find_ui.rs
 tools/tab-model-tests/src/lib.rs
 tools/tab-model-tests/src/reading_ui.rs
 tools/tab-model-tests/src/theme.rs

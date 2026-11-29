@@ -280,7 +280,9 @@ mod tests {
         let roots = roots(&[], &["/w/quietmark"]);
         assert_eq!(
             roots.decide(&p("/w/quietmark/docs/cli.md"), Origin::Implicit),
-            Decision::Reveal { root: p("/w/quietmark") }
+            Decision::Reveal {
+                root: p("/w/quietmark")
+            }
         );
     }
 
@@ -339,7 +341,9 @@ mod tests {
         let roots = roots(&[], &["/w/quietmark"]);
         assert_eq!(
             roots.decide(&p("/w/quietmark"), Origin::Explicit),
-            Decision::Reveal { root: p("/w/quietmark") }
+            Decision::Reveal {
+                root: p("/w/quietmark")
+            }
         );
     }
 
@@ -367,7 +371,10 @@ mod tests {
             panic!("expected a push, got {decision:?}");
         };
         assert_eq!(root, p("/w/quietmark"));
-        assert_eq!(absorbed, vec![p("/w/quietmark/docs"), p("/w/quietmark/crates")]);
+        assert_eq!(
+            absorbed,
+            vec![p("/w/quietmark/docs"), p("/w/quietmark/crates")]
+        );
     }
 
     #[test]

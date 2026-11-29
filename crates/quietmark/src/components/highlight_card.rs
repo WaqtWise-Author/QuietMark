@@ -141,8 +141,12 @@ fn HighlightCard(card: OpenCard) -> Element {
 
     let size = *state.size.read();
     let position = match place(rect, f64::from(size.width), f64::from(size.height)) {
-        Placement::Below { left, top } => format!("left: {left}px; top: {top}px; max-height: calc(100vh - {top}px - 8px);"),
-        Placement::Above { left, bottom } => format!("left: {left}px; bottom: {bottom}px; max-height: calc(100vh - {bottom}px - 8px);"),
+        Placement::Below { left, top } => {
+            format!("left: {left}px; top: {top}px; max-height: calc(100vh - {top}px - 8px);")
+        }
+        Placement::Above { left, bottom } => format!(
+            "left: {left}px; bottom: {bottom}px; max-height: calc(100vh - {bottom}px - 8px);"
+        ),
     };
     let initial = draft.borrow().was.clone();
 

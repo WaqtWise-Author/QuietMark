@@ -319,3 +319,18 @@ scrollbar fallback and reduced-motion policy. See WINDOW-UI-REVIEW-2026-11-21.md
 - Author dynamic chrome tooltip labels as `data-qm-tooltip`; legacy static `title` remains a compatibility input to the shared tooltip owner. Remove the attribute to clear it; disable/remove controls to dismiss. Reader document titles remain independent.
 - Preferences centers inside monitor work area, using outer physical geometry and remembered logical width/height; do not persist a position or an automatic DPI adjustment. Reader windows always start maximized.
 
+
+
+## Find in Document interaction (2026-11-22)
+
+Find previews literal matches while typing without scrolling. The first Enter
+selects and centers result one; later Enter advances, Shift+Enter reverses, and
+both directions wrap. Previous/Next buttons and F3/Shift+F3 use the same
+navigation. The query and input focus remain available during navigation.
+Tab/Shift+Tab use normal focus order. Pin is explicit and leaves the field and
+selected result intact. Clear empties the field in place and restores any
+overlapping pinned marks; Close removes the temporary Find marks. Status is a
+polite live region showing `0 / N` before navigation, then the current one-based
+index, or `No results`. Navigation controls are disabled with no matches.
+The existing Full Screen Escape rule takes priority. Full Screen Find retains
+the existing floating surface. Custom key overrides remain user-owned.

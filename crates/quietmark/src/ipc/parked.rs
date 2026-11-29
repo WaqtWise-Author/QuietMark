@@ -9,8 +9,8 @@
 //! A responder dropped rather than answered releases the client too, so a
 //! window that closes mid-question strands nothing.
 
-use quietmark_lsp::{ErrorCode, Responder, ResponseError, WindowKey, READY_TIMEOUT};
 use parking_lot::Mutex;
+use quietmark_lsp::{ErrorCode, Responder, ResponseError, WindowKey, READY_TIMEOUT};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::LazyLock;

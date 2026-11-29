@@ -320,5 +320,4 @@ mod tests {
         let result = get_zoom_preference(false);
         assert!(result.zoom_level > 0.0);
     }
-
 }

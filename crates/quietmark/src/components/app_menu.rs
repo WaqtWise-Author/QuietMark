@@ -1,9 +1,9 @@
 use crate::components::context_menu::{ContextMenuItem, ContextMenuSeparator, ContextMenuSubmenu};
 use crate::components::icon::IconName;
 use crate::components::popover::Popover;
+use crate::keybindings::{dispatcher::dispatch_action, Action};
 use crate::state::AppState;
 use crate::text::t;
-use crate::utils::task::spawn_detached;
 use dioxus::prelude::*;
 
 #[component]
@@ -26,7 +26,9 @@ pub fn AppMenu(on_close: EventHandler<()>) -> Element {
 
     let close = move || on_close.call(());
     use_effect(move || {
-        document::eval("document.querySelector('.app-context-menu button:not(:disabled)')?.focus();");
+        document::eval(
+            "document.querySelector('.app-context-menu button:not(:disabled)')?.focus();",
+        );
     });
     crate::hooks::use_dismiss_on_outside(".app-context-menu, .app-menu-button", move || {
         on_close.call(());
@@ -124,11 +126,11 @@ pub fn AppMenu(on_close: EventHandler<()>) -> Element {
                     close();
                 } }
                 ContextMenuItem { label: t!("app_menu.edit.find_next").to_string(), shortcut: shortcut("search.next"), icon: Some(IconName::ChevronDown), on_click: move |_| {
-                    spawn_detached(async move { let _ = document::eval("window.QuietMark.search.navigate('next')").await; });
+                    dispatch_action(&Action::SearchNext, state);
                     close();
                 } }
                 ContextMenuItem { label: t!("app_menu.edit.find_previous").to_string(), shortcut: shortcut("search.prev"), icon: Some(IconName::ChevronUp), on_click: move |_| {
-                    spawn_detached(async move { let _ = document::eval("window.QuietMark.search.navigate('prev')").await; });
+                    dispatch_action(&Action::SearchPrev, state);
                     close();
                 } }
             }

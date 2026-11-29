@@ -48,8 +48,9 @@ pub(super) fn setup_wheel_zoom(mut state: AppState) {
                     matches!(request.direction, ZoomDirection::In),
                 ) {
                     let args = serde_json::json!([zoom, request.file, request.view]);
-                    let _ = document::eval(&format!("window.QuietMark?.mouse?.showZoom?.(...{args});"))
-                        .await;
+                    let _ =
+                        document::eval(&format!("window.QuietMark?.mouse?.showZoom?.(...{args});"))
+                            .await;
                 }
             }
         });

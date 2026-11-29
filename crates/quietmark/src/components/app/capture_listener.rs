@@ -1,7 +1,7 @@
-use quietmark_lsp::{CaptureResult, ErrorCode, LineRange};
 use dioxus::desktop::window;
 use dioxus::document;
 use dioxus::prelude::*;
+use quietmark_lsp::{CaptureResult, ErrorCode, LineRange};
 use serde::Deserialize;
 
 use crate::events::{CaptureTarget, CAPTURE_IN_WINDOW};
@@ -124,7 +124,9 @@ mod tests {
     #[test]
     fn each_target_asks_the_page_s_own_capture() {
         assert!(capture_js(&CaptureTarget::Block(42)).contains("window.QuietMark.capture.line(42)"));
-        assert!(capture_js(&CaptureTarget::Viewport).contains("window.QuietMark.capture.viewport()"));
+        assert!(
+            capture_js(&CaptureTarget::Viewport).contains("window.QuietMark.capture.viewport()")
+        );
         assert!(capture_js(&CaptureTarget::Heading("install".into()))
             .contains(r#"window.QuietMark.capture.heading("install")"#));
     }

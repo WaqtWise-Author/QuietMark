@@ -45,14 +45,20 @@ impl Tabs {
     pub fn copy_numbers(&self, active_document: &Document) -> HashMap<TabId, (usize, usize)> {
         let mut by_file: HashMap<PathBuf, Vec<TabId>> = HashMap::new();
         for tab in &self.items {
-            let document = if tab.id == self.active { active_document } else { &tab.document };
+            let document = if tab.id == self.active {
+                active_document
+            } else {
+                &tab.document
+            };
             if let Some(path) = document.file() {
                 by_file.entry(path.to_path_buf()).or_default().push(tab.id);
             }
         }
         let mut labels = HashMap::new();
         for mut ids in by_file.into_values() {
-            if ids.len() < 2 { continue; }
+            if ids.len() < 2 {
+                continue;
+            }
             ids.sort_unstable();
             let count = ids.len();
             for (index, id) in ids.into_iter().enumerate() {
@@ -63,23 +69,44 @@ impl Tabs {
     }
 
     /// Keyboard traversal ignores tabs being transferred to another window.
-    pub fn keyboard_target(&self, from: TabId, pending: &[TabId], direction: isize, edge: bool) -> Option<TabId> {
-        let ids: Vec<_> = self.items.iter().map(|tab| tab.id).filter(|id| !pending.contains(id)).collect();
+    pub fn keyboard_target(
+        &self,
+        from: TabId,
+        pending: &[TabId],
+        direction: isize,
+        edge: bool,
+    ) -> Option<TabId> {
+        let ids: Vec<_> = self
+            .items
+            .iter()
+            .map(|tab| tab.id)
+            .filter(|id| !pending.contains(id))
+            .collect();
         if edge {
-            return if direction < 0 { ids.first().copied() } else { ids.last().copied() };
+            return if direction < 0 {
+                ids.first().copied()
+            } else {
+                ids.last().copied()
+            };
         }
-        if ids.is_empty() { return None; }
+        if ids.is_empty() {
+            return None;
+        }
         if let Some(index) = ids.iter().position(|id| *id == from) {
             let next = (index as isize + direction).rem_euclid(ids.len() as isize) as usize;
             return Some(ids[next]);
         }
         let index = self.items.iter().position(|tab| tab.id == from)?;
-        if direction == 0 { return None; }
+        if direction == 0 {
+            return None;
+        }
         let len = self.items.len() as isize;
-        (1..=len).map(|step| {
-            let next = (index as isize + step * direction.signum()).rem_euclid(len) as usize;
-            self.items[next].id
-        }).find(|id| !pending.contains(id))
+        (1..=len)
+            .map(|step| {
+                let next = (index as isize + step * direction.signum()).rem_euclid(len) as usize;
+                self.items[next].id
+            })
+            .find(|id| !pending.contains(id))
     }
 
     pub fn current(&self) -> &Tab {
@@ -352,7 +379,10 @@ mod tests {
         assert_eq!(labels[&third], (3, 3));
         assert_eq!(tabs.keyboard_target(first, &[third], 1, false), Some(copy));
         assert_eq!(tabs.keyboard_target(first, &[third], -1, false), Some(copy));
-        assert_eq!(tabs.keyboard_target(first, &[first, copy, third], 1, true), None);
+        assert_eq!(
+            tabs.keyboard_target(first, &[first, copy, third], 1, true),
+            None
+        );
         assert_eq!(tabs.keyboard_target(first, &[first], 1, false), Some(third));
     }
 }

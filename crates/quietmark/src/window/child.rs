@@ -238,9 +238,9 @@ pub fn open_or_focus_mermaid_window(source: String, theme: Theme) {
             .with_window(super::icon::apply_app_icon(
                 WindowBuilder::new()
                     .with_title(t!("app.viewer_window.mermaid"))
-                    .with_theme(Some(super::native_palette_theme(crate::theme::resolve_color_theme(
-                        theme,
-                    )))),
+                    .with_theme(Some(super::native_palette_theme(
+                        crate::theme::resolve_color_theme(theme),
+                    ))),
             ))
             .with_custom_head(main_head())
             .with_custom_index(build_mermaid_window_index(theme));
@@ -269,9 +269,9 @@ pub fn open_or_focus_math_window(source: String, theme: Theme) {
             .with_window(super::icon::apply_app_icon(
                 WindowBuilder::new()
                     .with_title(t!("app.viewer_window.math"))
-                    .with_theme(Some(super::native_palette_theme(crate::theme::resolve_color_theme(
-                        theme,
-                    )))),
+                    .with_theme(Some(super::native_palette_theme(
+                        crate::theme::resolve_color_theme(theme),
+                    ))),
             ))
             .with_custom_head(main_head())
             .with_custom_index(build_math_window_index(theme));
@@ -301,9 +301,9 @@ pub fn open_or_focus_image_window(src: String, alt: Option<String>, theme: Theme
             .with_window(super::icon::apply_app_icon(
                 WindowBuilder::new()
                     .with_title(t!("app.viewer_window.image"))
-                    .with_theme(Some(super::native_palette_theme(crate::theme::resolve_color_theme(
-                        theme,
-                    )))),
+                    .with_theme(Some(super::native_palette_theme(
+                        crate::theme::resolve_color_theme(theme),
+                    ))),
             ))
             .with_custom_head(main_head())
             .with_custom_index(build_image_window_index(theme));

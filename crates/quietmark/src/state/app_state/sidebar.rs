@@ -596,7 +596,11 @@ mod tests {
     fn expanding_towards_opens_every_directory_down_to_the_document() {
         let mut sidebar = Sidebar::default();
         let root = Path::new("/w/quietmark");
-        sidebar.expand_towards(Group::Current, root, Path::new("/w/quietmark/docs/api/auth.md"));
+        sidebar.expand_towards(
+            Group::Current,
+            root,
+            Path::new("/w/quietmark/docs/api/auth.md"),
+        );
 
         assert!(sidebar.is_expanded(Group::Current, root, root));
         assert!(sidebar.is_expanded(Group::Current, root, Path::new("/w/quietmark/docs")));

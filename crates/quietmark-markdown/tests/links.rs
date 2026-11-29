@@ -3,8 +3,10 @@
 //! The rule is the one a click follows: whatever renders as a link to a
 //! Markdown document is listed, and nothing else is.
 
-use quietmark_markdown::{document_links, DocumentLink, RenderOptions, SourcePosition, SourceRange};
 use indoc::indoc;
+use quietmark_markdown::{
+    document_links, DocumentLink, RenderOptions, SourcePosition, SourceRange,
+};
 
 fn links(markdown: &str) -> Vec<DocumentLink> {
     document_links(markdown, &RenderOptions::default())

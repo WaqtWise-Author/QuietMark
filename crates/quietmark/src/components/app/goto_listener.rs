@@ -63,7 +63,9 @@ mod tests {
         // growing, so a move from outside lands where one from inside does.
         assert!(goto_js(&GotoTarget::Top).starts_with("window.QuietMark.scroll."));
         assert!(goto_js(&GotoTarget::Bottom).starts_with("window.QuietMark.scroll."));
-        assert!(goto_js(&GotoTarget::Heading("install".into())).starts_with("window.QuietMark.scroll."));
+        assert!(
+            goto_js(&GotoTarget::Heading("install".into())).starts_with("window.QuietMark.scroll.")
+        );
         assert!(goto_js(&GotoTarget::Scroll(ScrollPosition::default()))
             .starts_with("window.QuietMark.scroll."));
     }

@@ -307,22 +307,30 @@
   pointer-events: none;
 }
 
-.left-sidebar-tree-node-content:hover .left-sidebar-row-actions > .left-sidebar-row-action:first-child,
-.left-sidebar-tree-node-content:focus-within .left-sidebar-row-actions > .left-sidebar-row-action:first-child {
+.left-sidebar-tree-node-content:hover
+  .left-sidebar-row-actions
+  > .left-sidebar-row-action:first-child,
+.left-sidebar-tree-node-content:focus-within
+  .left-sidebar-row-actions
+  > .left-sidebar-row-action:first-child {
   opacity: 1;
   pointer-events: auto;
 }
 
-.left-sidebar-row-actions:has(.bookmark-button.bookmarked, .left-sidebar-row-action-shown):not(:focus-within) > .left-sidebar-row-action:first-child:not(.left-sidebar-row-action-shown) {
+.left-sidebar-row-actions:has(.bookmark-button.bookmarked, .left-sidebar-row-action-shown):not(
+    :focus-within
+  )
+  > .left-sidebar-row-action:first-child:not(.left-sidebar-row-action-shown) {
   position: absolute;
   pointer-events: none;
 }
 
-.left-sidebar-tree-node-content:hover .left-sidebar-row-actions > .left-sidebar-row-action:first-child {
+.left-sidebar-tree-node-content:hover
+  .left-sidebar-row-actions
+  > .left-sidebar-row-action:first-child {
   position: static;
   pointer-events: auto;
 }
-
 
 .left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-actions {
   width: auto;

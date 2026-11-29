@@ -100,11 +100,18 @@ fn reader_builder_always_starts_maximized() {
     let root = Path::new(env!("QUIETMARK_DESKTOP_TEST_ROOT"));
     let source = fs::read_to_string(root.join("window/main.rs")).unwrap();
     let parsed = syn::parse_file(&source).unwrap();
-    let builder = parsed.items.into_iter().find_map(|item| match item {
-        Item::Fn(item) if item.sig.ident == "create_main_window_config" => Some(item),
-        _ => None,
-    }).unwrap();
-    struct Check { maximized: bool, custom_geometry: bool }
+    let builder = parsed
+        .items
+        .into_iter()
+        .find_map(|item| match item {
+            Item::Fn(item) if item.sig.ident == "create_main_window_config" => Some(item),
+            _ => None,
+        })
+        .unwrap();
+    struct Check {
+        maximized: bool,
+        custom_geometry: bool,
+    }
     impl<'ast> Visit<'ast> for Check {
         fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
             if call.method == "with_maximized" {
@@ -117,7 +124,10 @@ fn reader_builder_always_starts_maximized() {
             visit::visit_expr_method_call(self, call);
         }
     }
-    let mut check = Check { maximized: false, custom_geometry: false };
+    let mut check = Check {
+        maximized: false,
+        custom_geometry: false,
+    };
     check.visit_item_fn(&builder);
     assert!(check.maximized && !check.custom_geometry);
 }

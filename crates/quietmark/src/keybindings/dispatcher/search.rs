@@ -9,7 +9,13 @@ use super::*;
 
 pub(super) fn search_navigate_eval(direction: &'static str) {
     spawn_detached(async move {
-        let js = format!("window.QuietMark.search.navigate('{direction}')");
+        let js = format!(
+            r#"(() => {{
+                const input = document.querySelector('.search-input');
+                window.QuietMark.search.navigate('{direction}', input?.value);
+                input?.focus();
+            }})()"#
+        );
         if let Err(error) = document::eval(&js).await {
             tracing::debug!(%direction, %error, "Search navigate failed");
         }
@@ -38,7 +44,8 @@ pub(super) fn search_open(state: &mut AppState) {
 }
 
 pub(super) fn search_pin_current(state: &mut AppState) {
-    let mut app_state = *state;
+    let app_state = *state;
+    let revision = *state.reload_trigger.peek();
     spawn_detached(async move {
         #[derive(serde::Deserialize)]
         struct QueryValue {
@@ -54,18 +61,17 @@ pub(super) fn search_pin_current(state: &mut AppState) {
             "#,
         );
         match eval.recv::<QueryValue>().await {
-            Ok(result) if !result.value.is_empty() => {
+            Ok(result)
+                if !result.value.is_empty()
+                    && *app_state.search_open.peek()
+                    && revision == *app_state.reload_trigger.peek() =>
+            {
                 let _ = add_pinned_search(result.value);
-                app_state.update_search_results(0, 0);
                 let _ = document::eval(
                     r#"
                     (() => {
                         const input = document.querySelector('.search-input');
-                        if (input) {
-                            input.value = '';
-                            input.focus();
-                        }
-                        window.QuietMark.search.clear();
+                        input?.focus();
                     })()
                     "#,
                 )

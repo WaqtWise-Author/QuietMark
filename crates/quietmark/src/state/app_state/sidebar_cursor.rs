@@ -450,11 +450,17 @@ mod tests {
         ];
 
         assert_eq!(
-            find_parent_dir(&(Group::Current, PathBuf::from("/w/quietmark/docs")), &items),
+            find_parent_dir(
+                &(Group::Current, PathBuf::from("/w/quietmark/docs")),
+                &items
+            ),
             Some((Group::Current, PathBuf::from("/w/quietmark")))
         );
         assert_eq!(
-            find_parent_dir(&(Group::Bookmark, PathBuf::from("/w/quietmark/docs")), &items),
+            find_parent_dir(
+                &(Group::Bookmark, PathBuf::from("/w/quietmark/docs")),
+                &items
+            ),
             Some((Group::Bookmark, PathBuf::from("/w/quietmark")))
         );
         // …and the group with no such parent drawn in it has nowhere to go.

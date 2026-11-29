@@ -18,6 +18,8 @@
 "Cmd+Comma" = "file.preferences"
 
 [global]
+"F3" = "search.next"
+"Shift+F3" = "search.prev"
 "Cmd+w" = "tab.close"
 "Ctrl+Tab" = "tab.next"
 "Ctrl+Shift+Tab" = "tab.previous"
@@ -109,11 +111,12 @@
 "Ctrl+w Ctrl+h" = "focus.places"
 
 [search]
-"Tab" = "search.next"
-"Shift+Tab" = "search.prev"
 "Ctrl+n" = "search.next"
 "Ctrl+p" = "search.prev"
-"Enter" = "search.pin_current"
+"Enter" = "search.next"
+"Shift+Enter" = "search.prev"
+"F3" = "search.next"
+"Shift+F3" = "search.prev"
 "Escape" = "search.clear"
 "Ctrl+c" = "search.clear"
 

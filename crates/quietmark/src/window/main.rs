@@ -444,9 +444,7 @@ pub fn unregister_window_state(window_id: WindowId) {
 ///
 /// Returns None if the window is not registered in the WINDOW_STATES mapping.
 pub fn get_window_state(window_id: WindowId) -> Option<AppState> {
-    WINDOW_STATES.with(|states| {
-        states.borrow().get(&window_id).map(|reader| reader.state)
-    })
+    WINDOW_STATES.with(|states| states.borrow().get(&window_id).map(|reader| reader.state))
 }
 
 /// Execute UI work in the target reader's own runtime and component scope.

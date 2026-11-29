@@ -326,9 +326,8 @@ impl AppState {
 
     /// Toggle the find field in the header
     ///
-    /// Note: Does NOT clear search state when closing. Search highlights and
-    /// results persist until the user explicitly clears them (via clear button)
-    /// or the content changes. This enables the "persistent highlighting" feature.
+    /// Unmounting HeaderFind clears temporary results. Explicitly pinned
+    /// searches remain available through Contents.
     pub fn toggle_search(&mut self) {
         if self.document.read().is_empty() {
             return;
@@ -361,12 +360,6 @@ impl AppState {
         // still being asked of the page is put away with it.
         self.highlight_card.set(None);
         *self.highlight_card_asks.write() += 1;
-    }
-
-    /// Update search results from JavaScript callback (basic count/current only)
-    pub fn update_search_results(&mut self, count: usize, current: usize) {
-        self.search_match_count.set(count);
-        self.search_current_index.set(current);
     }
 
     /// Update full search results from JavaScript callback (includes match details)
@@ -537,9 +530,30 @@ mod contents_depth_tests {
                 1 => &["heading-0", "heading-6"],
                 2 => &["heading-0", "heading-2", "heading-6"],
                 3 => &["heading-0", "heading-2", "heading-4", "heading-6"],
-                4 => &["heading-0", "heading-1", "heading-2", "heading-4", "heading-6"],
-                5 => &["heading-0", "heading-1", "heading-2", "heading-4", "heading-5", "heading-6"],
-                _ => &["heading-0", "heading-1", "heading-2", "heading-3", "heading-4", "heading-5", "heading-6"],
+                4 => &[
+                    "heading-0",
+                    "heading-1",
+                    "heading-2",
+                    "heading-4",
+                    "heading-6",
+                ],
+                5 => &[
+                    "heading-0",
+                    "heading-1",
+                    "heading-2",
+                    "heading-4",
+                    "heading-5",
+                    "heading-6",
+                ],
+                _ => &[
+                    "heading-0",
+                    "heading-1",
+                    "heading-2",
+                    "heading-3",
+                    "heading-4",
+                    "heading-5",
+                    "heading-6",
+                ],
             };
             assert_eq!(
                 visible.iter().map(|h| h.id.as_str()).collect::<Vec<_>>(),

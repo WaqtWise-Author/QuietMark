@@ -82,8 +82,9 @@ fn setup_pinned_highlights() {
         // The page's search API arrives with the renderer bundle, which on a
         // cold start can be a second or two behind this.
         for _ in 0..50 {
-            let mut ready =
-                document::eval("dioxus.send(typeof window.QuietMark?.search?.setPinned === 'function')");
+            let mut ready = document::eval(
+                "dioxus.send(typeof window.QuietMark?.search?.setPinned === 'function')",
+            );
             if let Ok(true) = ready.recv::<bool>().await {
                 break;
             }
@@ -91,7 +92,10 @@ fn setup_pinned_highlights() {
         }
 
         let paint = |searches: Vec<PinnedSearch>| async move {
-            let js = format!("window.QuietMark.search.setPinned({});", pinned_json(&searches));
+            let js = format!(
+                "window.QuietMark.search.setPinned({});",
+                pinned_json(&searches)
+            );
             let _ = document::eval(&js).await;
         };
 

@@ -40,7 +40,8 @@ pub fn render_to_html_with_toc(
     markdown: impl AsRef<str>,
     base_path: impl AsRef<Path>,
 ) -> Result<Rendered> {
-    let rendered = quietmark_markdown::render_to_html_with_toc(markdown, base_path, &render_options())?;
+    let rendered =
+        quietmark_markdown::render_to_html_with_toc(markdown, base_path, &render_options())?;
     crate::assets::images::register(rendered.images);
     Ok(Rendered {
         html: rendered.html,

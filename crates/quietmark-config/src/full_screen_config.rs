@@ -124,7 +124,14 @@ mod tests {
         let old: FullScreenConfig = serde_json::from_str(r#"{"leftMargin":12}"#).unwrap();
         assert_eq!(old.max_heading_level, 6);
         for (input, expected) in [
-            (0, 1), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (6, 6), (99, 6),
+            (0, 1),
+            (1, 1),
+            (2, 2),
+            (3, 3),
+            (4, 4),
+            (5, 5),
+            (6, 6),
+            (99, 6),
         ] {
             let config: FullScreenConfig =
                 serde_json::from_value(serde_json::json!({"maxHeadingLevel": input})).unwrap();

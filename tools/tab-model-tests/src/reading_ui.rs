@@ -143,7 +143,11 @@ fn full_screen_depth_is_always_available_with_six_choices() {
     for app in [settings as fn() -> Element, disabled_settings] {
         let html = render(app);
         assert!(html.contains("Maximum Heading Level"));
-        assert_eq!(html.matches("name=\"full-screen-max-heading-level\"").count(), 6);
+        assert_eq!(
+            html.matches("name=\"full-screen-max-heading-level\"")
+                .count(),
+            6
+        );
         for level in 1..=6 {
             assert!(html.contains(&format!(">H{level}</span>")));
         }

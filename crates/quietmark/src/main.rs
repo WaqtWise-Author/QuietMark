@@ -15,9 +15,9 @@
     windows_subsystem = "windows"
 )]
 
-use quietmark_lsp::WindowOptions;
 use clap::{Parser, ValueEnum};
 use quietmark::cli::{CliInvocation, CliOpenMode, ThemeArg};
+use quietmark_lsp::WindowOptions;
 use std::path::PathBuf;
 
 const VERSION: &str = concat!(
@@ -163,7 +163,12 @@ mod tests {
     #[test]
     fn removed_screen_routing_is_rejected_and_new_window_is_explicit() {
         assert!(Cli::try_parse_from(["quietmark", "--open=screen"]).is_err());
-        assert!(matches!(Cli::try_parse_from(["quietmark", "--open=new"]).unwrap().open, Some(OpenModeArg::New)));
+        assert!(matches!(
+            Cli::try_parse_from(["quietmark", "--open=new"])
+                .unwrap()
+                .open,
+            Some(OpenModeArg::New)
+        ));
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Production fixed-mode policy with only the native OS probe substituted.
-pub use quietmark_config::{ColorTheme, Theme};
 use dioxus::prelude::*;
+pub use quietmark_config::{ColorTheme, Theme};
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     OnceLock,

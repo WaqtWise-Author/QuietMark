@@ -73,7 +73,10 @@ impl AppState {
         let Some(file) = self.current_file() else {
             return;
         };
-        let anchor = self.pending_scroll_anchor.peek().unwrap_or(*self.current_scroll_anchor.peek());
+        let anchor = self
+            .pending_scroll_anchor
+            .peek()
+            .unwrap_or(*self.current_scroll_anchor.peek());
         crate::visits::keep_position(&file, anchor);
     }
 
@@ -109,10 +112,7 @@ impl AppState {
     pub fn open_preferences(&mut self) {
         let (sidebar_width, sidebar_zoom_level) = {
             let sidebar = self.sidebar.read();
-            (
-                sidebar.width,
-                sidebar.zoom_level,
-            )
+            (sidebar.width, sidebar.zoom_level)
         };
         let window = dioxus::desktop::window();
         crate::window::preferences::open_or_focus_preferences_window(

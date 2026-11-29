@@ -32,7 +32,10 @@ mod tests {
     #[test]
     fn the_script_waits_for_the_member_before_running_the_body() {
         assert_eq!(
-            once_quietmark_has("search.setup", "window.QuietMark.search.setup(dioxus.send);"),
+            once_quietmark_has(
+                "search.setup",
+                "window.QuietMark.search.setup(dioxus.send);"
+            ),
             indoc::indoc! {r#"
                 (async () => {
                     while (!window.QuietMark?.search?.setup) {

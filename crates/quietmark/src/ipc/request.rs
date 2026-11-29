@@ -44,7 +44,10 @@ pub fn build_open_request(invocation: &CliInvocation) -> Option<OpenRequest> {
             // Said to the person at the terminal, in the words the other
             // launch messages use, not as a log record: a release build's
             // logger prints colours and the source line it came from.
-            None => eprintln!("quietmark: skipping {}: not a file or directory", path.display()),
+            None => eprintln!(
+                "quietmark: skipping {}: not a file or directory",
+                path.display()
+            ),
         }
     }
 

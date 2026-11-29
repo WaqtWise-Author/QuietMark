@@ -28,9 +28,9 @@
 //! A responder that is dropped rather than fired releases the launch too, so a
 //! window that closes — or is torn down mid-draw — strands nothing.
 
-use quietmark_lsp::{AppliedResult, Responder};
 use dioxus::desktop::tao::window::WindowId;
 use parking_lot::Mutex;
+use quietmark_lsp::{AppliedResult, Responder};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;

@@ -158,7 +158,9 @@ describe("hand scrolling in full screen", () => {
   });
   test("document changes and fullscreen exit cancel an ongoing drag", async () => {
     pointer("pointerdown", { buttons: 1 });
-    document.querySelector("[data-quietmark-loaded]")!.setAttribute("data-quietmark-loaded", "next.md");
+    document
+      .querySelector("[data-quietmark-loaded]")!
+      .setAttribute("data-quietmark-loaded", "next.md");
     await flush();
     expect(has(HAND_DRAGGING)).toBe(false);
     pointer("pointerdown", { buttons: 1 });

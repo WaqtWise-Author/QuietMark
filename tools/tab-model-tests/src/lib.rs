@@ -39,6 +39,12 @@ mod clipboard_state {
         zoom_level: Signal<f64>,
         pub(crate) reload_trigger: Signal<usize>,
         rendered_source: Signal<Option<crate::rendered_source::RenderedSource>>,
+        pub(crate) search_open: Signal<bool>,
+        pub(crate) search_initial_text: Signal<Option<String>>,
+        pub(crate) search_focus_request: Signal<u64>,
+        pub(crate) search_query: Signal<Option<String>>,
+        pub(crate) search_match_count: Signal<usize>,
+        pub(crate) search_current_index: Signal<usize>,
     }
     impl Default for AppState {
         fn default() -> Self {
@@ -47,6 +53,12 @@ mod clipboard_state {
                 zoom_level: Signal::new(1.0),
                 reload_trigger: Signal::new(0),
                 rendered_source: Signal::new(None),
+                search_open: Signal::new(false),
+                search_initial_text: Signal::new(None),
+                search_focus_request: Signal::new(0),
+                search_query: Signal::new(None),
+                search_match_count: Signal::new(0),
+                search_current_index: Signal::new(0),
             }
         }
     }
@@ -103,7 +115,9 @@ mod preferences_navigation {
     #[test]
     fn no_window_preferences_pane() {
         assert_eq!(PreferencesTab::ALL.len(), 6);
-        assert!(PreferencesTab::ALL.iter().all(|tab| tab.title() != "Window"));
+        assert!(PreferencesTab::ALL
+            .iter()
+            .all(|tab| tab.title() != "Window"));
     }
 }
 // Only the native window event transport is stubbed for the Preferences render.
@@ -121,6 +135,9 @@ mod events {
     }
 }
 mod components {
+    pub mod find {
+        include!(concat!(env!("OUT_DIR"), "/find_component.rs"));
+    }
     pub mod theme_selector {
         include!(concat!(
             env!("QUIETMARK_DESKTOP_TEST_ROOT"),
@@ -136,6 +153,34 @@ mod components {
 }
 #[cfg(test)]
 mod reading_ui;
+
+// Only native action delivery is omitted for the Find SSR contract. Frontend
+// navigation and keybinding resolution are exercised in their own test suites.
+mod keybindings {
+    pub use quietmark_keybindings::Action;
+    pub mod dispatcher {
+        use crate::{state::AppState, utils::task::spawn_detached};
+        use dioxus::prelude::*;
+        // Persistence is a native service; compile the production bridge with
+        // an inert store while keeping its real Dioxus document calls.
+        fn add_pinned_search(pattern: String) -> String {
+            pattern
+        }
+        mod search {
+            include!(concat!(env!("OUT_DIR"), "/find_dispatcher.rs"));
+        }
+        pub fn dispatch_action(_: &super::Action, _: crate::state::AppState) {}
+    }
+}
+mod utils {
+    pub mod task {
+        pub fn spawn_detached(future: impl std::future::Future<Output = ()> + 'static) {
+            dioxus::core::spawn_forever(future);
+        }
+    }
+}
+#[cfg(test)]
+mod find_ui;
 
 mod theme;
 

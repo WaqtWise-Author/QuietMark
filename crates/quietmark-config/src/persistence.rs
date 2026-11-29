@@ -304,8 +304,8 @@ fn write_keys(path: &Path, preset: Preset, bindings: &BindingSet) -> Result<(), 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use quietmark_keybindings::KeyAction;
     use indoc::indoc;
+    use quietmark_keybindings::KeyAction;
 
     fn binding(key: &str, action: &str) -> KeyAction {
         KeyAction {

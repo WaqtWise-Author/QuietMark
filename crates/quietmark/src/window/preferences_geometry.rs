@@ -15,7 +15,10 @@ pub(super) struct PreferencesSize {
 
 impl Default for PreferencesSize {
     fn default() -> Self {
-        Self { width: 880, height: 640 }
+        Self {
+            width: 880,
+            height: 640,
+        }
     }
 }
 
@@ -30,7 +33,9 @@ impl PreferencesSize {
         let preferred = if self.valid() { self } else { Self::default() };
         Self {
             width: preferred.width.min(display_width.saturating_sub(32).max(1)),
-            height: preferred.height.min(display_height.saturating_sub(48).max(1)),
+            height: preferred
+                .height
+                .min(display_height.saturating_sub(48).max(1)),
         }
     }
 }
@@ -41,9 +46,15 @@ pub(super) fn centered_axis(origin: i32, display: u32, outer: u32) -> i32 {
 
 /// A failed atomic write does not consume a pending user resize. The caller
 /// can retry on its next tick or when the window closes.
-pub(super) fn flush_pending(pending: &Cell<Option<PreferencesSize>>, save: impl FnOnce(PreferencesSize) -> bool) -> bool {
+pub(super) fn flush_pending(
+    pending: &Cell<Option<PreferencesSize>>,
+    save: impl FnOnce(PreferencesSize) -> bool,
+) -> bool {
     match pending.get() {
-        Some(size) if save(size) => { pending.set(None); true }
+        Some(size) if save(size) => {
+            pending.set(None);
+            true
+        }
         Some(_) => false,
         None => true,
     }
@@ -56,9 +67,22 @@ mod tests {
     #[test]
     fn defaults_and_roundtrip() {
         let default: PreferencesSize = serde_json::from_str("{}").unwrap();
-        assert_eq!(default, PreferencesSize { width: 880, height: 640 });
-        let saved = PreferencesSize { width: 1120, height: 780 };
-        assert_eq!(serde_json::from_str::<PreferencesSize>(&serde_json::to_string(&saved).unwrap()).unwrap(), saved);
+        assert_eq!(
+            default,
+            PreferencesSize {
+                width: 880,
+                height: 640
+            }
+        );
+        let saved = PreferencesSize {
+            width: 1120,
+            height: 780,
+        };
+        assert_eq!(
+            serde_json::from_str::<PreferencesSize>(&serde_json::to_string(&saved).unwrap())
+                .unwrap(),
+            saved
+        );
     }
 
     #[test]
@@ -71,16 +95,35 @@ mod tests {
 
     #[test]
     fn remembered_size_is_fitted_without_mutating_it() {
-        let desired = PreferencesSize { width: 1200, height: 850 };
+        let desired = PreferencesSize {
+            width: 1200,
+            height: 850,
+        };
         assert_eq!(desired.fitted(1920, 1080), desired);
-        assert_eq!(desired.fitted(800, 600), PreferencesSize { width: 768, height: 552 });
+        assert_eq!(
+            desired.fitted(800, 600),
+            PreferencesSize {
+                width: 768,
+                height: 552
+            }
+        );
         assert_eq!(desired.width, 1200);
-        assert_eq!(PreferencesSize { width: 0, height: 0 }.fitted(1920, 1080), PreferencesSize::default());
+        assert_eq!(
+            PreferencesSize {
+                width: 0,
+                height: 0
+            }
+            .fitted(1920, 1080),
+            PreferencesSize::default()
+        );
     }
 
     #[test]
     fn failed_save_retains_the_latest_resize_and_retries() {
-        let size = PreferencesSize { width: 1100, height: 760 };
+        let size = PreferencesSize {
+            width: 1100,
+            height: 760,
+        };
         let pending = Cell::new(Some(size));
         assert!(!flush_pending(&pending, |_| false));
         assert_eq!(pending.get(), Some(size));
@@ -95,10 +138,24 @@ mod tests {
         for scale in [1.25_f64, 1.5, 2.0] {
             let width = (880.0 * scale).round() as u32;
             let height = (640.0 * scale).round() as u32;
-            assert_eq!(centered_axis(-2400, 2304, width), -2400 + ((2304 - width) / 2) as i32);
-            assert_eq!(centered_axis(64, 1500, height), 64 + ((1500 - height) / 2) as i32);
+            assert_eq!(
+                centered_axis(-2400, 2304, width),
+                -2400 + ((2304 - width) / 2) as i32
+            );
+            assert_eq!(
+                centered_axis(64, 1500, height),
+                64 + ((1500 - height) / 2) as i32
+            );
         }
-        assert!(PreferencesSize { width: 500, height: 350 }.valid());
-        assert!(!PreferencesSize { width: 0, height: 0 }.valid());
+        assert!(PreferencesSize {
+            width: 500,
+            height: 350
+        }
+        .valid());
+        assert!(!PreferencesSize {
+            width: 0,
+            height: 0
+        }
+        .valid());
     }
 }

@@ -263,5 +263,4 @@ mod tests {
         assert_eq!(position.x, -20);
         assert_eq!(position.y, 10);
     }
-
 }

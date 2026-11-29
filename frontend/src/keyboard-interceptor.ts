@@ -176,6 +176,10 @@ function handleKeydown(e: KeyboardEvent): void {
   const fullScreenKey = key === "F11" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey;
   const fullScreenEscape = isFullScreenEscape(e);
   if (editable && !field && !fullScreenKey && !fullScreenEscape) return;
+  // Find navigation belongs to the reader, not WebView2's browser Find UI.
+  if (key === "F3" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+  }
   if (fullScreenKey || fullScreenEscape) {
     // The native window owns full screen, including while an input has focus.
     // Do not let WebView2 independently enter its browser full-screen mode.
@@ -206,11 +210,17 @@ function handleKeydown(e: KeyboardEvent): void {
   }
   // The tab strip and its menu implement their own roving keyboard focus.
   if (button && !e.ctrlKey && !e.metaKey && !e.altKey) {
-    if (button.matches(".tab-select") &&
-        (["ArrowLeft", "ArrowRight", "Home", "End", "ContextMenu"].includes(key) ||
-          (key === "F10" && e.shiftKey))) return;
-    if (button.matches(".tab-menu-item") &&
-        ["ArrowUp", "ArrowDown", "Home", "End", "Escape"].includes(key)) return;
+    if (
+      button.matches(".tab-select") &&
+      (["ArrowLeft", "ArrowRight", "Home", "End", "ContextMenu"].includes(key) ||
+        (key === "F10" && e.shiftKey))
+    )
+      return;
+    if (
+      button.matches(".tab-menu-item") &&
+      ["ArrowUp", "ArrowDown", "Home", "End", "Escape"].includes(key)
+    )
+      return;
   }
 
   // Skip modifier-only key presses

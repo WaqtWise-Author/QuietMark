@@ -406,30 +406,26 @@
   opacity: 1;
 }
 
-/* Inside the field, because both are true of what was typed: how many there
-   are, and what Return would do with them. */
+/* Keep a stable status slot for counts, empty queries and No results. */
 .header-find-count {
   flex-shrink: 0;
+  min-width: 9ch;
+  text-align: end;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-}
-
-.header-find-hint {
-  flex-shrink: 0;
-  padding: 1px 5px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: var(--font-size-2xs);
-  color: var(--text-secondary);
-  opacity: 1;
 }
 
 /* The controls beside the field act on the search, not on what was typed, so
    they are the header's own quiet buttons. */
 .header-find .nav-button {
   flex-shrink: 0;
+}
+
+.header-find .nav-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+  background: transparent;
 }
 
 /* At narrow widths the document name must not be crushed by secondary actions.
@@ -469,8 +465,7 @@
 }
 
 @media (max-width: 440px) {
-  .header-find-field > .icon,
-  .header-find-hint {
+  .header-find-field > .icon {
     display: none;
   }
 

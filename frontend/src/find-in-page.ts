@@ -20,6 +20,7 @@ export interface PinnedSearchDef {
 
 interface SearchState {
   query: string;
+  container: Element | null;
   currentIndex: number;
   highlightElements: HTMLElement[];
   // Pinned search state
@@ -29,7 +30,9 @@ interface SearchState {
 
 const state: SearchState = {
   query: "",
-  currentIndex: 0,
+  container: null,
+  // Typing previews matches; the first navigation must still visit hit zero.
+  currentIndex: -1,
   highlightElements: [],
   pinnedSearches: [],
   pinnedHighlights: new Map(),
@@ -143,7 +146,8 @@ function applyHighlights(
       const index = textToSearch.indexOf(queryToMatch, startIndex);
       if (index === -1) break;
       matches.push({ start: index, end: index + query.length });
-      startIndex = index + 1;
+      // Overlapping marks would duplicate source text ("ana" in "banana").
+      startIndex = index + query.length;
     }
 
     if (matches.length === 0) continue;
@@ -214,7 +218,7 @@ function clearSearchHighlights(): void {
     }
   }
   state.highlightElements = [];
-  state.currentIndex = 0;
+  state.currentIndex = -1;
 
   refreshReadingPosition();
 }
@@ -234,24 +238,7 @@ function clearPinnedHighlights(): void {
   state.pinnedHighlights.clear();
 }
 
-/**
- * What the next/previous keys walk.
- *
- * What is being typed, while something is. With nothing typed they walk the
- * newest pinned mark instead — pressing Return keeps a mark and empties the
- * field, so this is what "and now show me where they are" means a keystroke
- * later.
- */
-function walkable(): HTMLElement[] {
-  if (state.highlightElements.length > 0) {
-    return state.highlightElements;
-  }
-  const pinned = Array.from(state.pinnedHighlights.values()).filter((els) => els.length > 0);
-  return pinned.length > 0 ? pinned[pinned.length - 1] : [];
-}
-
 function navigateToMatch(direction: "next" | "prev"): number {
-  state.highlightElements = walkable();
   if (state.highlightElements.length === 0) return 0;
 
   // Remove active class from current
@@ -259,7 +246,9 @@ function navigateToMatch(direction: "next" | "prev"): number {
   current?.classList.remove("search-highlight-active");
 
   // Calculate new index
-  if (direction === "next") {
+  if (state.currentIndex < 0) {
+    state.currentIndex = direction === "next" ? 0 : state.highlightElements.length - 1;
+  } else if (direction === "next") {
     state.currentIndex = (state.currentIndex + 1) % state.highlightElements.length;
   } else {
     state.currentIndex =
@@ -306,25 +295,34 @@ function applyPinnedHighlights(): void {
 }
 
 export function find(query: string): void {
+  // Several queued input events can read the same live value. A late duplicate
+  // must not reset navigation that an intervening Enter already started.
+  if (query === state.query && state.container === document.querySelector(".markdown-body")) {
+    return;
+  }
   aroundHighlights(() => findWithin(query));
 }
 
-function findWithin(query: string): void {
+function findWithin(query: string, preserveIndex = false): void {
+  const previousIndex = preserveIndex && query === state.query ? state.currentIndex : -1;
   state.query = query;
   const container = document.querySelector(".markdown-body");
+  state.container = container;
   if (!container) {
-    callback?.({ count: 0, current: 0, query: "", matches: [], pinnedMatches: {} });
+    clearSearchHighlights();
+    clearPinnedHighlights();
+    callback?.({ count: 0, current: 0, query, matches: [], pinnedMatches: {} });
     return;
   }
 
   // Ensure search highlights take priority over pinned highlights
   clearPinnedHighlights();
   const count = highlightMatches(container as HTMLElement, query);
-  state.currentIndex = count > 0 ? 0 : -1;
+  state.currentIndex = count > 0 ? Math.min(previousIndex, count - 1) : -1;
 
-  // Activate first match (no auto-scroll to avoid focus issues with IME)
-  if (count > 0) {
-    state.highlightElements[0]?.classList.add("search-highlight-active");
+  // Typing never scrolls or steals IME focus. Only navigation selects a hit.
+  if (state.currentIndex >= 0) {
+    state.highlightElements[state.currentIndex]?.classList.add("search-highlight-active");
   }
 
   // Re-apply pinned highlights after search so search wins on overlap
@@ -332,10 +330,20 @@ function findWithin(query: string): void {
 
   const matches = collectSearchMatches();
   const pinnedMatches = collectPinnedMatches();
-  callback?.({ count, current: count > 0 ? 1 : 0, query: state.query, matches, pinnedMatches });
+  callback?.({
+    count,
+    current: state.currentIndex + 1,
+    query: state.query,
+    matches,
+    pinnedMatches,
+  });
 }
 
-export function navigate(direction: "next" | "prev"): void {
+/** An optional live field value covers Enter arriving before the input bridge. */
+export function navigate(direction: "next" | "prev", query?: string): void {
+  if (query !== undefined && query !== state.query) {
+    find(query);
+  }
   const current = navigateToMatch(direction);
   const matches = collectSearchMatches();
   const pinnedMatches = collectPinnedMatches();
@@ -355,6 +363,8 @@ export function clear(): void {
 function clearWithin(): void {
   state.query = "";
   clearSearchHighlights();
+  // Active search marks take priority on overlap; clearing must restore pins.
+  applyPinnedHighlights();
   const pinnedMatches = collectPinnedMatches();
   callback?.({ count: 0, current: 0, query: "", matches: [], pinnedMatches });
 }
@@ -374,7 +384,7 @@ export function reapply(): void {
 function reapplyWithin(): void {
   // Re-apply search first so it wins on overlap
   if (state.query) {
-    findWithin(state.query);
+    findWithin(state.query, true);
     return;
   }
 
@@ -430,7 +440,7 @@ function setPinnedWithin(pinned: PinnedSearchDef[]): void {
 
   // Keep search highlights prioritized if a query is active
   if (state.query) {
-    findWithin(state.query);
+    findWithin(state.query, true);
     return;
   }
 

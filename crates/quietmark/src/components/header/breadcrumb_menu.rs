@@ -180,7 +180,10 @@ mod tests {
     fn the_trail_starts_at_the_root_it_came_from() {
         let root = PathBuf::from("/home/reader/quietmark");
         let parent = PathBuf::from("/home/reader/quietmark/docs/design");
-        assert_eq!(trail(&root, &parent), "quietmark / docs / design / \u{200e}");
+        assert_eq!(
+            trail(&root, &parent),
+            "quietmark / docs / design / \u{200e}"
+        );
     }
 
     #[test]

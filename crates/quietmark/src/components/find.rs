@@ -1,21 +1,17 @@
 //! Find, in the header's own row.
 //!
-//! What is typed is a temporary mark on the page: it highlights while the
-//! field is open and is gone when it closes. Return keeps it — the mark
-//! becomes one of the document's pinned searches, which live in the contents
-//! beside the page ([`crate::components::content::gutter`]) because that is
-//! where their colour already shows.
-//!
-//! So the field is one row, and one row fits where the breadcrumb sits. The
-//! window gains nothing while a search is on: the document is neither covered
-//! nor moved.
+//! Typing previews matches without moving the document. Enter visits the first
+//! result, then the next; Shift+Enter walks backwards. Pinning is an explicit
+//! action, independent of navigation. Closing removes temporary search marks.
 
 use crate::text::t;
 use dioxus::document;
 use dioxus::prelude::*;
 
 use crate::components::icon::{Icon, IconName};
+use crate::keybindings::{dispatcher::dispatch_action, Action};
 use crate::state::AppState;
+use crate::utils::task::spawn_detached;
 
 /// Search for what the field holds.
 const JS_FIND: &str = r#"
@@ -33,14 +29,21 @@ const JS_CLEAR: &str = r#"
     window.QuietMark.search.clear();
 "#;
 
-const JS_FOCUS: &str = "document.querySelector('.search-input')?.focus()";
+const JS_FOCUS: &str = r#"
+    const input = document.querySelector('.search-input');
+    if (input) {
+        input.focus();
+        window.QuietMark.search.find(input.value);
+    }
+"#;
 
-/// Blur the field and hand the keyboard back to the document.
-///
-/// Without it the keybindings stop answering: keydown inside an input does not
-/// reach the interceptor.
-const JS_BLUR_TO_BODY: &str =
-    "document.querySelector('.search-input')?.blur(); document.body.focus();";
+/// An old field's teardown must not clear a newly opened Find after a tab switch.
+const JS_CLOSE: &str = r#"
+    if (!document.querySelector('.search-input')) {
+        window.QuietMark.search.clear();
+        document.body.focus();
+    }
+"#;
 
 /// The field, drawn only while the search is on.
 #[component]
@@ -48,6 +51,11 @@ pub fn HeaderFind() -> Element {
     let mut state = use_context::<AppState>();
     let match_count = *state.search_match_count.read();
     let current_index = *state.search_current_index.read();
+    let has_query = state
+        .search_query
+        .read()
+        .as_ref()
+        .is_some_and(|q| !q.is_empty());
 
     // Opening is what mounts this, so this is where the focus goes — and
     // `search_focus_request` is bumped on every request, so pressing the
@@ -78,12 +86,10 @@ pub fn HeaderFind() -> Element {
         });
     });
 
-    // Closing takes the highlights with it: what was typed was a temporary
-    // mark, and a mark nobody kept has no business outliving its field.
+    // Teardown belongs to the window so it survives this component unmounting.
     use_drop(move || {
-        spawn(async move {
-            let _ = document::eval(JS_CLEAR).await;
-            let _ = document::eval(JS_BLUR_TO_BODY).await;
+        spawn_detached(async move {
+            let _ = document::eval(JS_CLOSE).await;
         });
     });
 
@@ -105,18 +111,11 @@ pub fn HeaderFind() -> Element {
                     autocorrect: "off",
                     autocapitalize: "off",
                     spellcheck: "false",
+                    "aria-describedby": "find-status",
                     oninput: move |_| {
                         spawn(async move {
                             let _ = document::eval(JS_FIND).await;
                         });
-                    },
-                    // Tab would otherwise take the focus out of the field
-                    // before the binding it is bound to could run. Nothing
-                    // else here is the browser's to act on.
-                    onkeydown: move |evt| {
-                        if evt.key() == Key::Tab {
-                            evt.prevent_default();
-                        }
                     },
                 }
 
@@ -133,21 +132,55 @@ pub fn HeaderFind() -> Element {
                     Icon { name: IconName::Close, size: 12 }
                 }
 
-                // What is true of what was typed, inside the field that holds
-                // it: how many there are, and what Return would do with them.
-                if match_count > 0 {
-                    span { class: "header-find-count", "{current_index}/{match_count}" }
-                    kbd { class: "header-find-hint", "⏎" }
+                span {
+                    id: "find-status",
+                    class: "header-find-count",
+                    role: "status",
+                    "aria-live": "polite",
+                    "aria-atomic": "true",
+                    if has_query {
+                        if match_count > 0 {
+                            "{current_index} / {match_count}"
+                        } else {
+                            {t!("find.no_results").to_string()}
+                        }
+                    }
                 }
             }
 
-            // Walking the matches is Tab's, so there is nothing left for a
-            // pair of chevrons to do that the hand on the keyboard is not
-            // already doing.
             button {
+                r#type: "button",
+                class: "nav-button search-previous",
+                title: t!("find.previous").to_string(),
+                "aria-label": t!("find.previous").to_string(),
+                disabled: match_count == 0,
+                onclick: move |_| dispatch_action(&Action::SearchPrev, state),
+                Icon { name: IconName::ChevronUp }
+            }
+            button {
+                r#type: "button",
+                class: "nav-button search-next",
+                title: t!("find.next").to_string(),
+                "aria-label": t!("find.next").to_string(),
+                disabled: match_count == 0,
+                onclick: move |_| dispatch_action(&Action::SearchNext, state),
+                Icon { name: IconName::ChevronDown }
+            }
+            button {
+                r#type: "button",
+                class: "nav-button search-pin",
+                title: t!("find.pin").to_string(),
+                "aria-label": t!("find.pin").to_string(),
+                disabled: !has_query,
+                onclick: move |_| dispatch_action(&Action::SearchPinCurrent, state),
+                Icon { name: IconName::Pin }
+            }
+            button {
+                r#type: "button",
                 class: "nav-button",
                 title: t!("find.close").to_string(),
-                onclick: move |_| state.search_open.set(false),
+                "aria-label": t!("find.close").to_string(),
+                onclick: move |_| state.close_search(),
                 Icon { name: IconName::Close }
             }
         }

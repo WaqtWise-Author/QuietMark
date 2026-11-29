@@ -47,7 +47,8 @@ const MIDDLE_CLICK: u32 = 1;
 /// that a destination still being held from the previous document is given up
 /// (see `frontend/src/scroll-destination.ts`); the raw scroll is the fallback
 /// for the moment before the renderer module has finished loading.
-const SCROLL_RESET_JS: &str = "if (window.QuietMark?.scroll?.reset) { window.QuietMark.scroll.reset(); } \
+const SCROLL_RESET_JS: &str =
+    "if (window.QuietMark?.scroll?.reset) { window.QuietMark.scroll.reset(); } \
      else { document.querySelector('.content')?.scrollTo(0, 0); }";
 
 /// The directory relative links in `file` resolve against.

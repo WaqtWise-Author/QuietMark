@@ -126,3 +126,18 @@ This checkpoint implements the approved pre-release review. The version remains
   acceptance remain required. No GitHub Actions minutes were used by this task.
 
 
+
+
+## Find in Document update — 2026-11-22
+
+- Enter now selects the first result and advances on later presses, retaining
+  the query. Shift+Enter reverses; both directions wrap.
+- Add Previous/Next buttons, F3/Shift+F3, an accessible current/total status and
+  No results with disabled navigation. Restore normal Tab focus traversal.
+- Keep Pin Search explicit and preserve its query/current result. Clear restores
+  overlapping pinned highlights; no-result navigation never falls back to pins.
+- Preserve selection across pin/reload reapplication, use the live query for
+  navigation, and guard Find teardown and delayed pinning during tab changes.
+- Correct overlapping-match text duplication in the rendered document.
+- Update the product context, design/build checklist and regression coverage.
+  Host checks pass; native Windows build/GUI/installer acceptance remains pending.

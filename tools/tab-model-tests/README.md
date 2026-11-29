@@ -50,3 +50,12 @@ state/rendered_source.rs directly. The actual desktop CLI declarations/tests,
 CLI geometry/theme parser and PreferencesTab navigation enum/implementation
 are now compiled on the host as well. 66 tests pass. Removed-feature controls
 are absent; this remains a supplement to native Windows verification.
+
+
+Find update (2026-11-22): the harness also compiles the actual HeaderFind and
+search dispatcher. It renders the field, status and named controls with Dioxus
+SSR, checking the count and empty/no-result button states. Only native action
+delivery and pin storage are inert stand-ins; this does not test native
+WebView2 event delivery, focus or scrolling. 73 harness tests pass for this
+source revision. Set QUIETMARK_FIND_FIXTURES to a scratch directory when running
+the Find UI tests to export their SSR markup for optional browser fixtures.

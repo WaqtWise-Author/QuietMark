@@ -29,7 +29,9 @@ use crate::utils::data_store::{app_data_file, JsonFile};
 
 use super::child::{create_and_register_child_window, try_focus_or_mark_pending};
 use super::index::build_preferences_window_index;
-use super::preferences_geometry::{centered_axis, flush_pending, PreferencesSize, MIN_HEIGHT, MIN_WIDTH};
+use super::preferences_geometry::{
+    centered_axis, flush_pending, PreferencesSize, MIN_HEIGHT, MIN_WIDTH,
+};
 
 /// There is only ever one preferences window, so it needs no generated key.
 const PREFERENCES_CHILD_ID: &str = "preferences";
@@ -50,9 +52,14 @@ fn save_size(size: PreferencesSize) -> bool {
 
 /// Get the Windows work area for the monitor at its physical center.
 /// Use the full monitor bounds only if the native query fails.
-fn work_area(origin: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> (PhysicalPosition<i32>, PhysicalSize<u32>) {
+fn work_area(
+    origin: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+) -> (PhysicalPosition<i32>, PhysicalSize<u32>) {
     use windows_sys::Win32::Foundation::POINT;
-    use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST};
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
     let point = POINT {
         x: origin.x.saturating_add((size.width / 2) as i32),
         y: origin.y.saturating_add((size.height / 2) as i32),
@@ -66,7 +73,13 @@ fn work_area(origin: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> (Physica
         if !monitor.is_null() && GetMonitorInfoW(monitor, &mut info) != 0 {
             let area = info.rcWork;
             if area.right > area.left && area.bottom > area.top {
-                return (PhysicalPosition::new(area.left, area.top), PhysicalSize::new((area.right - area.left) as u32, (area.bottom - area.top) as u32));
+                return (
+                    PhysicalPosition::new(area.left, area.top),
+                    PhysicalSize::new(
+                        (area.right - area.left) as u32,
+                        (area.bottom - area.top) as u32,
+                    ),
+                );
             }
         }
     }
@@ -78,8 +91,14 @@ fn work_area(origin: PhysicalPosition<i32>, size: PhysicalSize<u32>) -> (Physica
 pub(crate) fn use_remember_size() {
     let initial = use_hook(|| {
         let desktop = window();
-        let size = desktop.window.inner_size().to_logical::<u32>(desktop.window.scale_factor());
-        PreferencesSize { width: size.width, height: size.height }
+        let size = desktop
+            .window
+            .inner_size()
+            .to_logical::<u32>(desktop.window.scale_factor());
+        PreferencesSize {
+            width: size.width,
+            height: size.height,
+        }
     });
     let pending = use_hook(|| Rc::new(Cell::new(None::<PreferencesSize>)));
     let latest = use_hook(move || Rc::new(Cell::new(initial)));
@@ -87,12 +106,20 @@ pub(crate) fn use_remember_size() {
     let resize_pending = pending.clone();
     let resize_latest = latest.clone();
     use_wry_event_handler(move |event, _| {
-        if let TaoEvent::WindowEvent { event: WindowEvent::Resized(size), window_id, .. } = event {
+        if let TaoEvent::WindowEvent {
+            event: WindowEvent::Resized(size),
+            window_id,
+            ..
+        } = event
+        {
             let desktop = window();
             if *window_id == desktop.id() {
                 let current_scale = desktop.window.scale_factor();
                 let logical = size.to_logical::<u32>(current_scale);
-                let value = PreferencesSize { width: logical.width, height: logical.height };
+                let value = PreferencesSize {
+                    width: logical.width,
+                    height: logical.height,
+                };
                 if scale.replace(current_scale) != current_scale {
                     // A monitor-DPI transition is not an intentional resize.
                     resize_latest.set(value);
@@ -148,24 +175,42 @@ pub fn open_or_focus_preferences_window(snapshot: PreferencesSnapshot, theme: Th
             PreferencesWindowProps { snapshot, theme },
         );
         let parent = window();
-        let monitor = parent.window.current_monitor().or_else(|| parent.window.primary_monitor());
+        let monitor = parent
+            .window
+            .current_monitor()
+            .or_else(|| parent.window.primary_monitor());
         let saved = size_file().load_or_default();
-        let saved = if saved.valid() { saved } else { PreferencesSize::default() };
+        let saved = if saved.valid() {
+            saved
+        } else {
+            PreferencesSize::default()
+        };
         let fitted = monitor.as_ref().map_or(saved, |m| {
-            let (_, available) = work_area(PhysicalPosition::new(m.position().x, m.position().y), m.size());
+            let (_, available) = work_area(
+                PhysicalPosition::new(m.position().x, m.position().y),
+                m.size(),
+            );
             let display = available.to_logical::<u32>(m.scale_factor());
             saved.fitted(display.width, display.height)
         });
         let mut builder = WindowBuilder::new()
             .with_title(t!("preferences.window_title"))
-            .with_theme(Some(super::native_palette_theme(crate::theme::resolve_color_theme(theme))))
+            .with_theme(Some(super::native_palette_theme(
+                crate::theme::resolve_color_theme(theme),
+            )))
             .with_inner_size(LogicalSize::new(fitted.width, fitted.height))
-            .with_min_inner_size(LogicalSize::new(MIN_WIDTH.min(fitted.width), MIN_HEIGHT.min(fitted.height)))
+            .with_min_inner_size(LogicalSize::new(
+                MIN_WIDTH.min(fitted.width),
+                MIN_HEIGHT.min(fitted.height),
+            ))
             .with_maximizable(false);
         if let Some(m) = monitor.as_ref() {
             // Pick the correct monitor at creation, then center using the actual
             // outer dimensions (including the Windows caption and resize frame).
-            let (position, size) = work_area(PhysicalPosition::new(m.position().x, m.position().y), m.size());
+            let (position, size) = work_area(
+                PhysicalPosition::new(m.position().x, m.position().y),
+                m.size(),
+            );
             let width = (fitted.width as f64 * m.scale_factor()).round() as u32;
             let height = (fitted.height as f64 * m.scale_factor()).round() as u32;
             builder = builder.with_position(PhysicalPosition::new(
@@ -178,7 +223,10 @@ pub fn open_or_focus_preferences_window(snapshot: PreferencesSnapshot, theme: Th
             .with_window(super::icon::apply_app_icon(builder))
             .with_on_window(move |window, _| {
                 if let Some(m) = monitor.as_ref() {
-                    let (position, size) = work_area(PhysicalPosition::new(m.position().x, m.position().y), m.size());
+                    let (position, size) = work_area(
+                        PhysicalPosition::new(m.position().x, m.position().y),
+                        m.size(),
+                    );
                     let outer = window.outer_size();
                     window.set_outer_position(PhysicalPosition::new(
                         centered_axis(position.x, size.width, outer.width),

@@ -299,10 +299,9 @@ mod tests {
 
     #[test]
     fn a_report_carries_the_reload_revision_even_for_the_same_file() {
-        let report: ScrollReport = serde_json::from_str(
-            r#"{"line":42,"fraction":0.5,"file":"reading.md","revision":7}"#,
-        )
-        .unwrap();
+        let report: ScrollReport =
+            serde_json::from_str(r#"{"line":42,"fraction":0.5,"file":"reading.md","revision":7}"#)
+                .unwrap();
         assert_eq!(report.revision, Some(7));
         assert_eq!(
             report.file.as_deref(),

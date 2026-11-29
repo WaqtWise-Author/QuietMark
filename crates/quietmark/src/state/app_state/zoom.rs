@@ -29,7 +29,12 @@ impl AppState {
 
     /// Same-path tabs still have different view revisions. Reject stale events
     /// before consulting the path or updating the active zoom.
-    pub fn apply_view_wheel_zoom(&mut self, revision: Option<usize>, file: &str, zoom_in: bool) -> Option<f64> {
+    pub fn apply_view_wheel_zoom(
+        &mut self,
+        revision: Option<usize>,
+        file: &str,
+        zoom_in: bool,
+    ) -> Option<f64> {
         if revision != Some(*self.reload_trigger.peek()) {
             return None;
         }
@@ -118,15 +123,27 @@ mod tests {
     fn delayed_events_for_same_file_cannot_zoom_a_duplicate_or_reloaded_view() {
         with_state(|mut state| {
             state.reload_trigger.set(4);
-            assert_eq!(state.apply_view_wheel_zoom(Some(4), "reading.md", true), Some(1.1));
+            assert_eq!(
+                state.apply_view_wheel_zoom(Some(4), "reading.md", true),
+                Some(1.1)
+            );
             state.reload_trigger.set(5);
             state.zoom_level.set(1.7);
-            assert_eq!(state.apply_view_wheel_zoom(Some(4), "reading.md", true), None);
+            assert_eq!(
+                state.apply_view_wheel_zoom(Some(4), "reading.md", true),
+                None
+            );
             assert_eq!(state.apply_view_wheel_zoom(None, "reading.md", true), None);
             assert_eq!(*state.zoom_level.read(), 1.7);
-            assert_eq!(state.apply_view_wheel_zoom(Some(5), "reading.md", false), Some(1.6));
+            assert_eq!(
+                state.apply_view_wheel_zoom(Some(5), "reading.md", false),
+                Some(1.6)
+            );
             state.reload_trigger.set(6);
-            assert_eq!(state.apply_view_wheel_zoom(Some(5), "reading.md", true), None);
+            assert_eq!(
+                state.apply_view_wheel_zoom(Some(5), "reading.md", true),
+                None
+            );
         });
     }
 

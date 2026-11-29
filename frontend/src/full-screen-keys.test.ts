@@ -143,7 +143,8 @@ describe("native full-screen keys", () => {
 
 describe("tab controls own their native keys", () => {
   test.each(["tab-select", "tab-close", "tab-menu-item", "tab-add", "field-clear"])(
-    "Enter and Space on %s never invoke reader commands", (name) => {
+    "Enter and Space on %s never invoke reader commands",
+    (name) => {
       document.body.innerHTML = `<button class="${name}"><span>Action</span></button>`;
       const receive = vi.fn();
       onKeydown(receive);

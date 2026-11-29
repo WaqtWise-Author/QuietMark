@@ -32,10 +32,10 @@
 mod frontend;
 pub mod images;
 
-use quietmark_markdown::MAX_IMAGE_BYTES;
 use dioxus::desktop::wry::http::{Request, Response};
 use dioxus::desktop::wry::{RequestAsyncResponder, WebViewId};
 use dioxus::desktop::Config;
+use quietmark_markdown::MAX_IMAGE_BYTES;
 use std::borrow::Cow;
 use std::io::Read;
 

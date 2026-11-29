@@ -5,11 +5,11 @@
 //! engine swap. Internals that are only observable at the engine level
 //! (event streams, offset mapping) are tested next to that code.
 
+use indoc::indoc;
 use quietmark_markdown::{
     rebase_document_links, render_preview, render_to_html, render_to_html_with_toc, HeadingInfo,
     ImageResolution, RawHtml, ReadingBlock, RenderOptions,
 };
-use indoc::indoc;
 use std::path::Path;
 
 mod alerts;

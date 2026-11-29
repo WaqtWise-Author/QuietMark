@@ -193,7 +193,9 @@ pub fn CopyImageButton(js_function: String, label: String) -> Element {
 pub fn use_native_chrome(current_theme: Signal<crate::theme::Theme>) {
     let color_theme = crate::theme::use_color_theme(current_theme);
     use_effect(move || {
-        window().window.set_theme(Some(crate::window::native_palette_theme(color_theme())));
+        window()
+            .window
+            .set_theme(Some(crate::window::native_palette_theme(color_theme())));
     });
     use_effect(move || {
         spawn(async move {

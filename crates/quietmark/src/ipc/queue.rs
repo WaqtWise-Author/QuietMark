@@ -3,8 +3,8 @@
 //! signal sets for the main thread to act on.
 
 use super::OpenEvent;
-use quietmark_lsp::{AppliedResult, Call, Responder};
 use parking_lot::Mutex;
+use quietmark_lsp::{AppliedResult, Call, Responder};
 use std::collections::VecDeque;
 
 use std::sync::OnceLock;

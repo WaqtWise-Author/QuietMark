@@ -9,14 +9,19 @@ fn main() {
     println!("cargo:rerun-if-env-changed=QUIETMARK_DESKTOP_TEST_ROOT");
     let root = env::var_os("QUIETMARK_DESKTOP_TEST_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/quietmark/src"));
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../crates/quietmark/src")
+        });
     let root = root
         .canonicalize()
         .expect("desktop source directory exists");
     let path = root.join("keybindings.rs");
     println!("cargo:rerun-if-changed={}", path.display());
     println!("cargo:rerun-if-changed={}", root.display());
-    println!("cargo:rustc-env=QUIETMARK_DESKTOP_TEST_ROOT={}", root.display());
+    println!(
+        "cargo:rustc-env=QUIETMARK_DESKTOP_TEST_ROOT={}",
+        root.display()
+    );
     let source = fs::read_to_string(path).expect("read desktop keybindings");
     let parsed = syn::parse_file(&source).expect("parse desktop keybindings");
     let names = [
@@ -82,6 +87,26 @@ fn main() {
     theme_contracts(&root);
     cli_contracts(&root);
     preferences_navigation(&root);
+    find_component(&root);
+}
+
+// Compile and SSR-render the real Find component without loading native windows.
+fn find_component(root: &std::path::Path) {
+    for (input, output) in [
+        ("components/find.rs", "find_component.rs"),
+        ("keybindings/dispatcher/search.rs", "find_dispatcher.rs"),
+    ] {
+        let path = root.join(input);
+        println!("cargo:rerun-if-changed={}", path.display());
+        let mut source = syn::parse_file(&fs::read_to_string(path).unwrap()).unwrap();
+        // include! cannot introduce the file's module-level documentation.
+        source.attrs.clear();
+        fs::write(
+            PathBuf::from(env::var_os("OUT_DIR").unwrap()).join(output),
+            prettyplease::unparse(&source),
+        )
+        .unwrap();
+    }
 }
 
 fn preferences_navigation(root: &std::path::Path) {
@@ -177,7 +202,14 @@ fn reader_contracts(root: &std::path::Path) {
             Item::Impl(implementation) => {
                 for item in implementation.items {
                     if let ImplItem::Fn(function) = item {
-                        if function.sig.ident == "document_content_to_copy" {
+                        if [
+                            "document_content_to_copy",
+                            "close_search",
+                            "open_search_with_text",
+                        ]
+                        .iter()
+                        .any(|name| function.sig.ident == name)
+                        {
                             clipboard.push_str(&format!(
                                 "impl AppState {{ {} }}",
                                 function.into_token_stream()

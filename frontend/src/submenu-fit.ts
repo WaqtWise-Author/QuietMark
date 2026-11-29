@@ -40,9 +40,8 @@ export function fit(flyout: HTMLElement, width: number, height: number): void {
   // side; the original hover parent still contains it in the DOM.
   rect = flyout.getBoundingClientRect();
   if (!flyout.querySelector(".context-menu-branch")) {
-    const shift = rect.right > width - MARGIN
-      ? width - MARGIN - rect.right
-      : Math.max(0, MARGIN - rect.left);
+    const shift =
+      rect.right > width - MARGIN ? width - MARGIN - rect.right : Math.max(0, MARGIN - rect.left);
     if (shift !== 0) flyout.style.transform = `translateX(${shift}px)`;
   }
   if (rect.bottom > height - MARGIN) {

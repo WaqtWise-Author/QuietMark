@@ -19,12 +19,16 @@ export function onZoom(handler: (request: WheelZoomRequest) => void): void {
 export function showZoom(zoom: number, file?: string, view?: string): void {
   if (
     view !== undefined &&
-    document.querySelector(".content [data-quietmark-loaded]")?.getAttribute("data-quietmark-view") !== view
+    document
+      .querySelector(".content [data-quietmark-loaded]")
+      ?.getAttribute("data-quietmark-view") !== view
   )
     return;
   if (
     file !== undefined &&
-    document.querySelector(".content [data-quietmark-loaded]")?.getAttribute("data-quietmark-loaded") !== file
+    document
+      .querySelector(".content [data-quietmark-loaded]")
+      ?.getAttribute("data-quietmark-loaded") !== file
   )
     return;
   if (!Number.isFinite(zoom)) return;

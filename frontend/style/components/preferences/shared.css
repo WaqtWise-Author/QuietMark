@@ -308,7 +308,6 @@
   }
 }
 
-
 @media (max-width: 680px) {
   .preference-row:has(.segmented) {
     flex-wrap: wrap;
@@ -321,4 +320,3 @@
     box-sizing: border-box;
   }
 }
-

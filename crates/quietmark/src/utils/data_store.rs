@@ -2,8 +2,8 @@
 //! JSON file ([`JsonFile`]), shared by every window ([`Shared`]).
 //! Reader data, such as bookmarks and highlights, is independent of caches.
 
-use quietmark_config::Access;
 use parking_lot::{RwLock, RwLockReadGuard};
+use quietmark_config::Access;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use sha2::{Digest, Sha256};

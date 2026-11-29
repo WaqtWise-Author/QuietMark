@@ -219,3 +219,31 @@ The configuration schema identifier is urn:quietmark:config:0.1.0. The schema
 is shipped in schemas/config.schema.json; no new hosted repository URL was
 invented. Editors can associate the local schema file with configuration.
 
+
+
+### Find in Document acceptance checklist (2026-11-22)
+
+- Ctrl+F opens/refocuses Find; selection-seeded queries still work. Type a
+  repeated word and verify highlights/count appear without moving the page.
+- First Enter goes to hit one; repeated Enter and Next visit every hit in order
+  and wrap. Shift+Enter/Previous reverse and wrap. F3/Shift+F3 work both from the
+  field and from reading content. A one-hit query remains on that hit.
+- The query remains in the field after Enter, button navigation and Pin. Pin is
+  explicit, preserves the current result and still persists through app restart.
+- Clear leaves the field open/focused, removes temporary marks and restores
+  overlapping pins and user annotations. Empty and unmatched queries never
+  navigate unrelated pinned results. No results disables Previous/Next.
+- Tab/Shift+Tab traverse controls. IME Enter confirms composition without finding
+  or pinning. Enter/Space on a focused button activate it exactly once. Verify
+  named buttons, status announcements, dark/light/high-contrast and narrow layouts
+  at normal and enlarged icon sizes.
+- A changed query starts its next Enter at hit one. Pin changes/reload preserve
+  the current index without scrolling. Rapid input then Enter uses the live
+  text. Rapid close/reopen/tab changes do not clear a newer field or retain
+  detached result elements. Saved document positions remain independent.
+- In Full Screen, Ctrl+F exposes Find; navigation centers visible hits. Escape
+  first exits Full Screen under the established rule. In normal mode it closes
+  Find. Custom bindings in keys.toml remain intact; reset an explicit legacy
+  Enter-to-Pin override when testing the new shipped preset behavior.
+- Search remains limited to its existing rendered-text scope. Fenced code,
+  cross-format phrases, Match Case and Whole Word are follow-up features.

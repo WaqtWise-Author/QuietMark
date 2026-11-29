@@ -35,7 +35,9 @@ pub fn TabBar(hidden: bool) -> Element {
     }));
     use_effect(move || {
         if menu().is_some() {
-            document::eval("document.querySelector('.tab-context-menu button:not(:disabled)')?.focus();");
+            document::eval(
+                "document.querySelector('.tab-context-menu button:not(:disabled)')?.focus();",
+            );
         }
     });
 
@@ -237,5 +239,7 @@ pub fn TabBar(hidden: bool) -> Element {
 
 fn focus_active_tab(state: AppState) {
     let active = state.tabs.peek().active;
-    document::eval(&format!("requestAnimationFrame(() => document.getElementById('document-tab-{active}')?.focus());"));
+    document::eval(&format!(
+        "requestAnimationFrame(() => document.getElementById('document-tab-{active}')?.focus());"
+    ));
 }

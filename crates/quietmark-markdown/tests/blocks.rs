@@ -1,11 +1,11 @@
 //! Reading the source behind what the page shows — a block's content by the
 //! range the rendered HTML names.
 
+use indoc::indoc;
 use quietmark_markdown::{
     block_content, render_to_html, source_text, BlockKind, RenderOptions, SourcePosition,
     SourceRange,
 };
-use indoc::indoc;
 use std::path::Path;
 
 const BASE: &str = "/nonexistent/test.md";
