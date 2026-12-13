@@ -1,6 +1,6 @@
 # Inline Syntax
 
-Everything that lives inside a paragraph. See the [index](./README.md) for how
+Everything that lives inside a paragraph. See the [index](../DEVELOPMENT.md#markdown-rendering-samples) for how
 to read the **Expected:** lines.
 
 ## Emphasis
@@ -133,7 +133,7 @@ Missing local image:
 
 ![This file does not exist](./assets/missing.png)
 
-Image inside a link: [![Local sample](./assets/sample.svg)](./README.md)
+Image inside a link: [![Local sample](./assets/sample.svg)](../DEVELOPMENT.md#markdown-rendering-samples)
 
 **Expected:** the first three images render (the local one is inlined as a data
 URL, so it also shows offline); the missing one shows its alt text; the last

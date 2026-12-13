@@ -17,7 +17,7 @@ page. Previous: <span data-md-link="./02-blocks.md" class="md-link" onmousedown=
 <p data-source-range="19:1-20:59"><strong>Expected:</strong> five typeset formulas; no italics, no strikethrough, and no
 links appear because of the punctuation inside the dollars.</p>
 <h3 data-source-range="22:1-22:35">Math inside other inline syntax</h3>
-<p data-source-range="24:1-25:27">Emphasized: <em>the identity <span class="preprocessed-math-inline" data-original-content="E = mc^2">E = mc^2</span> holds</em>. In a link: <span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">see <span class="preprocessed-math-inline" data-original-content="\pi">\pi</span></span>.
+<p data-source-range="24:1-25:27">Emphasized: <em>the identity <span class="preprocessed-math-inline" data-original-content="E = mc^2">E = mc^2</span> holds</em>. In a link: <span data-md-link="../DEVELOPMENT.md#markdown-rendering-samples" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">see <span class="preprocessed-math-inline" data-original-content="\pi">\pi</span></span>.
 Bold: <strong><span class="preprocessed-math-inline" data-original-content="\alpha + \beta">\alpha + \beta</span></strong>.</p>
 <p data-source-range="27:1-27:74"><strong>Expected:</strong> the formulas typeset inside the italic, link, and bold runs.</p>
 <h3 data-source-range="29:1-29:12">Not math</h3>

@@ -14,7 +14,7 @@ input_file: samples/02-blocks.md
 <h6 data-source-range="12:1-12:14">Level 6</h6>
 <h1 data-source-range="14:1-15:22">Setext heading level 1</h1>
 <h2 data-source-range="17:1-18:22">Setext heading level 2</h2>
-<h3 data-source-range="20:1-20:60">Heading with <code>code</code>, <strong>bold</strong>, and a <span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span></h3>
+<h3 data-source-range="20:1-20:93">Heading with <code>code</code>, <strong>bold</strong>, and a <span data-md-link="../DEVELOPMENT.md#markdown-rendering-samples" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span></h3>
 <h3 data-source-range="22:1-22:22">Additional heading</h3>
 <h3 data-source-range="24:1-24:18">Repeated Title</h3>
 <h3 data-source-range="26:1-26:18">Repeated Title</h3>
@@ -34,7 +34,7 @@ and trailing spaces on the last line are ignored.</p>
 <p data-source-range="46:3-46:22">A single-line quote.</p>
 </blockquote>
 <blockquote data-source-range="48:1-51:39">
-<p data-source-range="48:3-49:47">A quote with <strong>formatting</strong>, <code>code</code>, and a <span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span>.
+<p data-source-range="48:3-49:47">A quote with <strong>formatting</strong>, <code>code</code>, and a <span data-md-link="../DEVELOPMENT.md#markdown-rendering-samples" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span>.
 The second line continues the same paragraph.</p>
 <p data-source-range="51:3-51:39">A second paragraph in the same quote.</p>
 </blockquote>
@@ -304,9 +304,9 @@ scroll sideways.</p>
 <td data-source-range="305:3-305:19"><strong>bold</strong> and <em>em</em></td>
 <td data-source-range="305:25-305:30">styled</td>
 </tr>
-<tr data-source-range="306:1-306:52">
-<td data-source-range="306:3-306:21"><span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span></td>
-<td data-source-range="306:25-306:39">opens the index</td>
+<tr data-source-range="306:1-306:85">
+<td data-source-range="306:3-306:54"><span data-md-link="../DEVELOPMENT.md#markdown-rendering-samples" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">link</span></td>
+<td data-source-range="306:58-306:72">opens the index</td>
 </tr>
 <tr data-source-range="307:1-307:52">
 <td data-source-range="307:3-307:12"><del>struck</del></td>

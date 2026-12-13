@@ -81,13 +81,13 @@ form, which every engine renders:
 
 ## Wiki links
 
-Source: `[[README]]` and `[[README|Back to the index]]`
+Source: `[[../DEVELOPMENT]]` and `[[../DEVELOPMENT|Back to the index]]`
 
-[[README]] and [[README|Back to the index]]
+[[../DEVELOPMENT]] and [[../DEVELOPMENT|Back to the index]]
 
 **Engine with wiki links:** two links; the second shows the text after the bar.
 A target without a file extension names a Markdown document, so both open
-`README.md` inside QuietMark.
+`DEVELOPMENT.md` in the project root.
 **Plain GFM:** the double brackets stay visible.
 
 ## Heading attributes
@@ -169,4 +169,4 @@ appears.
 
 ---
 
-Previous: [Frontmatter](./04-frontmatter.md) · Back to the [index](./README.md)
+Previous: [Frontmatter](./04-frontmatter.md) · Back to the [index](../DEVELOPMENT.md#markdown-rendering-samples)

@@ -1,24 +1,23 @@
 # Quiet Mark
 
-Quiet Mark is a Windows desktop application for reading local Markdown documents. It is designed for long-form technical material and keeps reading, navigation, annotations, and document views in one focused application.
+Quiet Mark is a Windows desktop application for reading local Markdown documents. It is designed for long-form technical material and keeps reading, navigation, annotations, and independent document views in one focused application.
 
-**Current source version:** `0.1.0` (`VERSION`). The current source tree is not a claim that a release installer has passed the Windows acceptance gates; see [BUILD-WINDOWS.md](BUILD-WINDOWS.md) and [QuietMark_Context.md](QuietMark_Context.md#9-current-verification-status-and-acceptance-criteria).
+**Current source version:** `0.1.0` (`VERSION`). The source tree is not, by itself, evidence that a Windows installer has passed the release checks. See [DEVELOPMENT.md](DEVELOPMENT.md) for build, test, and Windows acceptance requirements.
 
 ## Features
 
-- Local Markdown files and folders, tabs, multiple reader windows, and file watching.
-- Headings and Contents, Find in Document, local links, link previews, and document navigation.
-- Code highlighting, including SQL; tables, images, KaTeX math, and Mermaid diagrams.
-- Bookmarks, saved places, reading positions, highlights, notes, and pinned searches.
-- Full Screen, reading zoom, copy controls, printing, and configurable appearance, including the divider beneath H1/H2 headings.
+- Open local Markdown files and folders, use tabs and multiple reader windows, and follow file changes.
+- Navigate with heading Contents, Find in Document, local links, link previews, saved places, recent history, and the command palette.
+- Render code, tables, images, footnotes, alerts, math, Mermaid diagrams, and supported extended Markdown syntax.
+- Highlight and annotate documents with bookmarks, saved places, notes, pinned searches, and reading positions. These records are stored locally; the source Markdown is not rewritten.
+- Use Full Screen reading, configurable typography and appearance, document zoom, copying, and printing.
+- Configure Markdown behavior, including the divider below H1/H2 headings, from Preferences.
 
-The application is local-first. Opening and reading local Markdown does not require a network connection; external links and remote media may.
+The application is local-first. Opening and reading local Markdown does not require a network connection. External links, remote media, and the first-time WebView2 installer bootstrapper may require network access.
 
-## Build from source
+## Build and development
 
-The supported native build is Windows 10/11 x64 with MSVC. Install the pinned Rust toolchain, Windows SDK / C++ Build Tools, Node 24, pnpm `10.34.4`, Just, NASM, NSIS, Dioxus CLI `0.7.10`, and PowerShell 7. WebView2 is required at runtime. Follow [BUILD-WINDOWS.md](BUILD-WINDOWS.md) for the full environment and release acceptance process.
-
-From a Windows developer PowerShell:
+The supported native build target is Windows 10/11 x64 with MSVC and WebView2 at runtime. The repository pins Rust, Node, pnpm, and Dioxus tooling. Start with:
 
 ```powershell
 just setup
@@ -27,25 +26,17 @@ just build
 just verify-bundle
 ```
 
-`just build` produces the Windows NSIS installer. Do not treat a successful frontend build or Rust compilation by itself as proof that the installed Windows application has passed the reader and installer smoke tests.
+`just build` creates the Windows NSIS installer. A successful source build is not a substitute for running the Windows reader and installer acceptance checks. See [DEVELOPMENT.md](DEVELOPMENT.md) for prerequisites, commands, test coverage, sample documents, and release validation.
 
-## Frontend asset and performance architecture
+## Project structure
 
-The reader's base JavaScript initializes the common desktop runtime and interaction controllers. The heavier feature libraries—highlight.js, KaTeX, Pele (Mermaid rendering), and html2canvas—are imported dynamically by the features that need them. The shared `libraries.ts` loaders cache in-flight and successful loads; the math child window also loads KaTeX auto-render on demand. Vite/Rolldown emits separate chunks under `assets/frontend/chunks/`; the desktop asset protocol serves those chunks to the WebView.
+- [ARCHITECTURE.md](ARCHITECTURE.md) describes the current application design, rendering pipeline, configuration, persistence, ownership boundaries, and important invariants.
+- [DEVELOPMENT.md](DEVELOPMENT.md) describes local setup, build and test commands, Windows acceptance, packaging, and performance measurement.
+- `crates/` contains the Rust application and supporting libraries.
+- `frontend/` contains the TypeScript runtime and styles bundled into the desktop WebView.
+- `samples/` contains Markdown rendering and stress-test documents; these are test inputs, not project-history documents.
+- `tools/tab-model-tests/` contains a portable contract-test harness for selected production logic.
 
-The frontend build copies its complete output into `crates/quietmark/assets/frontend/`. The Rust build script generates an asset manifest from emitted JavaScript and CSS files. Debug builds read those files from disk; release builds embed compressed copies in the executable and decompress each file on first request. Decompressed release assets are retained in process-wide `OnceLock` values for reuse, so lazy loading defers their memory cost but does not currently promise to release a library after first use.
+## Source acknowledgements
 
-Markdown frontmatter extraction uses borrowed text (`Cow`) where possible, avoiding a full-body `String` copy when no frontmatter is present and avoiding a second owned copy of the document body when frontmatter is removed. These are source-level optimizations; no numeric RAM reduction is claimed until measured against a defined workload.
-
-## Project documentation
-
-- [Project context and current verification status](QuietMark_Context.md)
-- [Windows build and release checklist](BUILD-WINDOWS.md)
-- [Interface and design contracts](DESIGN.md)
-- [Performance remediation record](PERFORMANCE-REMEDIATION-2026-12-12.md)
-- [H1/H2 divider preference change record](HEADING-DIVIDER-PREFERENCE-2026-12-13.md)
-- [Historical cleanup review and current addendum](CLEANUP-REVIEW.md)
-- [Reader-core implementation notes](READER-CORE-NOTES.md)
-- [Source provenance](PROVENANCE.md)
-
-Historical release notes and dated remediation/review documents are retained as records of their respective checkpoints. Consult the current Context and Build documents for the active architecture and verification state.
+Quiet Mark is derived from an upstream Markdown reader. The inherited workspace identifies its original author as **Alisue** (`lambdalisue@gmail.com`) and its original publisher as **lambdalisue**, with the inherited bundle copyright **Copyright 2025 lambdalisue**. Those acknowledgements are retained here separately from Quiet Mark's product author/publisher metadata (**The Author**). Third-party component identities and notices remain governed by their respective licenses and notices.

@@ -17,7 +17,7 @@ Setext heading level 1
 Setext heading level 2
 ----------------------
 
-### Heading with `code`, **bold**, and a [link](./README.md)
+### Heading with `code`, **bold**, and a [link](../DEVELOPMENT.md#markdown-rendering-samples)
 
 ### Additional heading
 
@@ -45,7 +45,7 @@ and trailing spaces on the last line are ignored.
 
 > A single-line quote.
 
-> A quote with **formatting**, `code`, and a [link](./README.md).
+> A quote with **formatting**, `code`, and a [link](../DEVELOPMENT.md#markdown-rendering-samples).
 > The second line continues the same paragraph.
 >
 > A second paragraph in the same quote.
@@ -303,7 +303,7 @@ scroll sideways.
 | ------------------- | -------------------------- |
 | `code`              | monospaced                 |
 | **bold** and _em_   | styled                     |
-| [link](./README.md) | opens the index            |
+| [link](../DEVELOPMENT.md#markdown-rendering-samples) | opens the index            |
 | ~~struck~~          | struck through             |
 | escaped pipe \|     | one visible pipe           |
 | ![img](./assets/sample.svg) | an image           |

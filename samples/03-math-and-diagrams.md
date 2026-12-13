@@ -21,7 +21,7 @@ links appear because of the punctuation inside the dollars.
 
 ### Math inside other inline syntax
 
-Emphasized: *the identity $E = mc^2$ holds*. In a link: [see $\pi$](./README.md).
+Emphasized: *the identity $E = mc^2$ holds*. In a link: [see $\pi$](../DEVELOPMENT.md#markdown-rendering-samples).
 Bold: **$\alpha + \beta$**.
 
 **Expected:** the formulas typeset inside the italic, link, and bold runs.

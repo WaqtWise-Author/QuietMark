@@ -63,11 +63,11 @@ form, which every engine renders:</p>
 <dd>A strongly defined, highly compatible specification of Markdown.</dd>
 </dl>
 <h2 data-source-range="82:1-82:13">Wiki links</h2>
-<p data-source-range="84:1-84:55">Source: <code>[[README]]</code> and <code>[[README|Back to the index]]</code></p>
-<p data-source-range="86:1-86:43"><span data-md-link="README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">README</span> and <span data-md-link="README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">Back to the index</span></p>
+<p data-source-range="84:1-84:71">Source: <code>[[../DEVELOPMENT]]</code> and <code>[[../DEVELOPMENT|Back to the index]]</code></p>
+<p data-source-range="86:1-86:59"><span data-md-link="../DEVELOPMENT.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">../DEVELOPMENT</span> and <span data-md-link="../DEVELOPMENT.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">Back to the index</span></p>
 <p data-source-range="88:1-91:48"><strong>Engine with wiki links:</strong> two links; the second shows the text after the bar.
 A target without a file extension names a Markdown document, so both open
-<code>README.md</code> inside QuietMark.
+<code>DEVELOPMENT.md</code> in the project root.
 <strong>Plain GFM:</strong> the double brackets stay visible.</p>
 <h2 data-source-range="93:1-93:21">Heading attributes</h2>
 <p data-source-range="95:1-95:63">Source: <code>### Custom identifier {#custom-heading-id .highlight}</code></p>
@@ -140,4 +140,4 @@ appears.
 <strong>QuietMark:</strong> the same, in a frame as tall as the figure.
 <strong>GitHub and plain GFM renderers:</strong> the source as an HTML code block.</p>
 <hr data-source-range="170:1-170:3">
-<p data-source-range="172:1-172:79">Previous: <span data-md-link="./04-frontmatter.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">Frontmatter</span> · Back to the <span data-md-link="./README.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">index</span></p>
+<p data-source-range="172:1-172:112">Previous: <span data-md-link="./04-frontmatter.md" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">Frontmatter</span> · Back to the <span data-md-link="../DEVELOPMENT.md#markdown-rendering-samples" class="md-link" onmousedown="if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}">index</span></p>
