@@ -400,13 +400,22 @@ function show(anchor: HTMLElement, { title, excerpt, open }: Shown): void {
 
 /**
  * Set the formulas and draw the diagrams and HTML embeds of the excerpt in
- * `body`, which the page's renderers never look at. All are done before the
- * card is placed, so it is placed for the size it has.
+ * `body`, which the page's renderers never look at. Heavy renderers load only
+ * when the excerpt contains them; the card is repositioned when they finish.
  */
 function draw(body: HTMLElement): void {
-  renderMathElsewhere(body);
-  renderDiagramsElsewhere(body);
   renderHtmlEmbedsElsewhere(body);
+  void Promise.all([renderMathElsewhere(body), renderDiagramsElsewhere(body)])
+    .then(() => {
+      // The preview is placed immediately for responsiveness; lazy renderers
+      // can change its size after their chunks arrive, so place it once more.
+      if (popover?.contains(body) && current) {
+        placePopover(popover, current.anchor);
+      }
+    })
+    .catch((error: unknown) => {
+      console.warn("Failed to finish rendering a link preview:", error);
+    });
 }
 
 /**

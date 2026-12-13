@@ -423,6 +423,8 @@
   "preferences.markdown.headings.title": "Headings",
   "preferences.markdown.headings.permalinks.label": "Permalink beside each heading",
   "preferences.markdown.headings.permalinks.description": "A # that links to the heading, the way GitHub shows one.",
+  "preferences.markdown.headings.borders.label": "Divider beneath H1 and H2 headings",
+  "preferences.markdown.headings.borders.description": "Show a subtle horizontal line beneath level-one (#) and level-two (##) Markdown headings.",
   "preferences.markdown.raw_html.title": "Raw HTML",
   "preferences.markdown.raw_html.label": "HTML written into the Markdown",
   "preferences.markdown.raw_html.description": "A document may embed markup the Markdown syntax cannot say — a <kbd>, a <details>, an <img> with a width — and passing it through is what makes that work. The same passthrough lets a <style> or a <script> restyle the page around the document.",

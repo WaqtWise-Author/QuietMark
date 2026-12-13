@@ -1,5 +1,5 @@
 import { t } from "./text";
-import { html2canvasLibrary } from "./libraries";
+import { loadHtml2Canvas } from "./libraries";
 import iconCopy from "@tabler/icons/outline/copy.svg?raw";
 import iconCheck from "@tabler/icons/outline/check.svg?raw";
 import iconX from "@tabler/icons/outline/x.svg?raw";
@@ -221,10 +221,7 @@ async function copyMathAsImage(pre: HTMLPreElement, button: HTMLButtonElement): 
   try {
     // The rasterizer travels with KaTeX, and this button is only ever put on
     // a block KaTeX typeset, so the two are there together or not at all.
-    const html2canvas = html2canvasLibrary();
-    if (!html2canvas) {
-      throw new Error("No rasterizer to draw the formula with");
-    }
+    const html2canvas = await loadHtml2Canvas();
 
     const bgColor = getComputedStyle(pre).getPropertyValue("--bg-color").trim();
 

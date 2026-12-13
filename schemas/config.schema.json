@@ -69,14 +69,15 @@
       }
     },
     "typography": {
-      "description": "How the text of a document is set.",
+      "description": "How the text and Markdown heading decoration of a document are presented.",
       "$ref": "#/$defs/TypographyConfig",
       "default": {
         "measure": 60.0,
         "lineHeight": 1.5,
         "fontFamily": "sans",
         "customFontFamily": "",
-        "fontSize": 16.0
+        "fontSize": 16.0,
+        "showHeadingBorders": true
       }
     },
     "reading": {
@@ -442,7 +443,7 @@
       "additionalProperties": false
     },
     "TypographyConfig": {
-      "description": "How the text of a document is set: how long its lines run, how far\napart they are, and in what face and size.",
+      "description": "How the text of a document is presented: how long its lines run, how far\napart they are, in what face and size, and whether heading dividers show.",
       "type": "object",
       "properties": {
         "measure": {
@@ -478,6 +479,11 @@
           "minimum": 12.0,
           "maximum": 24.0,
           "default": 16.0
+        },
+        "showHeadingBorders": {
+          "description": "Show the default horizontal divider beneath Markdown H1 and H2 headings.",
+          "type": "boolean",
+          "default": true
         }
       },
       "additionalProperties": false

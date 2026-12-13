@@ -47,7 +47,7 @@ pub struct Config {
     pub theme: ThemeConfig,
     pub sidebar: SidebarConfig,
     pub zoom: ZoomConfig,
-    /// How the text of a document is set.
+    /// How the text and Markdown heading decoration of a document are presented.
     pub typography: TypographyConfig,
     /// How the reading of a document is measured and shown, and what is
     /// marked on it.
@@ -145,6 +145,7 @@ mod tests {
         assert_eq!(config.typography, TypographyConfig::default());
         assert_eq!(config.typography.measure, 60.0);
         assert_eq!(config.typography.font_family, FontFamilyChoice::Sans);
+        assert!(config.typography.show_heading_borders);
         // Reading defaults
         assert!(config.reading.show_time);
         assert_eq!(config.reading.words_per_minute, 230);
@@ -198,6 +199,7 @@ mod tests {
                 font_family: FontFamilyChoice::Serif,
                 custom_font_family: String::new(),
                 font_size: 18.0,
+                show_heading_borders: false,
             },
             reading: ReadingConfig {
                 show_time: false,
@@ -232,6 +234,7 @@ mod tests {
         assert_eq!(parsed.zoom.on_startup, StartupBehavior::LastClosed);
         assert_eq!(parsed.typography.measure, 45.0);
         assert_eq!(parsed.typography.font_family, FontFamilyChoice::Serif);
+        assert!(!parsed.typography.show_heading_borders);
         assert!(!parsed.reading.show_time);
         assert_eq!(parsed.zoom.on_new_window, NewWindowBehavior::LastFocused);
         assert_keybindings_empty(&parsed.keybindings);

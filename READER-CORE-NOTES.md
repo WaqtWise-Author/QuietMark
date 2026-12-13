@@ -47,3 +47,43 @@ preserved byte-for-byte. No lifecycle/test helpers were deleted as dead code.
 
 No native Windows EXE/installer, GUI or PowerShell execution is claimed. Run
 Windows CI and the BUILD-WINDOWS.md acceptance checklist before release.
+
+
+---
+
+# Performance and asset-loading checkpoint — 12 December 2026
+
+This is a later source checkpoint; the 20 November historical counts above do
+not describe or verify these changes.
+
+- The common entry (`frontend/src/main.ts`) no longer eagerly imports the four
+  heavy feature libraries. `frontend/src/libraries.ts` coalesces concurrent
+  loads and caches highlight.js, KaTeX, Pele and html2canvas after import.
+- Vite/Rolldown splits dynamic imports into `chunks/`. The bundle sync plugin
+  copies the complete build output into the desktop crate's
+  `assets/frontend/` directory.
+- Rust `build.rs` discovers emitted JS/CSS files recursively and generates a
+  manifest. Debug builds read the generated files from disk; release builds
+  embed compressed copies and retain decompressed bytes in `OnceLock` caches.
+- Markdown frontmatter extraction uses borrowed `Cow<str>` document slices to
+  avoid an extra owned copy of the body in that path.
+- No user-data schema, reader feature, or third-party dependency version was
+  intentionally changed. The JavaScript libraries are still retained after
+  load, and release chunks remain cached after decompression.
+
+Frontend type/lint/tests/build, Rust formatting/Clippy/tests/build, and native
+Windows/WebView2/installer checks have not been run for this checkpoint. RAM
+and startup/render benchmarks have not been measured. See
+`PERFORMANCE-REMEDIATION-2026-12-12.md` and the current status in
+`QuietMark_Context.md` section 9.2. Do not carry forward the earlier checkpoint's
+verification counts as evidence for this change.
+
+
+## Heading divider preference (2026-12-13)
+
+The Markdown Preferences > Headings group includes a toggle for the horizontal
+divider Primer applies beneath H1 and H2 headings. It is stored in
+`typography.showHeadingBorders` and defaults to `true`, preserving existing
+rendering for configurations that do not yet contain the field. The reader
+adds a scoped CSS class when disabled; rendered HTML, heading IDs, Contents,
+and heading geometry are left intact.

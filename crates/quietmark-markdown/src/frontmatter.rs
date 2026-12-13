@@ -1,4 +1,5 @@
 use serde_yaml_ng::Value as YamlValue;
+use std::borrow::Cow;
 
 /// Extract frontmatter from markdown and render it as an HTML table
 ///
@@ -9,10 +10,12 @@ use serde_yaml_ng::Value as YamlValue;
 /// mapping, which is what metadata is. Anything else stays in the body: a
 /// document may legitimately open with a `---` thematic break, and cutting
 /// to the next `---` would delete the prose between them.
-pub(super) fn extract_and_render_frontmatter(markdown: &str) -> (String, String, usize) {
+pub(super) fn extract_and_render_frontmatter<'a>(
+    markdown: &'a str,
+) -> (String, Cow<'a, str>, usize) {
     // Check if markdown starts with frontmatter delimiter
     let Some(rest) = markdown.strip_prefix("---") else {
-        return (String::new(), markdown.to_string(), 0);
+        return (String::new(), Cow::Borrowed(markdown), 0);
     };
 
     // The opening delimiter owns its whole line: `----` and longer runs are
@@ -20,19 +23,19 @@ pub(super) fn extract_and_render_frontmatter(markdown: &str) -> (String, String,
     // document down to the next `---` line.
     let first_line_end = rest.find('\n').unwrap_or(rest.len());
     if !rest[..first_line_end].trim().is_empty() {
-        return (String::new(), markdown.to_string(), 0);
+        return (String::new(), Cow::Borrowed(markdown), 0);
     }
 
     // The closing delimiter owns its whole line too: cutting inside a longer
     // run of dashes would leave the leftover ones at the head of the body.
     let Some((yaml_end, closing_end)) = find_closing_delimiter(rest) else {
-        return (String::new(), markdown.to_string(), 0);
+        return (String::new(), Cow::Borrowed(markdown), 0);
     };
 
     let frontmatter_str = rest[..yaml_end].trim();
     let Ok(YamlValue::Mapping(mapping)) = serde_yaml_ng::from_str::<YamlValue>(frontmatter_str)
     else {
-        return (String::new(), markdown.to_string(), 0);
+        return (String::new(), Cow::Borrowed(markdown), 0);
     };
 
     // Only whole blank lines go: the body keeps the indentation of its first
@@ -55,7 +58,7 @@ pub(super) fn extract_and_render_frontmatter(markdown: &str) -> (String, String,
 
     (
         render_frontmatter_table(&mapping),
-        content.to_string(),
+        Cow::Borrowed(content),
         frontmatter_lines,
     )
 }
@@ -193,6 +196,7 @@ mod tests {
         assert!(html.contains("<th>author</th>"));
         assert!(html.contains("<td>John Doe</td>"));
         assert!(content.starts_with("# Hello World"));
+        assert!(matches!(content, Cow::Borrowed(_)));
     }
 
     #[test]
@@ -241,6 +245,7 @@ mod tests {
 
         assert!(html.is_empty());
         assert_eq!(content, markdown);
+        assert!(matches!(content, Cow::Borrowed(_)));
     }
 
     #[test]

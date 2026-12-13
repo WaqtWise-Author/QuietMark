@@ -123,3 +123,11 @@
   font-size: var(--reading-font-size, 16px);
   line-height: var(--reading-line-height, 1.5);
 }
+
+/* Primer draws a bottom border under H1 and H2 by default. Keep its default
+   appearance unless the reader turns off the heading divider preference.
+   The heading's size, margins and padding are deliberately left untouched. */
+.markdown-viewer.hide-heading-borders .markdown-body h1,
+.markdown-viewer.hide-heading-borders .markdown-body h2 {
+  border-bottom: 0;
+}

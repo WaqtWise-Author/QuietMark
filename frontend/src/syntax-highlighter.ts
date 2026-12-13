@@ -1,20 +1,16 @@
-import { type HljsLibrary, hljsLibrary } from "./libraries";
+import { type HljsLibrary, loadHljs } from "./libraries";
 import { whenNearViewport } from "./viewport-queue";
 
 /**
  * The library with the two languages another renderer owns taken out of it.
  *
- * Done on the way to the first block rather than as this module loads,
- * because the library arrives from outside: the app hands it over as it
- * starts, and a page hands over whichever build its document called for.
+ * Prepared on the way to the first visible code block, after its library has
+ * been loaded on demand.
  */
 let prepared: HljsLibrary | null = null;
 
-function highlighter(): HljsLibrary | null {
-  const hljs = hljsLibrary();
-  if (!hljs || hljs === prepared) {
-    return hljs;
-  }
+function prepareHighlighter(hljs: HljsLibrary): HljsLibrary {
+  if (hljs === prepared) return hljs;
   // Remove some languages that other libraries handle better
   if (hljs.getLanguage("mermaid")) hljs.unregisterLanguage("mermaid");
   if (hljs.getLanguage("math")) hljs.unregisterLanguage("math");
@@ -23,12 +19,6 @@ function highlighter(): HljsLibrary | null {
 }
 
 export function highlightCodeBlocks(container: Element): void {
-  // A page whose document has no code block carries no highlighter, and has
-  // no block here for one to work on either.
-  if (!highlighter()) {
-    return;
-  }
-
   const codeBlocks = container.querySelectorAll("pre code:not([data-highlighted])");
 
   if (codeBlocks.length === 0) {
@@ -42,13 +32,18 @@ export function highlightCodeBlocks(container: Element): void {
     // Highlighting walks the whole token stream of a block, so it waits for
     // the reader like the diagrams and formulas do. The code is already
     // readable as plain text until then.
-    whenNearViewport(element, () => highlightCodeBlock(element));
+    whenNearViewport(element, () => {
+      void highlightCodeBlock(element);
+    });
   });
 }
 
-function highlightCodeBlock(element: HTMLElement): void {
-  const hljs = highlighter();
-  if (!hljs) {
+async function highlightCodeBlock(element: HTMLElement): Promise<void> {
+  let hljs: HljsLibrary;
+  try {
+    hljs = prepareHighlighter(await loadHljs());
+  } catch (error) {
+    console.warn("Failed to load the code highlighter:", error);
     return;
   }
 

@@ -1,6 +1,6 @@
 # Quiet Mark — Project Context
 
-This document is the current technical and product reference for **Quiet Mark v0.1.0**. It describes the application as it is implemented in the source distribution: product behavior, architecture, design, configuration, persistence, testing and release requirements. Code and committed configuration types are authoritative for implementation details. Verification status is recorded separately from product specifications. This revision includes the Find in Document update dated **2026-11-22**; local checks for that update are recorded in section 9.1, independently of the still-pending Windows release acceptance.
+This document is the current technical and product reference for **Quiet Mark v0.1.0**. It describes the application as it is implemented in the source distribution: product behavior, architecture, design, configuration, persistence, testing and release requirements. Code and committed configuration types are authoritative for implementation details. Verification status is recorded separately from product specifications. This revision includes the Find in Document update dated **2026-11-22**, the performance/asset-loading checkpoint dated **2026-12-12**, and the H1/H2 heading-divider preference dated **2026-12-13**. Performance changes are recorded in section 9.2 and `PERFORMANCE-REMEDIATION-2026-12-12.md`; the heading-divider setting is recorded in `HEADING-DIVIDER-PREFERENCE-2026-12-13.md`. Neither checkpoint has yet passed the full frontend/Rust/Windows release gates.
 
 ## 1. Product identity and purpose
 
@@ -110,6 +110,8 @@ The right-edge Contents hit area reveals the original ruler ticks on hover or ke
 
 The preference is global and autosaved as `reading.fullScreen.maxHeadingLevel`. Its effective unsigned value is clamped to 1–6. The setting is available regardless of cursor-hide configuration. Configuration changes apply live, without reloading the document or moving the reading position.
 
+**Preferences → Markdown → Headings → Divider beneath H1 and H2 headings** controls Primer's bottom border for level-one (`#`) and level-two (`##`) headings. It defaults to enabled. Disabling it removes only the border; the headings remain semantic H1/H2 elements and keep their typography, margins and padding. The preference is stored as `typography.showHeadingBorders` and applies live to open reader windows without re-rendering Markdown.
+
 `AppState::contents_headings()` derives the visible list from the complete heading signal. Both the gutter ticks and the Contents list use this list; navigation uses stable heading IDs and steps only through visible entries. The source Markdown, full parser heading information, anchor IDs and heading links are independent of this filtering. If every heading is filtered out, the disclosure remains available with “No headings match the selected level”. Highlights and pinned search lists remain accessible. A document with no headings follows the ordinary headingless behavior.
 
 The reading indicator uses the last visible heading at or above the reading fold (or the first visible heading when above it). When levels are filtered, hidden-section mark colors are attributed to the preceding visible heading without duplicate colors; marks before the first visible section remain in the document and mark lists.
@@ -145,7 +147,7 @@ The native geometry owner is `crates/quietmark/src/window/preferences.rs`. Prefe
 | Startup | Default or last-closed theme, zoom, panel and temporary roots at app startup; default or last-focused theme, zoom and panel for new readers. |
 | Appearance | Fixed Light/Dark modes, per-mode palette choices and interface icon enlargement. |
 | Reading | Current/default document zoom, reading-time estimation, document typography and Full Screen margins, cursor hiding/delay and maximum heading depth. |
-| Markdown | Markdown rendering options and raw HTML handling. |
+| Markdown | Markdown rendering options, heading permalinks, H1/H2 divider visibility and raw HTML handling. |
 | Panel | Sidebar size, zoom, pinning, peek, open behavior, visible files, minimum document width and recent trace. |
 | Keybindings | Keyboard preset and customizable action bindings. |
 | About | App identity, version, author, publisher and configuration-directory access. |
@@ -207,7 +209,8 @@ The six main panes share one draft configuration signal; About is a separate nav
     "lineHeight": 1.5,
     "fontFamily": "sans",
     "customFontFamily": "",
-    "fontSize": 16.0
+    "fontSize": 16.0,
+    "showHeadingBorders": true
   },
   "reading": {
     "fullScreen": {
@@ -224,7 +227,7 @@ The six main panes share one draft configuration signal; About is a separate nav
 }
 ```
 
-Typography settings use line measure 30–100 em (default 60), line height 1.2–2.2 (default 1.5, step 0.05), base font size 12–24 px (default 16), and Sans/Serif/Mono/Custom font choices. Document font size and zoom are separate controls: font size does not scale images or diagrams. Custom font lists are validated before use. Icon enlargement ranges from 0% to 100% in whole steps (default 0%, scale 1–2).
+Typography settings use line measure 30–100 em (default 60), line height 1.2–2.2 (default 1.5, step 0.05), base font size 12–24 px (default 16), and Sans/Serif/Mono/Custom font choices. `showHeadingBorders` controls the Primer divider beneath Markdown H1 and H2 headings and defaults to `true` to preserve the existing appearance. It is a presentation preference: it changes only the CSS border, not parsed HTML, heading IDs, Contents navigation, heading margins or padding. Document font size and zoom are separate controls: font size does not scale images or diagrams. Custom font lists are validated before use. Icon enlargement ranges from 0% to 100% in whole steps (default 0%, scale 1–2).
 
 Serde supplies defaults for absent configuration sections and absent fields within partial sections (including directory, theme, sidebar, zoom, Markdown, typography, reading and Full Screen). Explicit valid values are preserved; invalid explicit values remain errors. Unknown keys are tolerated at runtime, while the editor schema describes the supported properties strictly. User-selected `$schema` values are preserved during save. Keybindings have independent preset/override handling; unrecognized action IDs are skipped. The generated schema must match the production configuration types.
 
@@ -250,6 +253,9 @@ Serde supplies defaults for absent configuration sections and absent fields with
 - Rust 1.99.0, workspace crates listed below; Dioxus Desktop/CLI 0.7.10, Tao/Wry/WebView2; x86_64-pc-windows-msvc.
 - Frontend: Node 24, pnpm 10.34.4, TypeScript, Vite, Primer CSS/primitives, highlight.js, KaTeX, Mermaid-related renderer, html2canvas. Build dependencies and versions are governed by `frontend/package.json` and `pnpm-lock.yaml`; Rust dependencies by Cargo manifests and lockfiles.
 - Desktop JS/CSS/icon assets are built through `frontend/vite.config.ts` and consumed by the native app's frontend asset integration. Desktop setup installs the controllers for scrolling, rendering, keyboard, mouse, clipboard/capture and view coordination.
+- `frontend/src/main.ts` initializes the common runtime without eagerly importing the large rendering/capture libraries. `frontend/src/libraries.ts` dynamically loads and caches highlight.js, KaTeX, Pele (Mermaid) and html2canvas when their features need them. Vite/Rolldown emits lazy chunks under `assets/frontend/chunks/`.
+- The frontend build copies the complete output into `crates/quietmark/assets/frontend/`. `crates/quietmark/build.rs` recursively creates an asset manifest from emitted JS/CSS files. Debug builds read these files from disk; release builds embed compressed files and decompress each one on first request. Release decompressed bytes are retained in per-asset `OnceLock` caches for the life of the process. Lazy loading defers the initial cost; it does not currently unload a library or free a chunk after use.
+- `crates/quietmark-markdown/src/frontmatter.rs` returns a borrowed `Cow<str>` body when frontmatter is absent or removed, avoiding a full owned body copy in this extraction path. Generated frontmatter HTML and YAML parse structures still allocate.
 
 | Workspace crate | Responsibility |
 |---|---|
@@ -306,6 +312,8 @@ Use Windows 10/11 x64 with Visual Studio C++ Build Tools and Windows SDK, PowerS
 | `just standalone` | Optional local console-subsystem desktop build. |
 
 The desktop binary output is `target/dx/quietmark/release/windows/app/quietmark.exe`. The setup output is under `target/dx/quietmark/bundle/`.
+
+`just frontend::assets` runs the production Vite build and copies the complete output, including dynamic-import chunks, into `crates/quietmark/assets/frontend/`. The Rust build script discovers JavaScript/CSS assets recursively and generates the runtime allowlist. Debug builds read those files from disk; release builds embed compressed copies in the executable and cache each decompressed file in a `OnceLock`. The module loader also retains loaded feature libraries in the current JavaScript context. See `PERFORMANCE-REMEDIATION-2026-12-12.md` for the memory lifecycle caveat and benchmark plan.
 
 ### 8.2 Test strategy
 
@@ -396,6 +404,25 @@ These checks were executed against the source in this distribution on a Linux ho
 
 The verified frontend changes add no third-party dependency. Workspace/frontend/portable lockfiles and the persisted configuration schema remain unchanged. Full native workspace tests, Windows document rendering/focus/scroll behavior (including rapid tab switching and Full Screen), accessibility appearance at narrow widths and installer acceptance remain required before release. See the added Find checklist in `BUILD-WINDOWS.md`.
 
+### 9.2 Performance and frontend asset loading checkpoint (2026-12-12)
+
+The source tree now contains the first performance remediation changes: lazy imports for highlight.js, KaTeX, Pele and html2canvas; Vite/Rolldown code splitting into `chunks/`; a generated Rust asset manifest for debug and release; release-time compressed embedding of all discovered JS/CSS chunks; and borrowed `Cow` Markdown body handling around frontmatter extraction. These changes are documented in `PERFORMANCE-REMEDIATION-2026-12-12.md`.
+
+| Check | Status |
+|---|---|
+| Source inspection and documentation alignment | Completed for this checkpoint. |
+| `git diff --check` | Passed. |
+| TypeScript syntax-only transpilation | Passed for 16 changed TypeScript files; full type resolution was not performed. |
+| Cargo TOML / package JSON parse, version alignment and asset allowlist | Passed static checks. |
+| Relative Markdown links | Passed for the current documentation files. |
+| Frontend dependency install and full `pnpm check` | Not run; pnpm and project dependencies are unavailable. Node 22.16.0 is present, below the documented Node 24 build requirement. A `tsc` attempt cannot resolve `@types/node` and `vite/client` because dependencies are not installed. |
+| Frontend Vitest and production bundle generation | Not run. |
+| Rust formatting, Clippy, tests and release compilation | Not run; Cargo/Rust are unavailable. |
+| Windows WebView2 GUI and installer acceptance | Not run; requires the Windows workflow. |
+| Before/after RAM, startup and rendering benchmarks | Not run. No numeric memory improvement is claimed. |
+
+The release asset lifecycle is intentionally explicit: release JS/CSS assets are embedded compressed, but each asset's decompressed bytes remain in a `OnceLock<Vec<u8>>` after first request. The JavaScript module loader and `libraries.ts` references also retain imported libraries within their JavaScript context. This checkpoint delays unused feature costs; it does not provide post-use eviction. A verified release still requires every gate in `BUILD-WINDOWS.md`.
+
 ## 10. Source navigation
 
 The full implementation is organized under the paths below. Relative paths use the repository root. Consult the corresponding code before changing a contract.
@@ -414,11 +441,11 @@ The full implementation is organized under the paths below. Relative paths use t
 | Frontend runtime and UI styles | `frontend/src/`, `frontend/style/`, `frontend/build/`, `frontend/vite.config.ts` |
 | Portable test harness | `tools/tab-model-tests/` |
 | Samples | `samples/` |
-| Product/design/build references | `QuietMark_Context.md`, `DESIGN.md`, `BUILD-WINDOWS.md`, `PROVENANCE.md` |
+| Product/design/build references | `README.md`, `QuietMark_Context.md`, `DESIGN.md`, `BUILD-WINDOWS.md`, `PERFORMANCE-REMEDIATION-2026-12-12.md`, `HEADING-DIVIDER-PREFERENCE-2026-12-13.md`, `PROVENANCE.md` |
 
 ### Active source file inventory
 
-The following inventory covers all files in the source distribution, including the Find update. Generated dependencies and build products are excluded.
+The following inventory covers the source distribution, including the Find and performance checkpoints. Generated dependencies and build products are excluded.
 
 ```text
 .cargo/config.toml
@@ -431,9 +458,12 @@ CLEANUP-REVIEW.md
 Cargo.lock
 Cargo.toml
 DESIGN.md
+PERFORMANCE-REMEDIATION-2026-12-12.md
+HEADING-DIVIDER-PREFERENCE-2026-12-13.md
 PRE-RELEASE-REMEDIATION-2026-11-21.md
 PROVENANCE.md
 QuietMark_Context.md
+README.md
 READER-CORE-NOTES.md
 RELEASE-NOTES-0.1.0.md
 RELEASE-NOTES-0.47.0.md

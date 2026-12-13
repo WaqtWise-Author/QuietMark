@@ -1,4 +1,5 @@
 import { BaseViewerController } from "./base-viewer-controller";
+import { loadHtml2Canvas } from "./libraries";
 import { themedElement } from "./theme";
 
 /**
@@ -200,7 +201,7 @@ export async function copyMathAsImage(): Promise<void> {
     }
 
     // Use html2canvas to rasterize the Math expression (same as code-copy.ts pattern)
-    const html2canvas = (await import("html2canvas")).default;
+    const html2canvas = await loadHtml2Canvas();
 
     const canvas = await html2canvas(container, {
       scale: 2,

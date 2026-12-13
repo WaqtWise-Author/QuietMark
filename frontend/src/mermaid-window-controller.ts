@@ -1,4 +1,4 @@
-import { render } from "pele";
+import { loadKatex, loadMermaid } from "./libraries";
 import { themedElement } from "./theme";
 import { diagramOptions } from "./mermaid-renderer";
 import { BaseViewerController } from "./base-viewer-controller";
@@ -17,16 +17,17 @@ class MermaidWindowController extends BaseViewerController {
     }
   }
 
-  init(source: string): void {
-    this.#renderDiagram(source);
-
-    // Setup event listeners
+  async init(source: string): Promise<void> {
+    // Keep the window responsive while its lazy rendering libraries load.
     this.setupEventListeners();
 
-    // Listen for theme changes
+    // Listen for theme changes before awaiting the imports, so a change made
+    // while the diagram is loading is not lost.
     document.addEventListener("quietmark:theme-changed", ((event: CustomEvent) => {
       this.setTheme(event.detail);
     }) as EventListener);
+
+    await this.#renderDiagram(source);
 
     // Initial fit to window
     setTimeout(() => this.fitToWindow(), 100);
@@ -38,12 +39,16 @@ class MermaidWindowController extends BaseViewerController {
     themedElement().setAttribute("data-theme", theme);
   }
 
-  #renderDiagram(source: string): void {
+  async #renderDiagram(source: string): Promise<void> {
     if (!this.#diagramContainer) return;
     try {
+      const pele = await loadMermaid();
+      // Mermaid labels can contain math, so make the same KaTeX renderer
+      // available as in the main reader before drawing the diagram.
+      await loadKatex();
       // At its natural pixel size, which the window zooms from; a responsive
       // SVG would shrink to the container instead.
-      const { svg } = render(source, {
+      const { svg } = pele.render(source, {
         ...diagramOptions(this.#diagramContainer),
         responsive: false,
       });
@@ -117,7 +122,7 @@ declare global {
 
 export function initMermaidWindow(source: string): void {
   controller = new MermaidWindowController();
-  controller.init(source);
+  void controller.init(source);
 
   // Expose globally for Rust to call
   window.mermaidWindowController = controller;
