@@ -1,18 +1,22 @@
 import type { MathMarkup, RenderOptions } from "pele";
+import type { MermaidLibrary } from "./libraries";
 
-import { katexLibrary, mermaidLibrary } from "./libraries";
+import { katexLibrary, loadKatex, loadMermaid, mermaidLibrary } from "./libraries";
 import { inertSvg } from "./preview-diagram";
 import { whenNearViewport } from "./viewport-queue";
 import { restoreCopyButton } from "./code-copy";
 
-export function renderDiagrams(container: Element): Promise<void> {
-  if (!mermaidLibrary()) {
-    return Promise.resolve();
-  }
+export async function renderDiagrams(container: Element): Promise<void> {
   const mermaidBlocks = collectMermaidBlocks(container);
+  if (mermaidBlocks.length === 0) return;
 
-  if (mermaidBlocks.length === 0) {
-    return Promise.resolve();
+  try {
+    // Mermaid's label renderer can typeset TeX, so load both libraries only
+    // for a document that actually contains a diagram.
+    await Promise.all([loadMermaid(), loadKatex()]);
+  } catch (error) {
+    console.warn("Failed to load Mermaid rendering libraries:", error);
+    return;
   }
 
   console.debug(`Queueing ${mermaidBlocks.length} mermaid diagrams`);
@@ -26,7 +30,6 @@ export function renderDiagrams(container: Element): Promise<void> {
       restoreCopyButton(block as HTMLPreElement);
     });
   }
-  return Promise.resolve();
 }
 
 /**
@@ -196,13 +199,26 @@ export const MAX_PREVIEW_DIAGRAMS = 3;
  * Mermaid window, which is the page's. A diagram that fails to draw is shown
  * as its source.
  */
-export function renderDiagramsElsewhere(container: Element): boolean {
-  const pele = mermaidLibrary();
+export async function renderDiagramsElsewhere(container: Element): Promise<boolean> {
+  const blocks = collectMermaidBlocks(container);
+  if (blocks.length === 0) return false;
+
+  let pele: MermaidLibrary;
+  try {
+    [pele] = await Promise.all([loadMermaid(), loadKatex()]);
+  } catch (error) {
+    console.warn("Failed to load Mermaid rendering libraries for a preview:", error);
+    for (const block of blocks) {
+      showAsSource(block, block.dataset.originalContent || block.textContent || "");
+    }
+    return false;
+  }
+
   let drawn = false;
   let tried = 0;
-  for (const block of collectMermaidBlocks(container)) {
+  for (const block of blocks) {
     const source = block.dataset.originalContent || block.textContent || "";
-    if (!pele || !source || tried >= MAX_PREVIEW_DIAGRAMS) {
+    if (!source || tried >= MAX_PREVIEW_DIAGRAMS) {
       showAsSource(block, source);
       continue;
     }

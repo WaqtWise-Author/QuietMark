@@ -85,13 +85,22 @@ fn respond(path: &str) -> Response<Cow<'static, [u8]>> {
         return not_found();
     };
 
+    let cache_control = if matches!(file.name, "main.js" | "main.css") {
+        // The entry URLs carry the build version as a query parameter.
+        CACHE_CONTROL
+    } else {
+        // Lazy chunks have stable names and no version query. Revalidate them
+        // so a new executable cannot reuse chunks from an older release.
+        "no-cache"
+    };
+
     Response::builder()
         .status(200)
         .header("Content-Type", file.mime)
         // The document is served from `dioxus://`, so every one of these
         // requests is cross-origin.
         .header("Access-Control-Allow-Origin", "*")
-        .header("Cache-Control", CACHE_CONTROL)
+        .header("Cache-Control", cache_control)
         .body(bytes)
         .expect("a response with a body and valid headers")
 }

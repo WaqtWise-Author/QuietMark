@@ -110,3 +110,27 @@ Page export في 5 ملفات بنحو 1,317 سطرًا؛ Changes/Baselines في
 Windows workflow واختبار Full Screen والنسخ والزوم وفتح الملفات على Windows
 خطوة التحقق الأصلية النهائية. اختبارات DOM تستخدم بيئة محاكاة، وليست اختبار
 بكسلات أو أحداث ماوس أصلية على Windows.
+
+
+---
+
+## Performance follow-up — 2026-12-12 (current addendum)
+
+This section supplements the historical cleanup review above; it does not
+rewrite its earlier test counts or claim that the current performance patch has
+passed those historical checks.
+
+| Area | Current change | What remains to verify |
+|---|---|---|
+| Markdown frontmatter | `extract_and_render_frontmatter` returns borrowed `Cow<str>` slices for the document body instead of allocating a copied body `String`. | Run Markdown unit/snapshot tests and compare rendered HTML/source-line behavior, including valid/invalid YAML and no-frontmatter documents. |
+| Frontend libraries | highlight.js, KaTeX, Pele and html2canvas are loaded via cached dynamic imports when the relevant feature needs them. | Run full TypeScript/lint/Vitest and verify all rendering/copy/capture flows in WebView2. |
+| Asset packaging | Vite emits lazy chunks; Rust generates a recursive JS/CSS manifest and embeds compressed release assets. | Run production Vite build, Rust build/tests, and the installed Windows smoke test; verify that every lazy import resolves in the packaged executable. |
+| Metadata/docs | Added root `README.md`, a current performance record, and aligned Context/Design/Build documentation and Cargo packaging comments. | Review documentation against the final release artifact after Windows CI passes. |
+
+No feature was intentionally removed, no language allowlist was intentionally
+reduced, and no third-party dependency version was changed for this checkpoint.
+The memory benefit is expected to be workload-dependent: unused libraries can
+be avoided at startup, but imported JS libraries and decompressed release chunks
+remain cached. No before/after RAM benchmark has been performed yet. See
+`PERFORMANCE-REMEDIATION-2026-12-12.md` for the exact lifecycle and benchmark
+matrix.

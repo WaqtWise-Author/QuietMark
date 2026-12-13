@@ -90,10 +90,10 @@ describe("renderDiagrams", () => {
 });
 
 describe("renderDiagramsElsewhere", () => {
-  test("draws each diagram at once, with nothing in it left to run", () => {
+  test("draws each diagram at once, with nothing in it left to run", async () => {
     const body = page(diagram('flowchart LR\n  A --> B\n  click A "javascript:alert(1)"'));
 
-    expect(renderDiagramsElsewhere(body)).toBe(true);
+    await expect(renderDiagramsElsewhere(body)).resolves.toBe(true);
 
     const svg = body.querySelector("pre.preprocessed-mermaid svg.pele");
     expect(svg).not.toBeNull();
@@ -102,10 +102,10 @@ describe("renderDiagramsElsewhere", () => {
     }
   });
 
-  test("a diagram that cannot be drawn is shown as its source", () => {
+  test("a diagram that cannot be drawn is shown as its source", async () => {
     const body = page(diagram("not a diagram"));
 
-    expect(renderDiagramsElsewhere(body)).toBe(false);
+    await expect(renderDiagramsElsewhere(body)).resolves.toBe(false);
 
     const block = body.querySelector("pre") as HTMLElement;
     expect(block.classList.contains("preprocessed-mermaid")).toBe(false);

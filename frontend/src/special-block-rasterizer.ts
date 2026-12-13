@@ -3,7 +3,7 @@
  * These convert DOM elements to PNG data URLs for clipboard copy and file save.
  */
 
-import { html2canvasLibrary } from "./libraries";
+import { loadHtml2Canvas } from "./libraries";
 import { findSvgElement, getSvgDimensions, convertSvgToDataUrl } from "./code-copy";
 
 /**
@@ -18,10 +18,7 @@ export async function rasterizeMathBlock(
   try {
     // The rasterizer travels with KaTeX: a document with a formula to
     // rasterize has both, one with neither has neither.
-    const html2canvas = html2canvasLibrary();
-    if (!html2canvas) {
-      throw new Error("No rasterizer to draw the formula with");
-    }
+    const html2canvas = await loadHtml2Canvas();
 
     const backgroundColor = opaque
       ? getComputedStyle(element).getPropertyValue("--bg-color").trim() || "#ffffff"

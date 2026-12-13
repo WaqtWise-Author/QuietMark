@@ -210,15 +210,10 @@ function syncBundlePlugin(consumers: BundleConsumer[], replace: boolean): Plugin
   };
 }
 
-/** Crates that embed the bundle. */
+/** Crates that embed the complete frontend output, including lazy chunks. */
 const bundleConsumers: BundleConsumer[] = [
-  // The app compiles in the ES module and the stylesheet and serves them from
-  // its own protocol; the sprite it writes into each window's document. Naming
-  // these three keeps the page's bundles, listed below, out of a binary that
-  // already carries everything they hold.
   {
     dir: path.resolve(import.meta.dirname, "../crates/quietmark/assets/frontend"),
-    files: ["main.js", "main.css", "icons/tabler-sprite.svg"],
   },
 ];
 
@@ -229,7 +224,9 @@ export default defineConfig(({ mode }) => {
   const production = mode === "production";
 
   return {
-    base: "/assets/frontend/",
+    // The main module is served from /assets/main.js by the desktop host.
+    // Relative imports therefore resolve to /assets/chunks/... on every OS.
+    base: "./",
     root: ".",
     plugins: [iconSpritePlugin(), primerThemesPlugin(), syncBundlePlugin(consumers, production)],
     build: {
@@ -243,10 +240,13 @@ export default defineConfig(({ mode }) => {
       // In production, clean the directory to avoid shipping stale artifacts
       emptyOutDir: production,
       cssCodeSplit: false,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          // The desktop embeds a single self-contained JavaScript bundle.
-          codeSplitting: false,
+          // Keep the entry name stable; dynamic imports become independently
+          // served chunks and are loaded only when their feature is used.
+          codeSplitting: true,
+          entryFileNames: "main.js",
+          chunkFileNames: "chunks/[name].js",
           assetFileNames: ({ names }) => {
             if (names.some((n) => n.endsWith(".css"))) return "main.css";
             return "[name][extname]";

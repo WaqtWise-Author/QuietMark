@@ -6,7 +6,7 @@
  * is not moved to it (docs/adr/20261114-draw-a-capture-from-the-page-rather-than-the-screen.md).
  */
 
-import { html2canvasLibrary } from "./libraries";
+import { loadHtml2Canvas, type Html2CanvasLibrary } from "./libraries";
 import { scrollContainer } from "./scroll-destination";
 import { readSourceRange } from "./source-range";
 import * as viewportQueue from "./viewport-queue";
@@ -109,8 +109,11 @@ async function draw(
   element: HTMLElement,
   { unclip }: { unclip: boolean },
 ): Promise<Capture | null> {
-  const html2canvas = html2canvasLibrary();
-  if (!html2canvas) {
+  let html2canvas: Html2CanvasLibrary;
+  try {
+    html2canvas = await loadHtml2Canvas();
+  } catch (error) {
+    console.warn("Failed to load the image capture library:", error);
     return null;
   }
   // html2canvas does not wait for a font a cloned node asks for, so one

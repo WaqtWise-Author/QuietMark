@@ -26,6 +26,8 @@ const libraries = vi.hoisted(() => ({
 vi.mock("./libraries", () => ({
   katexLibrary: () => libraries.katex,
   mermaidLibrary: () => libraries.mermaid,
+  loadKatex: async () => libraries.katex,
+  loadMermaid: async () => libraries.mermaid,
 }));
 
 const placement = vi.hoisted(() => ({ placePopover: vi.fn() }));
@@ -468,18 +470,20 @@ describe("hover", () => {
       expect(previewBody().hasAttribute("data-quietmark-apart")).toBe(true);
     });
 
-    test("a formula is typeset in the preview at once", () => {
+    test("a formula is typeset in the preview at once", async () => {
       previewDocument(
         `<p><span class="preprocessed-math-inline" data-original-content="x^2">x^2</span></p>` +
           `<pre class="preprocessed-math" data-original-content="\\sum">\\sum</pre>`,
       );
 
+      await vi.runAllTimersAsync();
+      await vi.runAllTimersAsync();
       const body = previewBody();
       expect(body.querySelector("span.preprocessed-math-inline .katex")?.textContent).toBe("x^2");
       expect(body.querySelector("pre.preprocessed-math .katex")?.textContent).toBe("\\sum");
     });
 
-    test("a diagram is drawn in the preview before the card is placed for its size", () => {
+    test("a diagram is drawn in the preview before the card is placed for its size", async () => {
       libraries.mermaid.render.mockReturnValue({ svg: DRAWN });
       const drawnWhenPlaced: boolean[] = [];
       placement.placePopover.mockImplementation((card: HTMLElement) => {
@@ -487,6 +491,7 @@ describe("hover", () => {
       });
 
       previewDocument(DIAGRAM);
+      await vi.runAllTimersAsync();
 
       expect(libraries.mermaid.render).toHaveBeenCalledWith("flowchart LR", expect.any(Object));
       expect(drawnWhenPlaced[drawnWhenPlaced.length - 1]).toBe(true);
