@@ -104,9 +104,8 @@ pub fn FileViewer(file: ReadSignal<PathBuf>) -> Element {
         .as_ref()
         .map(|rendered| rendered.generation.to_string());
 
-    // A saved preference changes only this attribute: the article's inner
-    // HTML is not rendered again, so the text is reset in place and the
-    // reader stays where they were.
+    // Saved presentation preferences change only the viewer's style/class:
+    // the article's inner HTML is not rendered again and the reader stays put.
     let page_style = use_memo(move || {
         let _ = state.config_revision.read();
         let config = CONFIG.read();
@@ -116,11 +115,16 @@ pub fn FileViewer(file: ReadSignal<PathBuf>) -> Element {
             config.reading.full_screen.css_declarations(),
         )
     });
+    let show_heading_borders = use_memo(move || {
+        let _ = state.config_revision.read();
+        CONFIG.read().typography.show_heading_borders
+    });
 
     rsx! {
         div {
             class: "markdown-viewer",
             class: if state.content_uses_full_width() { "full-width" },
+            class: if !show_heading_borders() { "hide-heading-borders" },
             style: "{page_style}",
             article {
                 class: "markdown-body",

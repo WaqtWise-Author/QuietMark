@@ -25,7 +25,38 @@ are treated as LastFocused. Neither custom reader geometry nor monitor routing
 is configurable. Frontend build now emits only
 the desktop bundle; external page/embed runtimes and their library bundles are
 removed. Mermaid, KaTeX, highlight.js (including SQL), html2canvas and HTML code
-fence rendering remain available inside the reader.
+fence rendering remain available inside the reader. The four heavier libraries
+are dynamically imported by the features that need them; Vite emits lazy chunks
+under `assets/frontend/chunks/` rather than loading all of them through the
+initial entry script.
+
+## Frontend asset build and runtime loading
+
+Run `just frontend::assets` (or the parent `just build` / `just ci` recipe) to
+install the locked frontend dependencies and produce the production Vite bundle.
+The Vite sync plugin copies the complete output—including all generated
+`chunks/*.js` files—into `crates/quietmark/assets/frontend/`. Do not copy only
+`main.js` and `main.css`: dynamic imports need their corresponding chunks at
+runtime.
+
+`crates/quietmark/build.rs` recursively enumerates emitted JavaScript and CSS
+files and writes the manifest used by the desktop asset protocol. Debug builds
+serve files from the generated directory. Release builds compress and embed all
+manifest entries into the executable. The entry assets use versioned URLs;
+lazy chunks are revalidated (`Cache-Control: no-cache`) so a chunk from an
+older executable is not silently reused.
+
+Release assets are decompressed on first request and stored in per-asset
+`OnceLock<Vec<u8>>` values. This avoids repeated decompression across windows,
+but also means a chunk that has been requested remains resident for the life of
+the process. The JavaScript loader similarly keeps a resolved library in its
+module context. Lazy loading reduces startup work for unused features; it does
+not guarantee memory reclamation after a feature has been used.
+
+Before release, verify a plain Markdown document, highlighted code (including
+SQL), math, Mermaid diagrams, math/diagram child windows, and image capture/copy.
+Then run the full Windows installer and reader smoke test below. A successful
+asset build alone is not proof of native runtime correctness.
 
 ## GitHub Actions
 
@@ -106,9 +137,14 @@ AI provider, standalone HTML export/embed reader, or baseline comparison remains
 
 ## Verify on Windows before release
 
-Run the full workflow, then open a SQL Markdown book. Check startup, file opens
-in an already running process, tabs, Full Screen/Contents, text and document
-copying, SQL highlighting, hand scrolling, cursor hiding, current/default zoom,
+Run the full workflow, then open a SQL Markdown book. In addition to the
+checks below, confirm that a plain document opens without requesting the
+Mermaid/math/capture chunks; opening a document with each feature requests the
+corresponding chunk and renders it correctly; repeated feature use does not
+issue duplicate concurrent imports; and a second reader window can load the
+same features. Verify startup and external file opens in an already running
+process, then check tabs, Full Screen/Contents, text and document copying, SQL
+highlighting, hand scrolling, cursor hiding, current/default zoom,
 search/highlights, links and printing. Check settings and command palette have
 no Lenses/AI or Changes controls. Existing config files with removed fields
 should still load their normal reader settings; old removed-action shortcuts
@@ -164,6 +200,16 @@ are treated as unknown and skipped by the existing binding resolver.
 - The 21 November review uses representative Chromium fixtures and test doubles,
   not a real Windows UI session. Run `just fmt`, `just verify`, the Windows GUI
   checklist and GitHub Actions bundle validation before distribution.
+
+### Markdown heading-divider acceptance
+
+- In Preferences → Markdown → Headings, toggle the H1/H2 divider off and on.
+  Verify only the bottom border disappears/reappears; heading size, spacing,
+  IDs, Contents navigation and scroll position remain unchanged. Confirm the
+  choice is saved across restart and reaches every already-open reader window.
+- Open a configuration created before `typography.showHeadingBorders` existed;
+  verify the missing field defaults to enabled and preserves the existing H1/H2
+  divider. Then disable it, restart, and verify it remains disabled.
 
 ### Full Screen Contents depth acceptance
 

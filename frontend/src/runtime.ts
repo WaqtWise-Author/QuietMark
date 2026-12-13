@@ -69,5 +69,5 @@ export function init(): void {
   setCurrentTheme(currentTheme());
 }
 
-// Rendering libraries are installed by the desktop entry point.
+// The host may inject test or alternate libraries; normal use loads them lazily.
 export { provideMermaid, provideKatex, provideHtml2Canvas, provideHljs } from "./libraries";

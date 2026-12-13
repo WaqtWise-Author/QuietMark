@@ -34,8 +34,8 @@ pub enum FontFamilyChoice {
     Custom,
 }
 
-/// How the text of a document is set: how long its lines run, how far
-/// apart they are, and in what face and size.
+/// How the text of a document is presented: how long its lines run, how far
+/// apart they are, in what face and size, and whether heading dividers show.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TypographyConfig {
@@ -58,6 +58,8 @@ pub struct TypographyConfig {
     /// Unlike zoom, it leaves images and diagrams as they are.
     #[schemars(range(min = MIN_FONT_SIZE, max = MAX_FONT_SIZE))]
     pub font_size: f64,
+    /// Show the default horizontal divider beneath Markdown H1 and H2 headings.
+    pub show_heading_borders: bool,
 }
 
 impl Default for TypographyConfig {
@@ -68,6 +70,8 @@ impl Default for TypographyConfig {
             font_family: FontFamilyChoice::default(),
             custom_font_family: String::new(),
             font_size: DEFAULT_FONT_SIZE,
+            // Preserve Primer's existing appearance for current and new users.
+            show_heading_borders: true,
         }
     }
 }
@@ -153,6 +157,7 @@ mod tests {
         );
         assert_eq!(config.custom_font_family, "");
         assert_eq!(config.font_size, 16.0);
+        assert!(config.show_heading_borders);
     }
 
     #[test]
@@ -161,6 +166,7 @@ mod tests {
         assert_eq!(parsed.line_height, 1.8);
         assert_eq!(parsed.measure, DEFAULT_MEASURE);
         assert_eq!(parsed.font_size, DEFAULT_FONT_SIZE);
+        assert!(parsed.show_heading_borders);
     }
 
     #[test]
@@ -171,6 +177,7 @@ mod tests {
             font_family: FontFamilyChoice::Serif,
             custom_font_family: "Foo".to_string(),
             font_size: 18.0,
+            show_heading_borders: false,
         };
         let json = serde_json::to_string_pretty(&config).unwrap();
         assert_eq!(
@@ -181,7 +188,8 @@ mod tests {
                   "lineHeight": 1.75,
                   "fontFamily": "serif",
                   "customFontFamily": "Foo",
-                  "fontSize": 18.0
+                  "fontSize": 18.0,
+                  "showHeadingBorders": false
                 }"#}
         );
         let parsed: TypographyConfig = serde_json::from_str(&json).unwrap();

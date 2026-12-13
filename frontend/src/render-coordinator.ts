@@ -305,9 +305,12 @@ class RenderCoordinator {
       await Promise.all(
         Array.from(markdownBodies).map(async (markdownBody) => {
           applyPictureTheme(markdownBody);
-          mathRenderer.renderMath(markdownBody);
+          // Start independent lazy imports together so a document that has
+          // both formulas and diagrams pays their startup cost only once.
+          const mathReady = mathRenderer.renderMath(markdownBody);
+          const diagramsReady = mermaidRenderer.renderDiagrams(markdownBody);
           syntaxHighlighter.highlightCodeBlocks(markdownBody);
-          await mermaidRenderer.renderDiagrams(markdownBody);
+          await Promise.all([mathReady, diagramsReady]);
           htmlEmbedRenderer.renderHtmlEmbeds(markdownBody, currentTheme);
           codeCopy.addCopyButtons(markdownBody);
           setupSpecialBlockListeners(markdownBody);

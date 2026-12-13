@@ -75,6 +75,14 @@ changed. The same roles cover UI, table borders, links, syntax and child views.
 
 ## Typography
 
+Markdown reader typography is controlled by `TypographyConfig`. The H1/H2
+bottom divider inherited from Primer can be hidden through
+`showHeadingBorders`; the default is enabled to preserve the shipped appearance.
+The preference is a scoped reader CSS override: it does not alter Markdown
+output, heading hierarchy or Contents navigation. The shared H1/H2 border
+style is also honored when printing; dedicated print stylesheet rules are
+otherwise unchanged.
+
 The interface, menus and native dialog labels use English only. Text is bundled in `crates/quietmark/strings/ui.json`
 and `frontend/src/strings.json`, with no OS language selection or translation
 catalog injection. Document font presets use Windows English font stacks;
@@ -334,3 +342,34 @@ polite live region showing `0 / N` before navigation, then the current one-based
 index, or `No results`. Navigation controls are disabled with no matches.
 The existing Full Screen Escape rule takes priority. Full Screen Find retains
 the existing floating surface. Custom key overrides remain user-owned.
+
+
+## Runtime asset loading and performance (12 December 2026)
+
+The startup entry must remain limited to common reader behavior. Large feature
+libraries are loaded through `frontend/src/libraries.ts`: highlight.js for code
+blocks, KaTeX for formulas, Pele for Mermaid, and html2canvas for capture/copy
+and math-image operations. The math child window also dynamically imports
+KaTeX auto-render when opened. Keep
+all existing rendering behavior and supported languages when changing this
+boundary. The loader shares in-flight Promises to avoid concurrent duplicate
+imports and caches a successful library in the current JavaScript context.
+
+Vite/Rolldown emits dynamic imports as JavaScript chunks below
+`crates/quietmark/assets/frontend/chunks/`. The Rust build script creates the
+asset allowlist from the actual emitted JS/CSS files. Debug reads them from the
+asset directory; release builds embed compressed data and cache decompressed
+bytes in `OnceLock` values. A chunk is therefore lazy with respect to its first
+load, not evictable after use. Do not describe the change as freeing memory
+when a document closes.
+
+Markdown frontmatter extraction returns borrowed `Cow<str>` slices for the
+body. Preserve the original delimiter, YAML-mapping validation, consumed-line
+count, and rendered HTML behavior; this optimization is about avoiding a body
+copy, not changing frontmatter semantics.
+
+Performance claims require repeatable measurements. Record Working Set and
+Private Bytes for the complete application process tree, plus cold startup,
+first render, peak memory and warm document-open timings. Include plain
+Markdown, code-heavy/SQL, math/diagram, capture, and multiple-window cases.
+No numeric before/after saving is established by the 12 December source change.

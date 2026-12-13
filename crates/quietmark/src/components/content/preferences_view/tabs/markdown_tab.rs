@@ -1,5 +1,5 @@
 use super::super::form_controls::{OptionCardItem, OptionCards, PreferenceItem, ToggleRow};
-use crate::config::Config;
+use crate::config::{Config, TypographyConfig};
 use crate::markdown::{RawHtml, RenderOptions};
 use crate::text::t;
 use dioxus::prelude::*;
@@ -14,7 +14,9 @@ use dioxus::prelude::*;
 #[component]
 pub fn MarkdownTab(config: Signal<Config>) -> Element {
     let markdown = config.read().markdown.clone();
+    let typography = config.read().typography.clone();
     let defaults = RenderOptions::default();
+    let typography_defaults = TypographyConfig::default();
 
     rsx! {
         div {
@@ -105,6 +107,14 @@ pub fn MarkdownTab(config: Signal<Config>) -> Element {
                 checked: markdown.heading_permalinks,
                 on_change: move |on| config.write().markdown.heading_permalinks = on,
                 shipped: Some(defaults.heading_permalinks),
+            }
+
+            ToggleRow {
+                label: t!("preferences.markdown.headings.borders.label").to_string(),
+                description: Some(t!("preferences.markdown.headings.borders.description").to_string()),
+                checked: typography.show_heading_borders,
+                on_change: move |on| config.write().typography.show_heading_borders = on,
+                shipped: Some(typography_defaults.show_heading_borders),
             }
 
             h3 { class: "preference-section-title", {t!("preferences.markdown.raw_html.title").to_string()} }

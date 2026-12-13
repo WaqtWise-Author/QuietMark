@@ -1,4 +1,4 @@
-import { type KatexLibrary, katexLibrary } from "./libraries";
+import { type KatexLibrary, loadKatex } from "./libraries";
 import { whenNearViewport } from "./viewport-queue";
 import { restoreCopyButton } from "./code-copy";
 
@@ -16,26 +16,33 @@ type Schedule = (element: Element, job: () => void) => void;
 
 const runNow: Schedule = (_, job) => job();
 
-export function renderMath(container: Element): void {
-  render(container, "page");
+export function renderMath(container: Element): Promise<void> {
+  return render(container, "page");
 }
 
 /** Set the formulas in `container`, which is not the page; see [`Place`]. */
-export function renderMathElsewhere(container: Element): void {
-  render(container, "elsewhere");
+export function renderMathElsewhere(container: Element): Promise<void> {
+  return render(container, "elsewhere");
 }
 
-function render(container: Element, place: Place): void {
-  // A page whose document sets no formula carries no KaTeX, and has nothing
-  // here to typeset either.
-  const katex = katexLibrary();
-  if (!katex) {
-    return;
+async function render(container: Element, place: Place): Promise<void> {
+  // Do not load KaTeX for ordinary Markdown documents.
+  const hasMath = container.querySelector(
+    "span.preprocessed-math-inline:not([data-katex-rendered]), " +
+      "div.preprocessed-math-display:not([data-katex-rendered]), " +
+      "pre.preprocessed-math:not([data-rendered])",
+  );
+  if (!hasMath) return;
+
+  try {
+    const katex = await loadKatex();
+    const schedule = place === "page" ? whenNearViewport : runNow;
+    renderInlineMath(container, katex, schedule);
+    renderDisplayMath(container, katex, schedule);
+    renderBlockMath(container, katex, schedule, place);
+  } catch (error) {
+    console.warn("Failed to load KaTeX:", error);
   }
-  const schedule = place === "page" ? whenNearViewport : runNow;
-  renderInlineMath(container, katex, schedule);
-  renderDisplayMath(container, katex, schedule);
-  renderBlockMath(container, katex, schedule, place);
 }
 
 function renderInlineMath(container: Element, katex: KatexLibrary, schedule: Schedule): void {
