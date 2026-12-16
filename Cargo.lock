@@ -5774,15 +5774,8 @@ dependencies = [
 [[package]]
 name = "tao"
 version = "0.34.8"
-dependencies = [
- "tao 0.36.0",
-]
-
-[[package]]
-name = "tao"
-version = "0.36.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9fa4618f999c4249db1681cba0a19b890718f274de7fa93c445d46bd3a8a999"
+checksum = "9103edf55f2da3c82aea4c7fab7c4241032bfeea0e71fa557d98e00e7ce7cc20"
 dependencies = [
  "bitflags 2.13.1",
  "block2",
@@ -5804,10 +5797,8 @@ dependencies = [
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
- "objc2-ui-kit",
  "once_cell",
  "parking_lot 0.12.5",
- "percent-encoding",
  "raw-window-handle 0.5.2",
  "raw-window-handle 0.6.2",
  "tao-macros",

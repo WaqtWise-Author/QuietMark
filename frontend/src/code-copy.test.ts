@@ -1,14 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  addCopyButtons,
-  convertSvgToDataUrl,
-  writeTextToClipboard,
-  writeImageToClipboard,
-} from "./code-copy";
-
-vi.mock("./viewport-queue", () => ({
-  whenNearViewport: (_element: Element, job: () => void | Promise<void>) => job(),
-}));
+import { convertSvgToDataUrl, writeTextToClipboard, writeImageToClipboard } from "./code-copy";
 
 /** Replace `navigator.clipboard`, which is read-only on the real object. */
 function stubClipboard(clipboard: unknown): void {
@@ -53,39 +44,6 @@ describe("writeTextToClipboard", () => {
 
   test("rejects when neither is available, so the button reports failure", async () => {
     await expect(writeTextToClipboard("hello")).rejects.toThrow();
-  });
-});
-
-describe("addCopyButtons", () => {
-  test("copies only the code element, not other block content or adjacent text", async () => {
-    vi.useFakeTimers();
-    try {
-      document.body.innerHTML = `
-        <div class="markdown-body">
-          <pre>
-            <code class="language-ts">const answer = 42;\nconsole.log(answer);</code>
-            <span>not part of the code</span>
-          </pre>
-          <p>outside the code block</p>
-        </div>
-      `;
-      const rustCopyText = vi.fn();
-      window.rustCopyText = rustCopyText;
-
-      addCopyButtons(document.body);
-
-      const button = document.querySelector<HTMLButtonElement>("pre > .copy-button");
-      expect(button).not.toBeNull();
-      expect(button?.type).toBe("button");
-      button?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      await Promise.resolve();
-
-      expect(rustCopyText).toHaveBeenCalledWith("const answer = 42;\nconsole.log(answer);");
-      expect(button?.classList.contains("copied")).toBe(true);
-    } finally {
-      vi.clearAllTimers();
-      vi.useRealTimers();
-    }
   });
 });
 

@@ -23,7 +23,6 @@
 
 .markdown-body .copy-button {
   position: absolute;
-  z-index: 2;
   top: 8px;
   right: 8px;
   padding: 6px 8px;
@@ -32,7 +31,7 @@
   background-color: var(--copy-button-bg);
   color: var(--copy-button-fg);
   cursor: pointer;
-  opacity: 1;
+  opacity: 0;
   transition:
     opacity var(--transition-normal) ease,
     background-color var(--transition-normal) ease,
@@ -44,7 +43,33 @@
   line-height: 1;
 }
 
-/* Keep a clear focus indicator for keyboard users. */
+.markdown-body pre:hover .copy-button {
+  opacity: 1;
+}
+
+/* Hide copy buttons during keyboard navigation */
+body.keyboard-navigating .markdown-body pre:hover .copy-button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Reserve the physical right edge even before deferred buttons mount. */
+@media screen {
+  .markdown-body
+    pre:has(> code):not(.preprocessed-mermaid, .preprocessed-math, .preprocessed-math-display) {
+    padding-right: calc(32px + 16px * var(--icon-scale));
+  }
+
+  .markdown-body pre .copy-button.code-copy-action,
+  body.keyboard-navigating .markdown-body pre:hover .copy-button.code-copy-action {
+    opacity: 1;
+    pointer-events: auto;
+    box-shadow: inset 0 0 0 1px var(--borderColor-default);
+  }
+}
+
+/* Keep the focus ring for keyboard activation. */
+body.keyboard-navigating .markdown-body pre .copy-button:focus-visible,
 .markdown-body .copy-button:focus-visible {
   opacity: 1;
   pointer-events: auto;

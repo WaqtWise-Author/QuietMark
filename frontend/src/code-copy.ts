@@ -25,8 +25,9 @@ export function addCopyButtons(container: Element): void {
 
   preElements.forEach((pre) => {
     const element = pre as HTMLPreElement;
-    // Defer button creation until the block approaches the viewport. This
-    // avoids building controls for hundreds of off-screen blocks at once.
+    // Building a button for every code block up front
+    // costs several DOM nodes each; a document of a thousand blocks pays for
+    // the screen it shows.
     whenNearViewport(element, () => addCopyButton(element));
   });
 }
@@ -76,9 +77,13 @@ function addCopyButton(pre: HTMLPreElement): void {
 
   // Create text copy button
   const textButton = document.createElement("button");
-  textButton.type = "button";
   textButton.className = hasImageCopy ? "copy-button copy-button-text" : "copy-button";
   textButton.setAttribute("aria-label", t("frontend.code_copy.copy_code"));
+  textButton.type = "button";
+  if (!hasImageCopy && pre.querySelector(":scope > code")) {
+    textButton.classList.add("code-copy-action");
+    textButton.title = t("frontend.code_copy.copy_code");
+  }
   textButton.innerHTML = getCopyIcon();
 
   // Handle click event
@@ -101,7 +106,6 @@ function addCopyButton(pre: HTMLPreElement): void {
 
 function addImageCopyButton(pre: HTMLPreElement, type: "mermaid" | "math"): void {
   const button = document.createElement("button");
-  button.type = "button";
   button.className = "copy-button copy-button-image";
   button.setAttribute("aria-label", t("frontend.code_copy.copy_image"));
   button.innerHTML = getPhotoIcon();
@@ -155,7 +159,10 @@ export async function writeImageToClipboard(blob: Blob, dataUrl: string): Promis
 
 async function copyToClipboard(pre: HTMLPreElement, button: HTMLButtonElement): Promise<void> {
   try {
-    await writeTextToClipboard(getContentToCopy(pre));
+    const code = button.classList.contains("code-copy-action")
+      ? pre.querySelector(":scope > code")
+      : null;
+    await writeTextToClipboard(code ? (code.textContent ?? "") : getContentToCopy(pre));
     showSuccessFeedback(button);
   } catch (error) {
     console.error("Failed to copy text to clipboard", error);
@@ -179,26 +186,31 @@ function getContentToCopy(pre: HTMLPreElement): string {
   return pre.textContent || "";
 }
 
-function showSuccessFeedback(button: HTMLButtonElement): void {
-  const originalIcon = button.innerHTML;
-  button.innerHTML = getCheckIcon();
-  button.classList.add("copied");
+const feedbackTimers = new WeakMap<HTMLButtonElement, ReturnType<typeof setTimeout>>();
 
-  setTimeout(() => {
-    button.innerHTML = originalIcon;
-    button.classList.remove("copied");
-  }, 2000);
+function showFeedback(button: HTMLButtonElement, success: boolean): void {
+  clearTimeout(feedbackTimers.get(button));
+  button.classList.toggle("copied", success);
+  button.classList.toggle("error", !success);
+  button.innerHTML = success ? getCheckIcon() : getErrorIcon();
+  feedbackTimers.set(
+    button,
+    setTimeout(() => {
+      button.innerHTML = button.classList.contains("copy-button-image")
+        ? getPhotoIcon()
+        : getCopyIcon();
+      button.classList.remove("copied", "error");
+      feedbackTimers.delete(button);
+    }, 2000),
+  );
+}
+
+function showSuccessFeedback(button: HTMLButtonElement): void {
+  showFeedback(button, true);
 }
 
 function showErrorFeedback(button: HTMLButtonElement): void {
-  const originalIcon = button.innerHTML;
-  button.innerHTML = getErrorIcon();
-  button.classList.add("error");
-
-  setTimeout(() => {
-    button.innerHTML = originalIcon;
-    button.classList.remove("error");
-  }, 2000);
+  showFeedback(button, false);
 }
 
 // SVG Icons from @tabler/icons

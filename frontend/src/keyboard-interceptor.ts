@@ -78,11 +78,6 @@ export function shouldSwallowReservedKey(input: ReservedKeyDecision): boolean {
   return !input.boundPrimaryKeys.has(baseKey);
 }
 
-/** The OS task switcher owns Alt+Tab; never send it to app keybindings. */
-export function isTaskSwitcherShortcut(key: string, altKey: boolean): boolean {
-  return altKey && key === "Tab";
-}
-
 /** Minimum mouse movement (px) to switch from keyboard to mouse mode. */
 const MOUSE_MOVE_THRESHOLD_SQ = 5 * 5;
 
@@ -170,6 +165,9 @@ export function inputMethodHasKey(e: {
 const IME_KEY_CODE = 229;
 
 function handleKeydown(e: KeyboardEvent): void {
+  // Windows owns task switching, including reverse and persistent switching.
+  // If WebView2 delivers the chord, leave it untouched and out of the Rust engine.
+  if (e.altKey && (e.key === "Tab" || e.code === "Tab")) return;
   if (paused && !isFullScreenEscape(e)) return;
   if (!currentCallback) return;
   const editable = isEditableElement(e.target);
@@ -227,10 +225,6 @@ function handleKeydown(e: KeyboardEvent): void {
     )
       return;
   }
-
-  // Alt+Tab belongs to the Windows task switcher, not the app keybinding
-  // engine. Leave the event untouched so the OS can switch windows.
-  if (isTaskSwitcherShortcut(key, e.altKey)) return;
 
   // Skip modifier-only key presses
   if (key === "Control" || key === "Shift" || key === "Alt" || key === "Meta") {
@@ -328,6 +322,11 @@ export function setup(): void {
   });
   document.addEventListener("compositionstart", handleCompositionStart);
   document.addEventListener("compositionend", handleCompositionEnd);
+
+  // A window switch may move the matching compositionend to another surface.
+  window.addEventListener("blur", () => {
+    composing = false;
+  });
 
   // Input mode tracking: switch between keyboard and mouse modes.
   // Keyboard mode: show content cursor, disable hover on interactive blocks.

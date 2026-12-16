@@ -143,6 +143,7 @@ export function setupReaderHand(): void {
     end();
     point = null;
     buttons = 0;
+    modified = false;
   };
   const lostCapture = (event: PointerEvent): void => {
     if (drag?.pointerId === event.pointerId) cancel();
