@@ -22,8 +22,7 @@
 .main-area.distraction-free > .header .header-right,
 .main-area.distraction-free > .header .file-action-buttons,
 .main-area.distraction-free > .header .breadcrumb,
-.main-area.distraction-free .scroll-indicator,
-.main-area.distraction-free .markdown-body .copy-button {
+.main-area.distraction-free .scroll-indicator {
   display: none;
 }
 

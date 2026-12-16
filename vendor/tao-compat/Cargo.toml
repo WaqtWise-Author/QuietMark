@@ -1,0 +1,19 @@
+[package]
+name = "tao"
+version = "0.34.8"
+edition = "2021"
+license = "Apache-2.0"
+description = "Compatibility facade forwarding Dioxus 0.7's tao 0.34 API to tao 0.36.0."
+publish = false
+
+[dependencies]
+tao_upstream = { package = "tao", version = "0.36.0", default-features = false }
+
+[features]
+default = ["rwh_06", "x11"]
+rwh_04 = ["tao_upstream/rwh_04"]
+rwh_05 = ["tao_upstream/rwh_05"]
+rwh_06 = ["tao_upstream/rwh_06"]
+serde = ["tao_upstream/serde"]
+x11 = ["tao_upstream/x11"]
+dbus = ["tao_upstream/dbus"]

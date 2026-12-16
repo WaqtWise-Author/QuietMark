@@ -78,6 +78,11 @@ export function shouldSwallowReservedKey(input: ReservedKeyDecision): boolean {
   return !input.boundPrimaryKeys.has(baseKey);
 }
 
+/** The OS task switcher owns Alt+Tab; never send it to app keybindings. */
+export function isTaskSwitcherShortcut(key: string, altKey: boolean): boolean {
+  return altKey && key === "Tab";
+}
+
 /** Minimum mouse movement (px) to switch from keyboard to mouse mode. */
 const MOUSE_MOVE_THRESHOLD_SQ = 5 * 5;
 
@@ -222,6 +227,10 @@ function handleKeydown(e: KeyboardEvent): void {
     )
       return;
   }
+
+  // Alt+Tab belongs to the Windows task switcher, not the app keybinding
+  // engine. Leave the event untouched so the OS can switch windows.
+  if (isTaskSwitcherShortcut(key, e.altKey)) return;
 
   // Skip modifier-only key presses
   if (key === "Control" || key === "Shift" || key === "Alt" || key === "Meta") {

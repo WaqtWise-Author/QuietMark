@@ -1,5 +1,9 @@
 import { describe, test, expect } from "vitest";
-import { inputMethodHasKey, shouldSwallowReservedKey } from "./keyboard-interceptor";
+import {
+  inputMethodHasKey,
+  isTaskSwitcherShortcut,
+  shouldSwallowReservedKey,
+} from "./keyboard-interceptor";
 
 // ============================================================================
 // shouldSwallowReservedKey
@@ -81,6 +85,21 @@ describe("shouldSwallowReservedKey", () => {
 
   test("reserved letter without the primary modifier is not swallowed", () => {
     expect(shouldSwallowReservedKey(decision({ key: "c" }))).toBe(false);
+  });
+});
+
+// ============================================================================
+// isTaskSwitcherShortcut
+// ============================================================================
+
+describe("isTaskSwitcherShortcut", () => {
+  test("Alt+Tab is left to the operating system", () => {
+    expect(isTaskSwitcherShortcut("Tab", true)).toBe(true);
+  });
+
+  test("ordinary Tab and other Alt shortcuts are not treated as task switching", () => {
+    expect(isTaskSwitcherShortcut("Tab", false)).toBe(false);
+    expect(isTaskSwitcherShortcut("ArrowDown", true)).toBe(false);
   });
 });
 

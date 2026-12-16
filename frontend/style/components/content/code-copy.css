@@ -23,6 +23,7 @@
 
 .markdown-body .copy-button {
   position: absolute;
+  z-index: 2;
   top: 8px;
   right: 8px;
   padding: 6px 8px;
@@ -31,7 +32,7 @@
   background-color: var(--copy-button-bg);
   color: var(--copy-button-fg);
   cursor: pointer;
-  opacity: 0;
+  opacity: 1;
   transition:
     opacity var(--transition-normal) ease,
     background-color var(--transition-normal) ease,
@@ -43,19 +44,7 @@
   line-height: 1;
 }
 
-.markdown-body pre:hover .copy-button {
-  opacity: 1;
-}
-
-/* Hide copy buttons during keyboard navigation */
-body.keyboard-navigating .markdown-body pre:hover .copy-button {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* A focused copy action is visible even without pointer hover. Full Screen
-   still hides it via distraction-free.css. */
-body.keyboard-navigating .markdown-body pre .copy-button:focus-visible,
+/* Keep a clear focus indicator for keyboard users. */
 .markdown-body .copy-button:focus-visible {
   opacity: 1;
   pointer-events: auto;

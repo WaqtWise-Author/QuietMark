@@ -25,9 +25,8 @@ export function addCopyButtons(container: Element): void {
 
   preElements.forEach((pre) => {
     const element = pre as HTMLPreElement;
-    // The button only matters under the pointer, and building one per block
-    // costs several DOM nodes each; a document of a thousand blocks pays for
-    // the screen it shows.
+    // Defer button creation until the block approaches the viewport. This
+    // avoids building controls for hundreds of off-screen blocks at once.
     whenNearViewport(element, () => addCopyButton(element));
   });
 }
@@ -77,6 +76,7 @@ function addCopyButton(pre: HTMLPreElement): void {
 
   // Create text copy button
   const textButton = document.createElement("button");
+  textButton.type = "button";
   textButton.className = hasImageCopy ? "copy-button copy-button-text" : "copy-button";
   textButton.setAttribute("aria-label", t("frontend.code_copy.copy_code"));
   textButton.innerHTML = getCopyIcon();
@@ -101,6 +101,7 @@ function addCopyButton(pre: HTMLPreElement): void {
 
 function addImageCopyButton(pre: HTMLPreElement, type: "mermaid" | "math"): void {
   const button = document.createElement("button");
+  button.type = "button";
   button.className = "copy-button copy-button-image";
   button.setAttribute("aria-label", t("frontend.code_copy.copy_image"));
   button.innerHTML = getPhotoIcon();

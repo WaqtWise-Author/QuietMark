@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/*"]
+exclude = ["vendor/tao-compat"]
 
 [workspace.package]
 # Local private build version.
@@ -38,3 +39,11 @@ tempfile = "3.27.0"
 thiserror = "2.0.20"
 toml_edit = "0.25.17"
 tracing = "0.1.44"
+
+
+# Dioxus 0.7 constrains tao to 0.34.x. That line contains a Windows input
+# deadlock fixed upstream in tao 0.36.0, so this small compatibility facade
+# preserves the 0.34.8 package version while forwarding its API to the fixed
+# upstream release. See vendor/tao-compat/README.md.
+[patch.crates-io]
+tao = { path = "vendor/tao-compat" }
