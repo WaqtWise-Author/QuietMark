@@ -1,7 +1,8 @@
 ; Adapted from the Dioxus CLI v0.7.10 NSIS_TEMPLATE in
 ; https://github.com/DioxusLabs/dioxus/blob/v0.7.10/packages/cli/src/bundler/windows.rs
 ; Dioxus contributors, MIT licensed. See DIOXUS-TEMPLATE-LICENSE.txt.
-; Quiet Mark change: perform the WebView2 prerequisite before all app writes.
+; Quiet Mark changes: perform the WebView2 prerequisite before all app writes;
+; uninstall only the files setup installed.
 
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
@@ -125,11 +126,24 @@ SectionEnd
 
 ; Uninstaller section
 Section "Uninstall"
-    ; Remove files
-    RMDir /r "$INSTDIR"
+    ; Remove the files setup put here, by name. The folder is one the user
+    ; chose and may hold files of their own, so it is never removed with what
+    ; is in it: RMDir without /r takes a folder only when it is empty.
+    Delete "$INSTDIR\{{main_binary_name}}"
+    {{#each staged_files}}
+    ${GetFileName} "{{this.source}}" $0
+    Delete "$INSTDIR{{#if this.target_dir}}\{{this.target_dir}}{{/if}}\$0"
+    {{#if this.target_dir}}
+    RMDir "$INSTDIR\{{this.target_dir}}"
+    {{/if}}
+    {{/each}}
+    Delete "$INSTDIR\uninstall.exe"
+    RMDir "$INSTDIR"
 
     ; Remove Start Menu items
-    RMDir /r "$SMPROGRAMS\{{start_menu_folder}}"
+    Delete "$SMPROGRAMS\{{start_menu_folder}}\{{product_name}}.lnk"
+    Delete "$SMPROGRAMS\{{start_menu_folder}}\Uninstall {{product_name}}.lnk"
+    RMDir "$SMPROGRAMS\{{start_menu_folder}}"
 
     ; Remove Desktop shortcut
     Delete "$DESKTOP\{{product_name}}.lnk"

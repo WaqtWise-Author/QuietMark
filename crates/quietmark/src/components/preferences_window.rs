@@ -5,7 +5,7 @@ mod diagnostics;
 use crate::components::content::PreferencesView;
 use crate::config::CONFIG;
 use crate::events::THEME_MODE_CHANGED;
-use crate::hooks::viewer_window::use_theme_dispatch;
+use crate::hooks::viewer_window::{spawn_viewer_init, use_theme_dispatch};
 use crate::theme::Theme;
 use crate::window::preferences::PreferencesSnapshot;
 use tokio::sync::broadcast::error::RecvError;
@@ -20,6 +20,9 @@ use tokio::sync::broadcast::error::RecvError;
 pub fn PreferencesWindow(snapshot: PreferencesSnapshot, theme: Theme) -> Element {
     diagnostics::use_preferences_diagnostics();
     crate::window::preferences::use_remember_size();
+    // So that a shortcut recorded here on an Arabic keyboard is written down
+    // as the letter the reading window will hear.
+    use_hook(|| spawn_viewer_init("preferences", "setupLayoutKeys", Vec::new()));
     let config = use_signal(|| CONFIG.read().clone());
     crate::hooks::icon_size::use_icon_size(Some(config));
     let mut current_theme = use_signal(|| crate::theme::fixed_theme(theme));

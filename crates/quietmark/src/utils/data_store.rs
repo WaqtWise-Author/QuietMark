@@ -10,6 +10,8 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 use tokio::sync::broadcast;
 
 /// Write `bytes` to `path` whole or not at all: a reader never sees half a
@@ -20,6 +22,42 @@ use tokio::sync::broadcast;
 /// by its owner alone, whatever the documents themselves allow.
 pub(crate) fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
     quietmark_config::write_atomically(path, bytes, Access::Private)
+}
+
+/// How often a file another program holds is tried, and the wait between.
+const READ_ATTEMPTS: u32 = 5;
+const READ_PAUSE: Duration = Duration::from_millis(60);
+
+/// Read `path`, trying again for a moment when it is there and cannot be
+/// read: a virus scanner or a backup has a file to itself only briefly.
+pub(crate) fn read_patiently(path: &Path) -> io::Result<Vec<u8>> {
+    let mut attempt = 1;
+    loop {
+        match fs::read(path) {
+            Err(err) if err.kind() != io::ErrorKind::NotFound && attempt < READ_ATTEMPTS => {
+                attempt += 1;
+                std::thread::sleep(READ_PAUSE);
+            }
+            result => return result,
+        }
+    }
+}
+
+/// Move a record nobody can make sense of out of the way, so that what is
+/// saved next does not replace it: `list.json` becomes `list.json.damaged`,
+/// or the first such name that is free.
+pub(crate) fn set_aside(path: &Path) -> io::Result<PathBuf> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let kept = (1..)
+        .map(|count| match count {
+            1 => path.with_file_name(format!("{name}.damaged")),
+            _ => path.with_file_name(format!("{name}.damaged-{count}")),
+        })
+        .find(|kept| !kept.exists())
+        .expect("the names never run out");
+    fs::rename(path, &kept)?;
+    tracing::warn!(path = %path.display(), kept = %kept.display(), "Set a damaged file aside");
+    Ok(kept)
 }
 
 /// The name a record is filed under: the SHA-256 of `parts`, separated by
@@ -65,10 +103,14 @@ pub(crate) fn app_data_file(name: &str) -> PathBuf {
 ///
 /// What is kept this way is a convenience — a list the reader built up, the
 /// size of the last window — so a file that is missing or cannot be read
-/// starts the value over rather than stopping anything.
+/// starts the value over rather than stopping anything. The file itself is
+/// never what is given up: one that does not parse is set aside, and one that
+/// could not be read is not written over.
 pub(crate) struct JsonFile<T> {
     path: PathBuf,
     discard_when: Option<fn(&T) -> bool>,
+    /// There is something in the file, and it has not been read.
+    unread: AtomicBool,
 }
 
 impl<T: Serialize + DeserializeOwned + Default> JsonFile<T> {
@@ -76,6 +118,7 @@ impl<T: Serialize + DeserializeOwned + Default> JsonFile<T> {
         Self {
             path: path.into(),
             discard_when: None,
+            unread: AtomicBool::new(false),
         }
     }
 
@@ -93,21 +136,42 @@ impl<T: Serialize + DeserializeOwned + Default> JsonFile<T> {
 
     /// The value the file holds, or the default when there is none to read.
     pub fn load_or_default(&self) -> T {
-        let content = match fs::read_to_string(&self.path) {
+        self.unread.store(false, Ordering::Relaxed);
+        let content = match read_patiently(&self.path) {
             Ok(content) => content,
             Err(err) if err.kind() == io::ErrorKind::NotFound => return T::default(),
             Err(err) => {
-                tracing::warn!(path = %self.path.display(), %err, "Ignoring an unreadable file");
+                tracing::warn!(path = %self.path.display(), %err, "Leaving an unreadable file alone");
+                self.unread.store(true, Ordering::Relaxed);
                 return T::default();
             }
         };
-        serde_json::from_str(&content).unwrap_or_else(|err| {
-            tracing::warn!(path = %self.path.display(), %err, "Ignoring a file that does not parse");
+        serde_json::from_slice(&content).unwrap_or_else(|err| {
+            tracing::warn!(path = %self.path.display(), %err, "A file does not parse");
+            if set_aside(&self.path).is_err() {
+                self.unread.store(true, Ordering::Relaxed);
+            }
             T::default()
         })
     }
 
+    /// The value the file holds, if it could not be read before and can be
+    /// now.
+    fn load_belated(&self) -> Option<T> {
+        if !self.unread.load(Ordering::Relaxed) {
+            return None;
+        }
+        let value = self.load_or_default();
+        (!self.unread.load(Ordering::Relaxed)).then_some(value)
+    }
+
     pub fn save(&self, value: &T) -> io::Result<()> {
+        if self.unread.load(Ordering::Relaxed) {
+            match set_aside(&self.path) {
+                Err(err) if err.kind() != io::ErrorKind::NotFound => return Err(err),
+                _ => self.unread.store(false, Ordering::Relaxed),
+            }
+        }
         if self.discard_when.is_some_and(|empty| empty(value)) {
             return match fs::remove_file(&self.path) {
                 Err(err) if err.kind() != io::ErrorKind::NotFound => Err(err),
@@ -158,6 +222,9 @@ impl<T: Serialize + DeserializeOwned + Default> Shared<T> {
     pub fn update<R>(&self, change: impl FnOnce(&mut T) -> (R, bool)) -> R {
         let (result, changed) = {
             let mut value = self.value.write();
+            if let Some(kept) = self.file.load_belated() {
+                *value = kept;
+            }
             let (result, changed) = change(&mut value);
             if changed {
                 self.save_locked(&value);
@@ -228,6 +295,63 @@ mod tests {
         assert_eq!(
             JsonFile::<List>::at(&path).load_or_default(),
             List::default()
+        );
+    }
+
+    #[test]
+    fn a_damaged_file_is_kept_beside_what_replaces_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("list.json");
+        let file = JsonFile::<List>::at(&path);
+        for damaged in ["{ first", "{ second"] {
+            fs::write(&path, damaged).unwrap();
+            file.load_or_default();
+            file.save(&list(&["new"])).unwrap();
+        }
+
+        let kept = |name: &str| fs::read_to_string(dir.path().join(name)).unwrap();
+        assert_eq!(kept("list.json.damaged"), "{ first");
+        assert_eq!(kept("list.json.damaged-2"), "{ second");
+        assert_eq!(file.load_or_default(), list(&["new"]));
+    }
+
+    /// A folder in the file's place is a file that is there and cannot be
+    /// read, on every system.
+    #[test]
+    fn a_file_that_could_not_be_read_is_never_written_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("list.json");
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("inside"), "the reader's").unwrap();
+        let file = JsonFile::<List>::at(&path);
+
+        assert_eq!(file.load_or_default(), List::default());
+        file.save(&list(&["new"])).unwrap();
+
+        assert_eq!(
+            fs::read_to_string(dir.path().join("list.json.damaged").join("inside")).unwrap(),
+            "the reader's"
+        );
+        assert_eq!(file.load_or_default(), list(&["new"]));
+    }
+
+    #[test]
+    fn a_file_that_can_be_read_after_all_is_taken_up_before_a_change() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("list.json");
+        fs::create_dir(&path).unwrap();
+        let shared = Shared::<List>::load(JsonFile::at(&path));
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, r#"{"items":["old"]}"#).unwrap();
+
+        shared.update(|list| {
+            list.items.push("new".to_string());
+            ((), true)
+        });
+
+        assert_eq!(
+            JsonFile::<List>::at(&path).load_or_default(),
+            list(&["old", "new"])
         );
     }
 

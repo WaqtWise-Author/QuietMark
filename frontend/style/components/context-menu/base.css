@@ -24,10 +24,20 @@
   padding: 6px;
 }
 
-/* The app's own menu, hung from the button that opens it. Fixed, like the
-   others, so the card the button stands on does not cut it off; no place is
-   given, so it falls where it would have stood in the header's row. */
+/* The app's own menu, beside the rail whose first mark opens it and level
+   with the cards. */
 .app-context-menu {
+  top: var(--window-bar-height);
+  left: calc(var(--card-gap) + var(--rail-width) + 6px);
+}
+
+/* A window with no room for a rail has the mark in the page's own bar, and
+   the menu hangs from there. Fixed, like the others, so the card it stands on
+   does not cut it off; no place is given, so it falls where it would have
+   stood in that row. */
+.header > .app-context-menu {
+  top: auto;
+  left: auto;
   align-self: flex-start;
   margin: calc(var(--header-height) - 9px) 0 0 -2px;
 }

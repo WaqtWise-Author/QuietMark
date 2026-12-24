@@ -71,12 +71,14 @@ pub fn App(
     crate::hooks::icon_size::use_icon_size(None);
     let mut state = use_context_provider(|| {
         let mut app_state = AppState::new(theme);
-        // A duplicated window arrives with the place its original had reached
-        // recorded in the document's history; a fresh one carries the top.
+        // A window arrives with the place to open at recorded in the
+        // document's history: where its original had reached, or where the
+        // reader left off.
         if let Some(entry) = document.history.current() {
             app_state
                 .pending_scroll_anchor
                 .set(Some(entry.scroll_anchor));
+            app_state.current_scroll_anchor.set(entry.scroll_anchor);
         }
 
         if let Some(file) = document.file() {

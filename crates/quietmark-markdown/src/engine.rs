@@ -3,12 +3,11 @@
 //! Everything that knows the parser, and the HTML the renderer writes, lives
 //! below this module: the parser and renderer options, the hooks that swap
 //! Mermaid, math and HTML embeds for the containers the frontend renders
-//! client-side, the heading outline, the links a document makes, the pass
-//! that turns the rendered markup into the crate's HTML contract, and the
-//! selection source map. The rest of the crate sees [`render`] with its [`Rendered`] output,
-//! [`links`] and [`extract_source_selection`], none of which mentions an
-//! ox-content type, so replacing the engine is a change inside this
-//! directory.
+//! client-side, the heading outline, the pass that turns the rendered markup
+//! into the crate's HTML contract, and the selection source map. The rest of
+//! the crate sees [`render`] with its [`Rendered`] output and
+//! [`extract_source_selection`], neither of which mentions an ox-content type,
+//! so replacing the engine is a change inside this directory.
 
 mod annotate;
 mod code;

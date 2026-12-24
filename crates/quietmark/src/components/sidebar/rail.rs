@@ -1,6 +1,7 @@
 use crate::text::t;
 use dioxus::prelude::*;
 
+use crate::components::app_menu::AppMenu;
 use crate::components::icon::{Icon, IconName};
 use crate::config::PinPanelOn;
 use crate::state::{AppState, Face};
@@ -27,6 +28,7 @@ pub fn Rail(on_peek: EventHandler<Face>) -> Element {
     let mut state = use_context::<AppState>();
     let mut dwell = use_signal(|| 0u32);
     let clicks = use_signal(Clicks::default);
+    let mut menu_open = use_signal(|| false);
     let face = state.sidebar.read().face;
     // Two states, two marks. `showing` is "this is the face on screen" and is
     // said in ink; `held` is "and it is staying" and is said with the bar at
@@ -52,6 +54,20 @@ pub fn Rail(on_peek: EventHandler<Face>) -> Element {
                 dwell.set(dwell() + 1);
             },
 
+            // The app's own menu heads the column, and like Settings at its
+            // foot it is no face: resting on it peeks nothing.
+            RailButton {
+                icon: IconName::Menu2,
+                label: t!("header.menu").to_string(),
+                active: menu_open(),
+                held: false,
+                menu: menu_open(),
+                on_click: move |_| menu_open.toggle(),
+                on_double_click: move |_| {},
+                on_dwell: move |_| {
+                    dwell.set(dwell() + 1);
+                },
+            }
             RailButton {
                 icon: IconName::Folder,
                 label: t!("sidebar.rail.places").to_string(),
@@ -86,6 +102,12 @@ pub fn Rail(on_peek: EventHandler<Face>) -> Element {
                     dwell.set(dwell() + 1);
                 },
             }
+        }
+
+        // Beside the rail rather than in it: the pointer over the menu's
+        // backdrop would count as the pointer over the rail.
+        if menu_open() {
+            AppMenu { on_close: move |_| menu_open.set(false) }
         }
     }
 }
@@ -259,6 +281,8 @@ fn RailButton(
     label: String,
     active: bool,
     held: bool,
+    /// Whether the menu this mark opens is open, for the one that opens one.
+    menu: Option<bool>,
     on_click: EventHandler<()>,
     on_double_click: EventHandler<()>,
     on_dwell: EventHandler<()>,
@@ -268,6 +292,9 @@ fn RailButton(
             class: "left-rail-button",
             class: if active { "active" },
             class: if held { "held" },
+            class: if menu.is_some() { "app-menu-button" },
+            "aria-haspopup": menu.map(|_| "menu"),
+            "aria-expanded": menu.map(|open| open.to_string()),
             // The face that is out answers for its glyph, and the note would
             // come down on that face's own heading.
             "data-qm-tooltip": if !active { "{label}" },

@@ -50,25 +50,57 @@ fn peer_info(name: &str) -> quietmark_lsp::PeerInfo {
     }
 }
 
-pub fn start_ipc_server() {
+/// What a launch turned out to be.
+pub enum Claim<S = quietmark_lsp::Server> {
+    /// The app itself: later launches connect to this.
+    Primary(S),
+    /// One of several: a running instance was given the request.
+    HandedOver(SendResult),
+}
+
+/// How often a launch that found no instance, and then could not become it,
+/// starts over, and how long it waits in between.
+const CLAIM_ATTEMPTS: u32 = 40;
+const CLAIM_PAUSE: std::time::Duration = std::time::Duration::from_millis(50);
+
+/// Hand this launch's request to the running instance, or claim the name
+/// that makes this process the one later launches will find.
+///
+/// Opening several documents at once starts several copies of the app, and
+/// all of them may find nobody listening. One claims the name; the others
+/// ask again, and by then there is somebody to ask, so that each document
+/// is opened by whoever won.
+pub fn hand_over_or_claim(invocation: &CliInvocation) -> Result<Claim, quietmark_lsp::IpcError> {
+    settle(
+        || try_send_to_existing_instance(invocation),
+        quietmark_lsp::Server::bind,
+        || std::thread::sleep(CLAIM_PAUSE),
+    )
+}
+
+fn settle<S, E>(
+    mut send: impl FnMut() -> SendResult,
+    mut claim: impl FnMut() -> Result<S, E>,
+    pause: impl Fn(),
+) -> Result<Claim<S>, E> {
+    let mut attempt = 1;
+    loop {
+        match send() {
+            SendResult::NoExistingInstance | SendResult::Failed(_) => {}
+            result => return Ok(Claim::HandedOver(result)),
+        }
+        match claim() {
+            Ok(server) => return Ok(Claim::Primary(server)),
+            Err(error) if attempt == CLAIM_ATTEMPTS => return Err(error),
+            Err(_) => {}
+        }
+        attempt += 1;
+        pause();
+    }
+}
+
+pub fn start_ipc_server(server: quietmark_lsp::Server) {
     std::thread::spawn(move || {
-        let server = match quietmark_lsp::Server::bind() {
-            Ok(server) => server,
-            Err(error) => {
-                tracing::error!(
-                    %error,
-                    "IPC server failed to start; single-instance enforcement is broken. \
-                     Terminating to prevent duplicate instances."
-                );
-                // Fail fast: running without an IPC server breaks the single-instance guarantee,
-                // so terminate the process rather than continuing in a degraded state.
-                //
-                // NOTE: process::exit() does not run destructors (e.g. use_drop / PersistedState::save).
-                // This is acceptable because bind() fails during early startup, before any
-                // user-visible windows or unsaved state exist.
-                std::process::exit(1);
-            }
-        };
         tracing::info!(socket_path = ?server.socket_path(), "IPC server ready for connections");
 
         server.serve(
@@ -242,7 +274,7 @@ fn open_request_with_behavior(
     let mut files = request.files.iter();
     let first = files
         .next()
-        .map(crate::state::Document::new)
+        .map(crate::state::Document::resumed)
         .unwrap_or_default();
     let params = crate::window::CreateMainWindowConfigParams {
         directory: request.directory,
@@ -468,5 +500,60 @@ mod tests {
         // Queue is empty after drain
         assert!(try_pop_first_event().is_none());
         assert!(drain_events().is_empty());
+    }
+
+    #[test]
+    fn a_launch_alone_becomes_the_app() {
+        let claim = settle(
+            || SendResult::NoExistingInstance,
+            || Ok::<_, ()>("server"),
+            || {},
+        );
+        assert!(matches!(claim, Ok(Claim::Primary("server"))));
+    }
+
+    #[test]
+    fn a_launch_that_lost_the_race_hands_its_document_to_the_winner() {
+        let sends = std::cell::Cell::new(0);
+        let claim = settle(
+            || {
+                sends.set(sends.get() + 1);
+                match sends.get() {
+                    1 | 2 => SendResult::NoExistingInstance,
+                    _ => SendResult::Applied { ready: false },
+                }
+            },
+            || Err::<(), _>("taken"),
+            || {},
+        );
+
+        assert!(matches!(
+            claim,
+            Ok(Claim::HandedOver(SendResult::Applied { ready: false }))
+        ));
+        assert_eq!(sends.get(), 3);
+    }
+
+    #[test]
+    fn a_request_that_went_out_is_never_sent_again() {
+        let claim = settle(
+            || SendResult::Unanswered,
+            || -> Result<(), ()> { panic!("the running instance has it") },
+            || {},
+        );
+        assert!(matches!(
+            claim,
+            Ok(Claim::HandedOver(SendResult::Unanswered))
+        ));
+    }
+
+    #[test]
+    fn a_name_that_can_never_be_claimed_ends_the_launch() {
+        let claim = settle(
+            || SendResult::NoExistingInstance,
+            || Err::<(), _>("denied"),
+            || {},
+        );
+        assert_eq!(claim.err(), Some("denied"));
     }
 }

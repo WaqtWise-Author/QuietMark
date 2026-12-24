@@ -246,6 +246,15 @@ pub fn has_any_main_windows() -> bool {
     !list_visible_main_windows().is_empty()
 }
 
+/// Put `window` in front of the reader. Focus is refused to a window that is
+/// minimized, so one that is comes back first, at the size it had.
+pub(super) fn bring_forward(window: &dioxus::desktop::tao::window::Window) {
+    if window.is_minimized() {
+        window.set_minimized(false);
+    }
+    window.set_focus();
+}
+
 /// Focus a specific window by its ID
 /// Returns true if the window was found and focused
 ///
@@ -256,7 +265,7 @@ pub fn focus_window(window_id: WindowId) -> bool {
         .into_iter()
         .find(|ctx| ctx.window.id() == window_id)
         .map(|ctx| {
-            ctx.window.set_focus();
+            bring_forward(&ctx.window);
             update_last_focused_window(window_id);
             true
         })
@@ -280,7 +289,7 @@ pub fn show_and_focus_hidden_window() -> bool {
         .find(|ctx| !visible_window_ids.contains(&ctx.window.id()))
         .map(|ctx| {
             ctx.window.set_visible(true);
-            ctx.window.set_focus();
+            bring_forward(&ctx.window);
             update_last_focused_window(ctx.window.id());
             true
         })

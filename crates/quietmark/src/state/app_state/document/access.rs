@@ -34,8 +34,13 @@ impl AppState {
     /// Read the document again from disk.
     ///
     /// Nothing about the document changes here; the viewer watches the
-    /// counter and re-reads the file when it moves.
+    /// counter and re-reads the file when it moves. It comes back at the
+    /// place on screen, unless it is already on its way to another.
     pub fn reload_document(&mut self) {
+        if self.pending_scroll_anchor.peek().is_none() && self.current_file().is_some() {
+            let here = *self.current_scroll_anchor.peek();
+            self.pending_scroll_anchor.set(Some(here));
+        }
         let current = *self.reload_trigger.read();
         self.reload_trigger.set(current + 1);
     }

@@ -42,7 +42,12 @@ pub fn write_atomically(path: &Path, bytes: &[u8], access: Access) -> io::Result
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     let written = create_file(&partial, &target, access)
-        .and_then(|mut file| file.write_all(bytes))
+        .and_then(|mut file| {
+            file.write_all(bytes)?;
+            // On the disk before it takes the old one's name: a power cut in
+            // between would otherwise leave the name on an empty file.
+            file.sync_all()
+        })
         .and_then(|()| fs::rename(&partial, &target));
     if written.is_err() {
         let _ = fs::remove_file(&partial);

@@ -16,6 +16,7 @@ ox_content_allocator = "3.1.0"
 ox_content_ast = "3.1.0"
 ox_content_parser = "3.1.0"
 ox_content_renderer = "3.1.0"
+percent-encoding = "2.3"
 serde.workspace = true
 schemars = { workspace = true, optional = true }
 serde_yaml_ng = "0.10"

@@ -51,52 +51,28 @@ pub enum RunResult {
 }
 
 pub fn run(invocation: cli::CliInvocation) -> RunResult {
-    // Both of these come before the handoff, not after it, because the
+    // This comes before the handoff, not after it, because the
     // handoff is where a launch can fail: a secondary that reports nothing
     // is a secondary whose only diagnostics went to a subscriber that had
-    // not been installed yet. `.env` stays ahead of tracing so it can still
-    // set `RUST_LOG`; what it found is logged once tracing can carry it.
-    let dotenv = dotenvy::dotenv();
+    // not been installed yet.
     init_tracing();
-    if let Ok(path) = dotenv {
-        tracing::info!(path = %path.display(), "Loaded .env file");
-    }
 
-    // Try to hand the request to an existing instance. Only "nothing is
-    // listening" and "the connection failed before anything was written"
+    // Hand the request to an existing instance, or become it. Only "nothing
+    // is listening" and "the connection failed before anything was written"
     // leave this process free to go on and become primary; anything else
     // means the request is already with a live instance, and starting a
     // second app would either open the document twice or fail to bind.
-    match ipc::try_send_to_existing_instance(&invocation) {
-        ipc::SendResult::Applied { ready } => {
-            if invocation.wait_ready && !ready {
-                eprintln!("quietmark: the window did not report a finished render in time");
-                return RunResult::HandedOver(1);
-            }
-            return RunResult::HandedOver(0);
-        }
-        ipc::SendResult::Refused(error) => {
-            eprintln!("quietmark: the running instance refused the request: {error}");
+    let server = match ipc::hand_over_or_claim(&invocation) {
+        Ok(ipc::Claim::Primary(server)) => server,
+        Ok(ipc::Claim::HandedOver(result)) => return report_handoff(&invocation, result),
+        Err(error) => {
+            // Running without a server would break the single-instance
+            // guarantee, and nothing is open yet that could be lost.
+            tracing::error!(%error, "Neither reached a running instance nor became one");
+            eprintln!("quietmark: could not start: {error}");
             return RunResult::HandedOver(1);
         }
-        ipc::SendResult::Unanswered => {
-            eprintln!(
-                "quietmark: handed the request over but got no answer; \
-                 it may or may not have been carried out"
-            );
-            return RunResult::HandedOver(1);
-        }
-        ipc::SendResult::NoExistingInstance | ipc::SendResult::Failed(_) => {}
-    }
-
-    // Clear stale WebView cache when build changes after an app upgrade
-    cache::clear_stale_webview_cache_if_needed();
-
-    // Start IPC server to accept connections from future instances
-    ipc::start_ipc_server();
-
-    // Pick up edits made to config.json outside the preferences window
-    config::watch_config_files();
+    };
 
     // Push CLI request to IPC event queue (MainApp will pop and apply it as initial state)
     //
@@ -112,6 +88,17 @@ pub fn run(invocation: cli::CliInvocation) -> RunResult {
         tracing::debug!(?event, "Pushing CLI window options to IPC event queue");
         ipc::push_event(event);
     }
+
+    // Accept connections from later launches. Only now, so that what this
+    // launch was asked for is the first thing in the queue; one that came
+    // meanwhile has been waiting on the name already claimed.
+    ipc::start_ipc_server(server);
+
+    // Clear stale WebView cache when build changes after an app upgrade
+    cache::clear_stale_webview_cache_if_needed();
+
+    // Pick up edits made to config.json outside the preferences window
+    config::watch_config_files();
 
     // let menu = menu::build_menu();
 
@@ -135,6 +122,28 @@ pub fn run(invocation: cli::CliInvocation) -> RunResult {
     // Clean up IPC socket on normal exit
     ipc::cleanup_socket();
     RunResult::Launched
+}
+
+/// The exit status of a launch whose request went to a running instance.
+fn report_handoff(invocation: &cli::CliInvocation, result: ipc::SendResult) -> RunResult {
+    match result {
+        ipc::SendResult::Applied { ready } if invocation.wait_ready && !ready => {
+            eprintln!("quietmark: the window did not report a finished render in time");
+            RunResult::HandedOver(1)
+        }
+        ipc::SendResult::Refused(error) => {
+            eprintln!("quietmark: the running instance refused the request: {error}");
+            RunResult::HandedOver(1)
+        }
+        ipc::SendResult::Unanswered => {
+            eprintln!(
+                "quietmark: handed the request over but got no answer; \
+                 it may or may not have been carried out"
+            );
+            RunResult::HandedOver(1)
+        }
+        _ => RunResult::HandedOver(0),
+    }
 }
 
 fn handle_app_event<T>(event: &Event<'_, T>) {

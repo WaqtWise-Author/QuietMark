@@ -52,9 +52,8 @@ pub fn push_queued_event(queued: QueuedEvent) {
 /// Pop the first event from the queue (for initial event in MainApp).
 ///
 /// Normally this is what the launch itself asked for and nothing waits on
-/// it. But the IPC server starts listening before the launch queues its own
-/// event, so a second launch can slip in ahead of it and have its request
-/// become the first window's. That launch is owed an answer, and which
+/// it. But a launch that named nothing queues nothing, so a second launch can
+/// have its request become the first window's. That launch is owed an answer, and which
 /// answer depends on what it asked: a launch waiting for a window has its
 /// responder parked for the window this event is about to build, and one
 /// that is not waiting is answered now — holding its connection open for a

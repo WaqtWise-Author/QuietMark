@@ -36,7 +36,7 @@ pub fn MainApp() -> Element {
     let (document, rest, directory_override) = match &first_event {
         Some(OpenEvent::Open(request)) => {
             let mut files = request.files.iter();
-            let document = files.next().map(Document::new).unwrap_or_default();
+            let document = files.next().map(Document::resumed).unwrap_or_default();
             (
                 document,
                 files.cloned().collect::<Vec<_>>(),

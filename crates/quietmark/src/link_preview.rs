@@ -112,6 +112,12 @@ impl PreviewCache {
 /// for a preview.
 pub async fn preview(current_file: PathBuf, link: String) -> Result<Arc<String>, Unavailable> {
     let (path, _fragment) = split_link_fragment(&link);
+    // Resting the pointer on a link is not a decision to call another
+    // computer; clicking it is.
+    let base_dir = current_file.parent().unwrap_or(Path::new("."));
+    if quietmark_markdown::on_another_machine(base_dir, path) {
+        return Err(Unavailable::Unresolved);
+    }
     let target = resolve_document_link(&current_file, path).ok_or(Unavailable::Unresolved)?;
     let options = markdown::preview_options();
     tokio::task::spawn_blocking(move || load(&target, &options, &CACHE))

@@ -53,7 +53,13 @@ pub(crate) fn local_link(href: &str) -> Option<LocalLink<'_>> {
 /// Whether the file a local link points at exists. The check is what the
 /// click handler will do with the same path, so a link that cannot open is
 /// shown as such before it is clicked.
+///
+/// One on another computer is taken at its word: looking would reach out to
+/// it (see [`crate::machine`]).
 pub(crate) fn link_target_exists(base_dir: &Path, path: &str) -> bool {
+    if crate::machine::on_another_machine(base_dir, path) {
+        return true;
+    }
     let target = Path::new(path);
     if target.is_absolute() {
         target.is_file()

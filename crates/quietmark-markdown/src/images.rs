@@ -97,7 +97,8 @@ fn inline_local_image(src: &str, canonical_base: &Path) -> Option<String> {
 }
 
 /// The file a local image reference names, or `None` when the reference
-/// addresses something that needs no resolution or nothing that exists.
+/// addresses something that needs no resolution, another computer, or
+/// nothing that exists.
 fn resolve_local_image(src: &str, canonical_base: &Path) -> Option<PathBuf> {
     if needs_no_resolution(src) {
         return None;
@@ -127,6 +128,11 @@ fn resolve_local_image(src: &str, canonical_base: &Path) -> Option<PathBuf> {
             canonical_base.join(path)
         }
     };
+
+    if crate::machine::elsewhere(canonical_base, &absolute_path) {
+        tracing::debug!(?src, "Image is on another machine; not looked for");
+        return None;
+    }
 
     let canonical_path = absolute_path.canonicalize().ok()?;
     if !canonical_path.starts_with(canonical_base) {

@@ -109,6 +109,9 @@ try {
         }
     }
     if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
+        # A file of the user's own in the chosen folder has to outlive the app.
+        $ownFile = Join-Path $installDir 'my notes.md'
+        Set-Content -LiteralPath $ownFile -Value '# Mine' -Encoding utf8
         $process = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
         if ($process.ExitCode -ne 0) {
             throw "Quiet Mark test uninstall failed with exit code $($process.ExitCode)."
@@ -121,6 +124,9 @@ try {
             Start-Sleep -Milliseconds 250
         }
         if (Test-Path -LiteralPath $uninstaller) { throw 'Uninstall left its executable behind.' }
+        if (-not (Test-Path -LiteralPath $ownFile -PathType Leaf)) {
+            throw 'Uninstall removed a file it did not install.'
+        }
         if (-not (Find-WebView2Version)) {
             throw 'WebView2 Runtime is missing after the Quiet Mark uninstall.'
         }

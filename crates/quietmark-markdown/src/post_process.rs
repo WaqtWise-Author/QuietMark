@@ -5,7 +5,7 @@ use std::path::Path;
 use crate::images::{inline_srcset, resolved_image_src, DeferredImages};
 use crate::links::{link_target_exists, local_link, make_document_link};
 use crate::rewrite::{rewrite, Interrupted};
-use crate::sanitize::is_unsafe_attribute;
+use crate::sanitize::{is_unsafe_attribute, is_unsafe_element};
 use crate::{DeferredImage, ImageResolution, RawHtml};
 
 /// Post-process HTML with lol_html.
@@ -19,7 +19,7 @@ use crate::{DeferredImage, ImageResolution, RawHtml};
 ///   navigation; a Markdown target that does not exist is marked `md-link-missing`
 /// - every element, unless `raw_html` is [`RawHtml::Allow`]: drop the
 ///   attributes [`crate::sanitize`] names as script the document brought with
-///   it
+///   it, and the elements it names as acting on the page around the document
 ///
 /// Returns the rewritten HTML and, under [`ImageResolution::Deferred`], the
 /// images the host is now expected to serve — or the pass that stopped part
@@ -58,6 +58,9 @@ pub(super) fn post_process_html_tags(
                 .collect();
             for name in unsafe_attributes {
                 el.remove_attribute(&name);
+            }
+            if is_unsafe_element(&el.tag_name()) {
+                el.remove_and_keep_content();
             }
             Ok(())
         }));
@@ -148,6 +151,41 @@ mod tests {
     // and guard against security regressions.
     // If behavior is intentionally changed, update both the code and these tests.
     // ========================================================================
+
+    #[test]
+    fn a_filtered_document_loses_what_acts_on_the_page_around_it() {
+        let temp = TempDir::new().unwrap();
+        let html = concat!(
+            "<p>before</p>",
+            r#"<LINK rel="stylesheet" href="https://example.com/a.css">"#,
+            r#"<meta http-equiv="refresh" content="0;url=https://example.com">"#,
+            r#"<base href="https://example.com/">"#,
+            r#"<embed src="https://example.com/a.html">"#,
+            r#"<object data="https://example.com/a.html"><b>instead</b></object>"#,
+            "<p>after</p>",
+        );
+
+        assert_eq!(
+            post_process(html, temp.path()),
+            "<p>before</p><b>instead</b><p>after</p>"
+        );
+        assert_eq!(post_process_with(html, temp.path(), RawHtml::Allow), html);
+    }
+
+    /// Asking whether such a file is there is what must not happen, so it is
+    /// neither shown as an image nor marked as missing.
+    #[test]
+    fn a_file_on_another_machine_is_not_looked_for() {
+        let temp = TempDir::new().unwrap();
+
+        let html = post_process(
+            r#"<img src="//host/share/a.png"><a href="//host/share/a.md">a</a>"#,
+            temp.path(),
+        );
+
+        assert!(html.contains(r#"src="//host/share/a.png""#), "{html}");
+        assert!(html.contains(r#"class="md-link""#), "{html}");
+    }
 
     /// Relative paths that traverse up the directory tree (e.g. `../`) are resolved
     /// relative to the markdown file's directory, matching standard Markdown viewer behavior.

@@ -1,8 +1,21 @@
 //! Opening a document, and the one errand that is not a document.
 
-use crate::state::AppState;
+use crate::scroll_anchor::ScrollAnchor;
+use crate::state::{AppState, Document};
 use dioxus::prelude::*;
 use std::path::{Path, PathBuf};
+
+impl Document {
+    /// `file` at the place its reader had reached, for a window that opens on
+    /// it. Spelled as the history spells it, which is how the place is found.
+    pub fn resumed(file: impl AsRef<Path>) -> Self {
+        let file = crate::utils::paths::canonical_key(file.as_ref());
+        let place = crate::visits::position(&file).unwrap_or_default();
+        let mut document = Self::new(file);
+        document.history.save_scroll_anchor(place);
+        document
+    }
+}
 
 impl AppState {
     /// Open or focus a tab in this window, at the place it was left.
@@ -100,6 +113,10 @@ impl AppState {
         }
         self.reveal_in_roots(&file);
         self.update_document(|document| document.navigate_to(file.clone()));
+        // Until the page reports, the place is the new document's and not the
+        // one just left.
+        self.pending_scroll_anchor.set(None);
+        self.current_scroll_anchor.set(ScrollAnchor::TOP);
         self.record_visit(&file);
     }
 

@@ -18,7 +18,6 @@ pub fn Header() -> Element {
     let mut is_menu_open = use_signal(|| false);
 
     let document = state.document();
-    let file_path = document.file().map(|file| file.to_path_buf());
     let file = document.display_name();
     // A search takes the breadcrumb's room rather than a row of its own: one
     // row is all it needs once the pinned marks live in the contents, and a
@@ -29,8 +28,10 @@ pub fn Header() -> Element {
     // and a control that cannot act is not drawn.
     let reading = !document.is_empty();
 
+    let menu_here = !state.visible_chrome().rail;
+
     use_effect(move || {
-        if *state.distraction_free_full_screen.read() {
+        if state.visible_chrome().rail || *state.distraction_free_full_screen.read() {
             is_menu_open.set(false);
         }
     });
@@ -51,9 +52,6 @@ pub fn Header() -> Element {
         });
     };
 
-    // Copy feedback state
-    let mut is_copied = use_signal(|| false);
-
     rsx! {
         div {
             class: "header",
@@ -62,21 +60,20 @@ pub fn Header() -> Element {
             div {
                 class: "header-left",
 
-                button {
-                    class: "nav-button app-menu-button",
-                    class: if *is_menu_open.read() { "active" },
-                    // No `title`: the menu opens directly under this glyph,
-                    // and the tooltip would land on its first item. Taking the
-                    // attribute away once the menu is open is too late —
-                    // WebKit reads it when the pointer arrives and shows it a
-                    // moment later, and by then the pointer has not moved, so
-                    // the text it already read is what appears. A control that
-                    // opens a panel under itself gets no tooltip at all; the
-                    // panel says what the tooltip would.
-                    "aria-label": t!("header.menu").to_string(),
-                    "aria-expanded": *is_menu_open.read(),
-                    onclick: move |_| is_menu_open.toggle(),
-                    Icon { name: IconName::Menu2, size: 21 }
+                // The rail carries the menu; a window too narrow for a rail
+                // has it here.
+                if menu_here {
+                    button {
+                        class: "nav-button app-menu-button",
+                        class: if *is_menu_open.read() { "active" },
+                        // No tooltip: the menu opens directly under this glyph,
+                        // and the note would land on its first item.
+                        "aria-label": t!("header.menu").to_string(),
+                        "aria-haspopup": "menu",
+                        "aria-expanded": *is_menu_open.read(),
+                        onclick: move |_| is_menu_open.toggle(),
+                        Icon { name: IconName::Menu2, size: 21 }
+                    }
                 }
 
                 if finding {
@@ -93,29 +90,8 @@ pub fn Header() -> Element {
                     class: "file-action-buttons",
                     hidden: finding,
 
-                    // Copy path, copy document and reload buttons (shown on hover)
-                    if let Some(path) = file_path {
-                        button {
-                            class: "nav-button copy-button",
-                            class: if *is_copied.read() { "copied" },
-                            title: t!("header.copy_full_path").to_string(),
-                            onclick: {
-                                let path_str = path.to_string_lossy().to_string();
-                                move |_| {
-                                    crate::utils::clipboard::copy_text(&path_str);
-                                    // Show success feedback
-                                    is_copied.set(true);
-                                    spawn(async move {
-                                        tokio::time::sleep(tokio::time::Duration::from_secs(2)).await;
-                                        is_copied.set(false);
-                                    });
-                                }
-                            },
-                            Icon {
-                                name: if *is_copied.read() { IconName::Check } else { IconName::Copy },
-                            }
-                        }
-
+                    // Shown on hover.
+                    if document.file().is_some() {
                         button {
                             class: "nav-button copy-document-button",
                             title: t!("header.copy_document_content").to_string(),
@@ -127,7 +103,6 @@ pub fn Header() -> Element {
                             Icon { name: IconName::File }
                         }
 
-                        // Reload button (next to copy button)
                         button {
                             class: "nav-button reload-button",
                             class: if *is_reloading.read() { "reloading" },
@@ -171,7 +146,7 @@ pub fn Header() -> Element {
                 ThemeSelector { current_theme: state.current_theme }
             }
 
-            if *is_menu_open.read() {
+            if menu_here && *is_menu_open.read() {
                 AppMenu {
                     on_close: move |_| is_menu_open.set(false),
                 }

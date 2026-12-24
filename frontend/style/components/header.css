@@ -103,10 +103,6 @@
   opacity: 1;
 }
 
-.header .copy-button.copied {
-  color: var(--copy-button-success-fg);
-}
-
 .header .reload-button.reloading .icon {
   animation: spin 0.6s ease-in-out;
 }

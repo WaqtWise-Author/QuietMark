@@ -20,6 +20,7 @@ use dioxus::desktop::{use_wry_event_handler, window, Config, WindowBuilder};
 use dioxus::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use crate::assets::{main_head, with_asset_protocol};
@@ -36,8 +37,10 @@ use super::preferences_geometry::{
 /// There is only ever one preferences window, so it needs no generated key.
 const PREFERENCES_CHILD_ID: &str = "preferences";
 
-fn size_file() -> JsonFile<PreferencesSize> {
-    JsonFile::at(app_data_file("preferences-window.json"))
+fn size_file() -> &'static JsonFile<PreferencesSize> {
+    static FILE: LazyLock<JsonFile<PreferencesSize>> =
+        LazyLock::new(|| JsonFile::at(app_data_file("preferences-window.json")));
+    &FILE
 }
 
 fn save_size(size: PreferencesSize) -> bool {

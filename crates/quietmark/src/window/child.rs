@@ -29,7 +29,7 @@ impl ChildWindowEntry {
 
     fn focus(&self) -> bool {
         self.handle.upgrade().is_some_and(|ctx| {
-            ctx.window.set_focus();
+            super::main::bring_forward(&ctx.window);
             true
         })
     }

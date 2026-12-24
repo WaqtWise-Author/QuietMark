@@ -2,6 +2,7 @@ use dioxus::desktop::tao::dpi::{LogicalPosition, LogicalSize};
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use std::sync::LazyLock;
 
 use crate::state::AppState;
 use crate::theme::Theme;
@@ -124,8 +125,10 @@ impl PersistedState {
         self.directory.iter().cloned().collect()
     }
 
-    fn file() -> JsonFile<Self> {
-        JsonFile::at(app_data_file("state.json"))
+    fn file() -> &'static JsonFile<Self> {
+        static FILE: LazyLock<JsonFile<PersistedState>> =
+            LazyLock::new(|| JsonFile::at(app_data_file("state.json")));
+        &FILE
     }
 
     /// Load persisted state from file or return default

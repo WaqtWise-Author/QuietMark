@@ -22,6 +22,17 @@
 //! document is written into that same WebView with `dangerous_inner_html`,
 //! beside the bridge that talks to Rust. There, this is the boundary.
 
+/// Whether an element acts on the whole page, or brings another document into
+/// it, rather than being part of this one.
+///
+/// GFM's tagfilter leaves all of these alone. `<link>` restyles the window
+/// around the document, `<meta>` can send it elsewhere, `<base>` changes what
+/// every address on the page means, and `<embed>` and `<object>` are
+/// `<iframe>` by another name.
+pub(crate) fn is_unsafe_element(name: &str) -> bool {
+    matches!(name, "link" | "meta" | "base" | "embed" | "object")
+}
+
 /// Whether an attribute is an inline event handler — `onclick`, `onerror`,
 /// `ontoggle` and the rest of the `on*` family.
 ///

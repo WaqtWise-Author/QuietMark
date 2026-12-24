@@ -327,7 +327,7 @@ pub fn SidebarContextMenuHost() -> Element {
             (crate::state::Document::default(), Some(path.to_path_buf()))
         } else {
             (
-                crate::state::Document::new(path),
+                crate::state::Document::resumed(path),
                 path.parent().map(|p| p.to_path_buf()),
             )
         };

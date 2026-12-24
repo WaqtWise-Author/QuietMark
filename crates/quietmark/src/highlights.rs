@@ -24,7 +24,7 @@ use std::sync::LazyLock;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
-use crate::utils::data_store::{record_file_name, write_atomically};
+use crate::utils::data_store::{read_patiently, record_file_name, set_aside, write_atomically};
 use crate::utils::paths::storage_key;
 
 pub use crate::highlight_color::HighlightColor;
@@ -151,10 +151,32 @@ impl Store {
     pub fn load(&self, document: &Path) -> Vec<Highlight> {
         fs::read(self.record_path(document))
             .ok()
-            .and_then(|bytes| serde_json::from_slice::<Record>(&bytes).ok())
+            .and_then(|bytes| Self::parse(&bytes))
+            .unwrap_or_default()
+    }
+
+    /// The highlights in a record, or nothing when it is damaged or of
+    /// another version.
+    fn parse(bytes: &[u8]) -> Option<Vec<Highlight>> {
+        serde_json::from_slice::<Record>(bytes)
+            .ok()
             .filter(|record| record.version == VERSION)
             .map(|record| record.highlights)
-            .unwrap_or_default()
+    }
+
+    /// The highlights on `document` as the ones about to be changed. A record
+    /// that cannot be read is an error here, since what is saved next would
+    /// replace it; one that makes no sense is set aside first.
+    fn load_to_change(&self, document: &Path) -> io::Result<Vec<Highlight>> {
+        let path = self.record_path(document);
+        let bytes = match read_patiently(&path) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            result => result?,
+        };
+        match Self::parse(&bytes) {
+            Some(highlights) => Ok(highlights),
+            None => set_aside(&path).map(|_| Vec::new()),
+        }
     }
 
     /// Keep `highlights` as those on `document`. With none left the record
@@ -184,7 +206,7 @@ impl Store {
         change: impl FnOnce(&mut Vec<Highlight>) -> bool,
     ) -> io::Result<bool> {
         let _guard = self.lock.lock();
-        let mut highlights = self.load(document);
+        let mut highlights = self.load_to_change(document)?;
         if !change(&mut highlights) {
             return Ok(false);
         }
@@ -534,6 +556,31 @@ mod tests {
         .unwrap();
 
         assert!(store.load(&doc).is_empty());
+    }
+
+    #[test]
+    fn a_change_sets_a_damaged_record_aside_and_never_replaces_an_unread_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let doc = dir.path().join("a.md");
+        let store = store(&dir);
+        let path = store.record_path(&doc);
+        let add = |highlights: &mut Vec<Highlight>| {
+            highlights.push(Highlight::new(anchor("x", 0, 1), HighlightColor::Blue));
+            true
+        };
+        fs::write(&path, b"{ not json").unwrap();
+
+        assert!(store.change(&doc, add).unwrap());
+        assert_eq!(store.load(&doc).len(), 1);
+        assert_eq!(
+            fs::read(path.with_extension("json.damaged")).unwrap(),
+            b"{ not json"
+        );
+
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        assert!(store.change(&doc, add).is_err());
+        assert!(path.is_dir());
     }
 
     #[test]

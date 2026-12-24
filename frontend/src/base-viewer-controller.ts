@@ -3,6 +3,7 @@
  * Provides a foundation for specialized viewers like Mermaid, Math, and Image windows.
  */
 
+import { setupLayoutKeys } from "./layout-key";
 import { t } from "./text";
 
 interface ViewerState {
@@ -54,6 +55,7 @@ export abstract class BaseViewerController {
     if (!this.container) return;
 
     // Keyboard shortcuts
+    setupLayoutKeys();
     document.addEventListener("keydown", this.boundHandleKeyDown);
 
     // Mouse events for dragging
