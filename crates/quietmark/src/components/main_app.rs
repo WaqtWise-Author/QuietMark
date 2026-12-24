@@ -115,11 +115,19 @@ mod tests {
 
     #[test]
     fn a_window_opened_on_a_document_is_in_that_documents_folder() {
-        let restored = || vec![PathBuf::from("/a")];
-        let opened = |file| holding(restored(), Some(Path::new(file)));
+        // Real folders: a path that names nothing is compared as it is
+        // written, and one that happens to exist is not.
+        let home = tempfile::tempdir().unwrap();
+        let (kept, other) = (home.path().join("kept"), home.path().join("other"));
+        let (inside, outside) = (kept.join("sub/x.md"), other.join("x.md"));
+        for file in [&inside, &outside] {
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, "").unwrap();
+        }
+        let restored = || vec![kept.clone()];
 
-        assert_eq!(opened("/b/x.md"), [PathBuf::from("/b")]);
-        assert_eq!(opened("/a/sub/x.md"), restored());
+        assert_eq!(holding(restored(), Some(&outside)), [other]);
+        assert_eq!(holding(restored(), Some(&inside)), restored());
         assert_eq!(holding(restored(), None), restored());
     }
 }
