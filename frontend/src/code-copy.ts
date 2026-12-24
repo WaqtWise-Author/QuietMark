@@ -83,6 +83,9 @@ function addCopyButton(pre: HTMLPreElement): void {
   if (!hasImageCopy && pre.querySelector(":scope > code")) {
     textButton.classList.add("code-copy-action");
     textButton.title = t("frontend.code_copy.copy_code");
+    // A mouse press must not leave focus here: the next key would turn it into
+    // keyboard focus and hold the icon visible away from the block.
+    textButton.addEventListener("mousedown", (e) => e.preventDefault());
   }
   textButton.innerHTML = getCopyIcon();
 

@@ -51,10 +51,6 @@
 "Cmd+Shift+h" = "highlight.add"
 "Cmd+Shift+m" = "highlight.note"
 "Enter" = "content.open_viewer"
-"Alt+ArrowDown" = "content.next"
-"Alt+ArrowUp" = "content.prev"
-"Alt+Shift+ArrowDown" = "content.next_heading"
-"Alt+Shift+ArrowUp" = "content.prev_heading"
 "Ctrl+ArrowLeft" = "focus.places"
 
 [sidebar]
@@ -79,15 +75,11 @@
 [palette]
 "ArrowDown" = "palette.next"
 "ArrowUp" = "palette.prev"
-"Tab" = "palette.next"
-"Shift+Tab" = "palette.prev"
 "Enter" = "palette.confirm"
 "Escape" = "palette.close"
 
 [contents]
 "ArrowDown" = "contents.next"
 "ArrowUp" = "contents.prev"
-"Tab" = "contents.next"
-"Shift+Tab" = "contents.prev"
 "Enter" = "contents.confirm"
 "Escape" = "contents.close"

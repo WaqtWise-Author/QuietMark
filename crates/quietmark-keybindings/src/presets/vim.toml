@@ -127,8 +127,6 @@
 "Ctrl+k" = "palette.prev"
 "ArrowDown" = "palette.next"
 "ArrowUp" = "palette.prev"
-"Tab" = "palette.next"
-"Shift+Tab" = "palette.prev"
 "Enter" = "palette.confirm"
 "Escape" = "palette.close"
 "Ctrl+c" = "palette.close"

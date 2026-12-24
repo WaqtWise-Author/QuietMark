@@ -56,3 +56,12 @@ test("copy only the selected block and reset after rapid clicks", async () => {
     delete window.rustCopyText;
   }
 });
+
+test("a mouse press on the copy icon does not leave focus behind", () => {
+  const pre = document.createElement("pre");
+  pre.innerHTML = "<code>x</code>";
+  restoreCopyButton(pre);
+  const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  pre.querySelector("button")!.dispatchEvent(press);
+  expect(press.defaultPrevented).toBe(true);
+});

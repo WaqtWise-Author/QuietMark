@@ -60,11 +60,26 @@ body.keyboard-navigating .markdown-body pre:hover .copy-button {
     padding-right: calc(32px + 16px * var(--icon-scale));
   }
 
-  .markdown-body pre .copy-button.code-copy-action,
+  /* On a code block the action is the glyph alone: no frame and no fill. It
+     sits on the first line of code, as far from the right edge as the code is
+     from the left, whatever size the text is read at. The padding stays as an
+     unseen hit area. */
+  .markdown-body pre .copy-button.code-copy-action {
+    top: calc(16px + 0.5lh);
+    transform: translateY(-50%);
+    font-size: inherit;
+    line-height: inherit;
+    background-color: transparent;
+  }
+
+  .markdown-body pre .copy-button.code-copy-action:hover:not(.copied, .error) {
+    color: var(--fgColor-default);
+  }
+
+  /* Pointing at the block is enough, even just after a key press. */
   body.keyboard-navigating .markdown-body pre:hover .copy-button.code-copy-action {
     opacity: 1;
     pointer-events: auto;
-    box-shadow: inset 0 0 0 1px var(--borderColor-default);
   }
 }
 
