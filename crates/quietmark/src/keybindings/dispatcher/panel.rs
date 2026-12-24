@@ -2,14 +2,13 @@
 //! and what happens to the row it is on.
 
 use super::*;
-use crate::text::t;
 
 /// Clone sidebar data needed for cursor navigation, releasing the read guard.
 ///
 /// The rows the panel is drawing, in the order it draws them.
 ///
 /// One list per face, and the cursor walks whichever is on screen — the same
-/// keys, over a tree, a history or a set of stars. What is folded away counts:
+/// keys, over a tree or a history. What is folded away counts:
 /// a cursor on a row nobody can see is a cursor nobody can follow.
 pub(super) fn panel_items(state: &AppState) -> Vec<crate::state::PanelRow> {
     match state.sidebar.peek().face {
@@ -39,50 +38,7 @@ pub(super) fn panel_items(state: &AppState) -> Vec<crate::state::PanelRow> {
                 })
                 .collect()
         }
-        crate::state::Face::Starred => crate::bookmarks::BOOKMARKS
-            .read()
-            .items
-            .iter()
-            .filter(|bookmark| !bookmark.is_dir())
-            .map(|bookmark| (crate::state::Group::Flat, bookmark.path.clone()))
-            .collect(),
-        // One row per document, however many of its lines link here: the
-        // lines are drawn under it, and the row opens at the first of them.
-        crate::state::Face::Links => backlinks(state)
-            .map(|found| {
-                found
-                    .sources
-                    .iter()
-                    .map(|source| (crate::state::Group::Flat, source.path.clone()))
-                    .collect()
-            })
-            .unwrap_or_default(),
     }
-}
-
-/// What the Links face is showing, if it has anything to show.
-fn backlinks(state: &AppState) -> Option<std::sync::Arc<crate::backlinks::Backlinks>> {
-    let (root, target) = state.backlinks_scope()?;
-    crate::backlinks::lookup(&root, &target)
-}
-
-/// Open a document picked out of the panel — at the first line that links
-/// here, when the row is one of the Links face's.
-fn open_row_document(state: &mut AppState, path: &std::path::Path) {
-    if state.sidebar.peek().face == crate::state::Face::Links {
-        let line = backlinks(state).and_then(|found| {
-            found
-                .sources
-                .iter()
-                .find(|source| source.path == path)
-                .and_then(crate::backlinks::Source::first_line)
-        });
-        if let Some(line) = line {
-            state.open_from_panel_at(path, line);
-            return;
-        }
-    }
-    state.open_from_panel(path);
 }
 
 /// Put the cursor on the first row, if it is not on one already.
@@ -205,7 +161,7 @@ pub(super) fn dispatch_cursor_enter(state: &mut AppState) {
             if path.is_dir() {
                 state.add_root(&path);
             } else if path.exists() {
-                open_row_document(state, &path);
+                state.open_from_panel(&path);
             }
         }
         FocusedPanel::Content => {}
@@ -231,7 +187,7 @@ pub(super) fn open_panel_row(state: &mut AppState) {
 
     if !path.is_dir() {
         if path.exists() {
-            open_row_document(state, &path);
+            state.open_from_panel(&path);
         }
         return;
     }
@@ -269,25 +225,6 @@ pub(super) fn dispatch_cursor_collapse(state: &mut AppState) {
     if let Some(parent) = sidebar_cursor::find_parent_dir(&row, &items) {
         state.panel_cursor.set(Some(parent));
         scroll_cursor_into_view();
-    }
-}
-
-pub(super) fn toggle_bookmark_on_cursor_or_current(state: &mut AppState) {
-    let target_path = get_bookmark_target_path(state).or_else(|| get_current_file(state));
-    let Some(path) = target_path else { return };
-
-    let is_bookmarked = crate::bookmarks::toggle_bookmark(&path);
-    if is_bookmarked {
-        show_action_feedback(&t!("keybindings.feedback.bookmarked"));
-    } else {
-        show_action_feedback(&t!("keybindings.feedback.bookmark_removed"));
-    }
-}
-
-pub(super) fn get_bookmark_target_path(state: &AppState) -> Option<std::path::PathBuf> {
-    match *state.focused_panel.read() {
-        FocusedPanel::Panel => state.panel_cursor.read().clone().map(|(_, path)| path),
-        FocusedPanel::Content => None,
     }
 }
 

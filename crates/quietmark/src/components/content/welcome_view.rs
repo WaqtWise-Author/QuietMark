@@ -28,7 +28,7 @@ pub fn WelcomeView() -> Element {
     let mut revision = use_signal(|| 0u32);
 
     // Anything this page lists, changing anywhere: a document read in another
-    // window, a folder starred in this one.
+    // window, a folder kept in this one.
     use_future(move || async move {
         let mut visited = VISITS.subscribe();
         let mut bookmarked = BOOKMARKS.subscribe();
@@ -60,15 +60,6 @@ pub fn WelcomeView() -> Element {
     let all_places = bookmarks.places();
     let places: Vec<PathBuf> = all_places.iter().take(MAX_ROWS).cloned().collect();
     let more_places = all_places.len() > places.len();
-    // A starred folder is a place, and the places are listed as places.
-    let all_starred: Vec<PathBuf> = bookmarks
-        .items
-        .iter()
-        .filter(|bookmark| !bookmark.is_dir())
-        .map(|bookmark| bookmark.path.clone())
-        .collect();
-    let starred: Vec<PathBuf> = all_starred.iter().take(MAX_ROWS).cloned().collect();
-    let more_starred = all_starred.len() > starred.len();
     drop(bookmarks);
 
     rsx! {
@@ -109,9 +100,8 @@ pub fn WelcomeView() -> Element {
                 div {
                     class: "welcome-columns",
 
-                    // What is kept and what is worked in, on the left: two
-                    // short lists that answer "where do I go" rather than
-                    // "what was I doing".
+                    // What is kept, on the left: a short list that answers
+                    // "where do I go" rather than "what was I doing".
                     div {
                         class: "welcome-column welcome-column-side",
 
@@ -144,34 +134,6 @@ pub fn WelcomeView() -> Element {
                                     class: "welcome-more",
                                     onclick: move |_| state.show_face(Face::Places),
                                     {t!("welcome.places.all").to_string()}
-                                }
-                            }
-                        }
-
-                        if !starred.is_empty() {
-                            div {
-                                h2 {
-                                    class: "welcome-heading",
-                                    Icon { name: IconName::Star, size: 16 }
-                                    {t!("welcome.starred.heading").to_string()}
-                                }
-
-                                for path in starred {
-                                    WelcomeRow {
-                                        key: "{path.display()}",
-                                        path: path.clone(),
-                                        icon: IconName::File,
-                                        when: when_read(crate::visits::last_read(&path), now),
-                                        on_pick: move |path: PathBuf| state.open_file(&path),
-                                    }
-                                }
-
-                                if more_starred {
-                                    button {
-                                        class: "welcome-more",
-                                        onclick: move |_| state.show_face(Face::Starred),
-                                        {t!("welcome.starred.all").to_string()}
-                                    }
                                 }
                             }
                         }
@@ -247,7 +209,7 @@ fn when_read(at: Option<chrono::DateTime<Local>>, now: chrono::DateTime<Local>) 
 /// One offer on the landing page: a document to read, or a folder to work in.
 ///
 /// Which of the two it is shows in its glyph and in what picking it does; the
-/// row itself is the same, because all three columns are lists of one thing to
+/// row itself is the same, because both columns are lists of one thing to
 /// go to next.
 #[component]
 fn WelcomeRow(

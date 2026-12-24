@@ -4,7 +4,7 @@ mod drag;
 
 use crate::components::context_menu::clamp_menu_position;
 use crate::components::icon::{Icon, IconName};
-use crate::components::popover::Popover;
+use crate::components::popover::{contain_press, Popover};
 use crate::state::AppState;
 use crate::tabs::TabId;
 use crate::text::t;
@@ -47,7 +47,7 @@ pub fn TabBar(hidden: bool) -> Element {
             hidden,
             // The tabs' own presses select and drag a tab; only what is left
             // of the bar moves the window.
-            onmousedown: move |event| event.stop_propagation(),
+            onmousedown: move |event| contain_press(&event),
             ondoubleclick: move |event| event.stop_propagation(),
             "aria-label": t!("tabs.open_documents").to_string(),
             div {

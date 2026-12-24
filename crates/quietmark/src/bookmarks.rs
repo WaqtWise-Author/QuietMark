@@ -1,10 +1,8 @@
-//! What the reader kept: one list, read as two.
+//! The folders the reader kept: the tree's places, which the Files face heads a
+//! tree with.
 //!
-//! A bookmarked *folder* is one of the tree's places — the Files face heads a
-//! tree with it — and a bookmarked *file* is a starred document, which the
-//! Starred face lists. Nothing is in both, so keeping them apart on disk would
-//! buy nothing and cost a second list to keep in step; the two faces are the
-//! two halves of this one, told apart by what the path points at.
+//! A list written by an earlier version can hold documents as well, which that
+//! version starred. They are left in the file and listed nowhere.
 //!
 //! Every path that goes in is repaired to the spelling its own folders use
 //! ([`crate::utils::paths::true_spelling`]), because everything asked of this
@@ -20,11 +18,11 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
-/// A single bookmark: a file starred, or a folder kept as a place.
+/// A single bookmark: a folder kept as a place.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Bookmark {
-    /// Path to the bookmarked file or directory
+    /// Path to the bookmarked directory
     pub path: PathBuf,
     /// Custom display name (if None, use file/directory name)
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -50,11 +48,6 @@ impl Bookmark {
     /// Check if this bookmark points to a directory
     pub fn is_dir(&self) -> bool {
         self.path.is_dir()
-    }
-
-    /// Check if the bookmarked path exists
-    pub fn exists(&self) -> bool {
-        self.path.exists()
     }
 }
 
@@ -107,18 +100,16 @@ impl Bookmarks {
         self.items.retain(|b| b.path != path);
     }
 
-    /// Toggle bookmark (add if not present, remove if present)
+    /// Add a bookmark at the end of the list, unless it is on it already.
     ///
-    /// Returns `true` if the path is now bookmarked, `false` if removed.
-    pub fn toggle(&mut self, path: impl Into<PathBuf>) -> bool {
-        let path = true_spelling(&path.into());
-        if self.contains(&path) {
-            self.remove(&path);
-            false
-        } else {
-            self.items.push(Bookmark::new(path));
-            true
+    /// Returns `true` if the list changed.
+    pub fn add(&mut self, path: impl Into<PathBuf>) -> bool {
+        let bookmark = Bookmark::new(path);
+        if self.contains(&bookmark.path) {
+            return false;
         }
+        self.items.push(bookmark);
+        true
     }
 
     /// Put `new` where `old` was.
@@ -177,15 +168,6 @@ impl Bookmarks {
         true
     }
 
-    // Test-only methods
-    #[cfg(test)]
-    pub fn add(&mut self, path: impl Into<PathBuf>) {
-        let path = path.into();
-        if !self.contains(&path) {
-            self.items.push(Bookmark::new(path));
-        }
-    }
-
     #[cfg(test)]
     pub fn len(&self) -> usize {
         self.items.len()
@@ -201,11 +183,31 @@ pub static BOOKMARKS: LazyLock<Shared<Bookmarks>> = LazyLock::new(|| {
     Shared::new(file, bookmarks)
 });
 
-/// Toggle a bookmark and broadcast the change.
+/// Keep a folder as a place and broadcast the change.
 ///
-/// Returns `true` if the path is now bookmarked, `false` if removed.
-pub fn toggle_bookmark(path: impl AsRef<Path>) -> bool {
-    BOOKMARKS.update(|bookmarks| (bookmarks.toggle(path.as_ref().to_path_buf()), true))
+/// A folder that is already one stays one: choosing it in a dialog a second
+/// time is not asking for it to go.
+pub fn add_place(path: impl AsRef<Path>) {
+    BOOKMARKS.update(|bookmarks| ((), bookmarks.add(path.as_ref())))
+}
+
+/// Take a folder off the places and broadcast the change.
+pub fn remove_place(path: &Path) {
+    BOOKMARKS.update(|bookmarks| {
+        let listed = bookmarks.contains(path);
+        bookmarks.remove(path);
+        ((), listed)
+    })
+}
+
+/// Keep a folder as a place, or take it off the places if it is one.
+pub fn toggle_place(path: &Path) {
+    let path = true_spelling(path);
+    if BOOKMARKS.read().contains(&path) {
+        remove_place(&path);
+    } else {
+        add_place(&path);
+    }
 }
 
 /// Replace a bookmark with another path and broadcast the change.
@@ -229,7 +231,6 @@ pub fn move_bookmark(moved: &Path, target: &Path, after: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tempfile::TempDir;
 
     /// The list as written down. `places()` reads the filesystem to tell a
     /// folder from a file, which these paths are neither of.
@@ -332,28 +333,15 @@ mod tests {
     }
 
     #[test]
-    fn test_bookmark_exists() {
-        let temp_dir = TempDir::new().unwrap();
-        let file_path = temp_dir.path().join("test.md");
-        std::fs::write(&file_path, "test").unwrap();
-
-        let existing = Bookmark::new(&file_path);
-        assert!(existing.exists());
-
-        let non_existing = Bookmark::new("/non/existent/path.md");
-        assert!(!non_existing.exists());
-    }
-
-    #[test]
     fn test_bookmarks_add_remove() {
         let mut bookmarks = Bookmarks::default();
 
-        bookmarks.add("/path/to/file1.md");
+        assert!(bookmarks.add("/path/to/file1.md"));
         assert_eq!(bookmarks.len(), 1);
         assert!(bookmarks.contains(Path::new("/path/to/file1.md")));
 
         // Adding same path again should not duplicate
-        bookmarks.add("/path/to/file1.md");
+        assert!(!bookmarks.add("/path/to/file1.md"));
         assert_eq!(bookmarks.len(), 1);
 
         bookmarks.add("/path/to/file2.md");
@@ -362,21 +350,6 @@ mod tests {
         bookmarks.remove(Path::new("/path/to/file1.md"));
         assert_eq!(bookmarks.len(), 1);
         assert!(!bookmarks.contains(Path::new("/path/to/file1.md")));
-    }
-
-    #[test]
-    fn test_bookmarks_toggle() {
-        let mut bookmarks = Bookmarks::default();
-
-        // Toggle on
-        let result = bookmarks.toggle("/path/to/file.md");
-        assert!(result);
-        assert!(bookmarks.contains(Path::new("/path/to/file.md")));
-
-        // Toggle off
-        let result = bookmarks.toggle("/path/to/file.md");
-        assert!(!result);
-        assert!(!bookmarks.contains(Path::new("/path/to/file.md")));
     }
 
     #[test]

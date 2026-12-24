@@ -1,7 +1,5 @@
 pub mod context_menu;
 pub mod file_explorer;
-pub mod links;
-pub mod quick_access;
 pub mod rail;
 pub mod recent;
 pub mod row_actions;
@@ -42,8 +40,6 @@ pub fn Sidebar(on_resize_change: Option<EventHandler<bool>>) -> Element {
                 match face {
                     Face::Places => rsx! { file_explorer::FileExplorer {} },
                     Face::Recent => rsx! { recent::RecentFace {} },
-                    Face::Starred => rsx! { quick_access::StarredFace {} },
-                    Face::Links => rsx! { links::LinksFace {} },
                 }
             }
 

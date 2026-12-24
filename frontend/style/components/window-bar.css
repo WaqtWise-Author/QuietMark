@@ -35,6 +35,7 @@
 .context-menu-backdrop,
 .breadcrumb-backdrop,
 .palette-backdrop,
+.color-palette-backdrop,
 .shortcut-help-overlay,
 .highlight-card-backdrop {
   app-region: no-drag;

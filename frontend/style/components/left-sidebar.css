@@ -81,8 +81,7 @@
 .left-sidebar-explorer > *,
 .left-sidebar-face > *,
 .left-sidebar-face-list > *,
-.left-sidebar-tree > *,
-.left-sidebar-starred-list > * {
+.left-sidebar-tree > * {
   flex: none;
 }
 
@@ -154,8 +153,8 @@
 /* One step of nesting is one step of indent, and the first step is the one
    that puts a root's contents inside the root. A row carries its depth
    (`--tree-depth`) rather than a finished padding, so the step is one number
-   in one place — and the faces whose rows are a flat list (Recent, Starred)
-   borrow this row without borrowing the indent. */
+   in one place — and the face whose rows are a flat list (Recent)
+   borrows this row without borrowing the indent. */
 .left-sidebar-tree .left-sidebar-tree-node-content {
   padding-left: calc(18px + var(--tree-depth, 0) * 18px);
 }
@@ -327,7 +326,6 @@
 }
 
 /* The row that is in the air. */
-.left-sidebar-starred-row.dragging,
 .left-sidebar-root.dragging {
   opacity: 0.4;
   background-color: var(--bg-row-hover);

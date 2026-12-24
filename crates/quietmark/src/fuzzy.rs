@@ -1,7 +1,7 @@
 //! One way of narrowing a list, wherever the app narrows one.
 //!
 //! Every list the reader types into — the palette's commands, the history,
-//! what is starred, the folders kept, the files under the one being worked in
+//! the folders kept, the files under the one being worked in
 //! — is narrowed by this module, so a query means the same thing in all of
 //! them. The rule is `fzf`'s rather than "contains": the characters of each
 //! term have to appear in order, and how well they appear decides where the

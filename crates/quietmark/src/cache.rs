@@ -42,7 +42,7 @@ pub fn clear_stale_webview_cache_if_needed() {
 // Build ID persistence
 // ---------------------------------------------------------------------------
 
-/// Path: ~/Library/Application Support/quietmark/.build-id
+/// Path: %APPDATA%\quietmark\.build-id
 fn build_id_path() -> PathBuf {
     const FILENAME: &str = ".build-id";
     if let Some(mut path) = dirs::config_dir() {
@@ -100,14 +100,20 @@ fn clear_webview_cache() {
     }
 }
 
-fn collect_webview_cache_dirs() -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
+/// What WebView2 keeps its profile in, inside the folder it is given.
+const WEBVIEW_PROFILE: &str = "EBWebView";
 
-    if let Some(cache_dir) = dirs::cache_dir() {
-        dirs.push(cache_dir.join("com.theauthor.quietmark"));
-        dirs.push(cache_dir.join("quietmark"));
-    }
-    dirs
+/// The WebView's own folder and never the one around it: on Windows the cache
+/// directory *is* the local data directory, so what stands beside the profile
+/// is the reader's — bookmarks, history, highlights and notes.
+fn collect_webview_cache_dirs() -> Vec<PathBuf> {
+    dirs::cache_dir()
+        .map(|cache_dir| {
+            ["com.theauthor.quietmark", "quietmark"]
+                .map(|app| cache_dir.join(app).join(WEBVIEW_PROFILE))
+                .to_vec()
+        })
+        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -124,13 +130,11 @@ mod tests {
     }
 
     #[test]
-    fn test_collect_webview_cache_dirs_returns_expected_paths() {
-        let dirs = collect_webview_cache_dirs();
-        // Skip test in environments where dirs::cache_dir() is None (CI/containers)
-        if dirs.is_empty() {
-            return;
+    fn clearing_the_cache_never_reaches_what_the_reader_kept() {
+        let kept = crate::utils::data_store::app_data_file("bookmarks.json");
+        for dir in collect_webview_cache_dirs() {
+            assert!(dir.ends_with(WEBVIEW_PROFILE), "{}", dir.display());
+            assert!(!kept.starts_with(&dir), "{}", dir.display());
         }
-        assert!(dirs.iter().any(|d| d.ends_with("com.theauthor.quietmark")));
-        assert!(dirs.iter().any(|d| d.ends_with("quietmark")));
     }
 }

@@ -72,11 +72,20 @@
     const rect = button.getBoundingClientRect();
     const size = tooltip.getBoundingClientRect();
     const margin = 6;
-    const left = Math.max(margin, Math.min(rect.left + (rect.width - size.width) / 2,
-      window.innerWidth - size.width - margin));
-    const below = rect.bottom + margin;
-    const top = below + size.height <= window.innerHeight - margin
-      ? below : Math.max(margin, rect.top - size.height - margin);
+    const inside = (at, extent, room) => Math.max(margin, Math.min(at, room - extent - margin));
+    // A column of buttons is named from beside it: under one is the next.
+    const column = button.closest("[data-qm-tooltip-side]");
+    let left;
+    let top;
+    if (column) {
+      left = inside(column.getBoundingClientRect().right + margin, size.width, window.innerWidth);
+      top = inside(rect.top + (rect.height - size.height) / 2, size.height, window.innerHeight);
+    } else {
+      left = inside(rect.left + (rect.width - size.width) / 2, size.width, window.innerWidth);
+      const below = rect.bottom + margin;
+      top = below + size.height <= window.innerHeight - margin
+        ? below : Math.max(margin, rect.top - size.height - margin);
+    }
     tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
   }

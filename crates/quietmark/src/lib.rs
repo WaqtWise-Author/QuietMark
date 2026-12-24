@@ -2,7 +2,6 @@
 compile_error!("Quiet Mark supports Windows x64 only. Use x86_64-pc-windows-msvc.");
 
 mod assets;
-mod backlinks;
 mod bookmarks;
 mod cache;
 pub mod cli;

@@ -4,7 +4,6 @@ use crate::text::t;
 use dioxus::prelude::*;
 use std::path::PathBuf;
 
-use crate::components::bookmark_button::BookmarkButton;
 use crate::components::icon::{Icon, IconName};
 use crate::state::AppState;
 
@@ -13,7 +12,7 @@ use crate::state::AppState;
 /// Drawn only under the pointer — a row at rest is a name — and standing where
 /// the clock was, so the row is the same width either way.
 ///
-/// The star comes last, at the row's own edge. It is the one of the three that
+/// A place's bin comes last, at the row's own edge. It is the one of them that
 /// is also drawn at rest, so it is the one that has to stay where it is when
 /// the others arrive; put first, it would jump left the moment the pointer
 /// touched the row.
@@ -26,14 +25,6 @@ pub fn RowActions(
     /// on rows that *are* history.
     #[props(default = false)]
     forgettable: bool,
-    /// Whether every row of this list is bookmarked — the Starred face, and
-    /// the places, which are the same list seen twice.
-    ///
-    /// There a star toggle would be a lit glyph on every row that has to be
-    /// pressed to make something go away — which is a bin, drawn as a star. So
-    /// it is drawn as a bin.
-    #[props(default = false)]
-    starred: bool,
     /// Whether this row is a folder, which can be made the one this window is
     /// in. A document cannot: it is read, not stood in.
     #[props(default = false)]
@@ -44,7 +35,8 @@ pub fn RowActions(
     #[props(default = false)]
     root: bool,
     /// Whether this root is one of the places, rather than the folder this
-    /// window is in. Going up moves whichever of the two the row belongs to.
+    /// window is in. Going up moves whichever of the two the row belongs to,
+    /// and a place is the one that can be taken off its list.
     #[props(default = false)]
     place: bool,
 ) -> Element {
@@ -129,21 +121,19 @@ pub fn RowActions(
                 }
             }
 
-            if starred {
+            if place {
                 button {
                     class: "left-sidebar-row-action left-sidebar-row-action-shown",
-                    "data-qm-tooltip": if place { t!("sidebar.row_actions.remove_from_places").to_string() } else { t!("sidebar.row_actions.remove_from_starred").to_string() },
+                    title: t!("sidebar.row_actions.remove_from_places").to_string(),
                     onclick: {
                         let path = path.clone();
                         move |evt: Event<MouseData>| {
                             evt.stop_propagation();
-                            crate::bookmarks::toggle_bookmark(&path);
+                            crate::bookmarks::remove_place(&path);
                         }
                     },
                     Icon { name: IconName::Trash, size: 16 }
                 }
-            } else {
-                BookmarkButton { path: path.clone(), size: 12 }
             }
         }
     }

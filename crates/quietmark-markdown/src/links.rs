@@ -1,61 +1,11 @@
-//! Which hrefs name a local document, and which documents a source links to.
-//!
-//! One rule, read in two places: the post-processing pass uses it to turn an
-//! anchor into an in-app link, and [`document_links`] uses it to list the
-//! documents a source points at — so what a reader can click and what is
-//! listed as a link are the same set.
+//! Which hrefs name a local document: the post-processing pass uses it to
+//! turn an anchor into an in-app link.
 
 use lol_html::{element, Settings};
 use std::path::Path;
 
 use crate::rewrite::rewrite;
 use crate::urls::{file_url_to_path, has_foreign_scheme};
-use crate::{frontmatter, line_endings, RenderOptions, SourceRange};
-
-/// A link to another Markdown document, as a click on it would open it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DocumentLink {
-    /// The path the link opens, relative to the directory of the document it
-    /// was written in unless it is absolute. A `file:` URL arrives as a path.
-    pub path: String,
-    /// The part after `#`, as written.
-    pub fragment: Option<String>,
-    /// Whether it was written as `[[target]]`.
-    pub wiki: bool,
-    /// Where it was written, lines counted in the whole file.
-    pub range: SourceRange,
-}
-
-/// Every link in `markdown` that opens a Markdown document, in document
-/// order.
-///
-/// What counts as a link is what the parser made one under `options`: a
-/// `[x](y)` inside code is not listed, a reference-style link is listed where
-/// it is used, and a wiki link is listed only while wiki links are on. Images
-/// and links written as raw HTML are not listed.
-pub fn document_links(markdown: impl AsRef<str>, options: &RenderOptions) -> Vec<DocumentLink> {
-    let markdown = line_endings::normalize(markdown.as_ref());
-    let (_, body, frontmatter_lines) = frontmatter::extract_and_render_frontmatter(&markdown);
-    let links = match crate::engine::links(&body, frontmatter_lines, options) {
-        Ok(links) => links,
-        Err(error) => {
-            tracing::debug!(%error, "Could not read the links of a document");
-            return Vec::new();
-        }
-    };
-    links
-        .into_iter()
-        .filter_map(|link| {
-            let local = local_link(&link.href)?;
-            local.is_markdown().then(|| DocumentLink {
-                path: local.path,
-                fragment: local.fragment.map(str::to_string),
-                wiki: link.wiki,
-                range: link.range,
-            })
-        })
-        .collect()
-}
 
 /// An href that names something on the filesystem.
 pub(crate) struct LocalLink<'a> {

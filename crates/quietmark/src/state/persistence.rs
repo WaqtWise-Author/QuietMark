@@ -96,7 +96,9 @@ impl From<&AppState> for PersistedState {
     fn from(state: &AppState) -> Self {
         let sidebar = state.sidebar.read();
         Self {
-            directory: sidebar.primary_root().cloned(),
+            // The window's own folder and never a bookmark standing in for it,
+            // which would come back as the folder the window is in.
+            directory: sidebar.roots.temps().last().cloned(),
             temps: sidebar.roots.temps().to_vec(),
             theme: *state.current_theme.read(),
             content_full_width: *state.content_full_width.read(),

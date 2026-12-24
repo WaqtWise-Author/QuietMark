@@ -35,7 +35,6 @@ pub fn activate_palette_row(mut state: AppState, index: usize) {
     state.close_palette();
     match row {
         Some(crate::components::palette::Row::Document(visit)) => state.open_file(&visit.path),
-        Some(crate::components::palette::Row::Starred(path)) => state.open_file(&path),
         Some(crate::components::palette::Row::File(path)) => state.open_file(&path),
         Some(crate::components::palette::Row::Place(path)) => state.add_root(&path),
         Some(crate::components::palette::Row::Command(action)) => dispatch_action(&action, state),

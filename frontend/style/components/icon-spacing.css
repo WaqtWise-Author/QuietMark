@@ -17,8 +17,7 @@
   gap: var(--icon-gap-sm);
 }
 .left-sidebar-root-group-action,
-.left-sidebar-row-action,
-.left-sidebar-row-actions .bookmark-button {
+.left-sidebar-row-action {
   flex: none;
   min-width: calc(28px + 16px * var(--icon-growth));
   min-height: calc(28px + 16px * var(--icon-growth));

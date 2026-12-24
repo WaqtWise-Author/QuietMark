@@ -128,7 +128,7 @@ pub fn FileExplorer() -> Element {
                 class: "left-sidebar-add-root",
                 onclick: move |_| {
                     if let Some(dir) = rfd::FileDialog::new().pick_folder() {
-                        crate::bookmarks::toggle_bookmark(dir);
+                        crate::bookmarks::add_place(dir);
                     }
                 },
                 Icon { name: IconName::FolderPlus, size: 16 }
@@ -365,7 +365,6 @@ fn RootSubtree(
                 rootable: group == Group::Bookmark,
                 root: true,
                 place: group == Group::Bookmark,
-                starred: group == Group::Bookmark,
             }
         }
 

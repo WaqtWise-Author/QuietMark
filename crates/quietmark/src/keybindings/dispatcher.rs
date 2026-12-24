@@ -148,8 +148,6 @@ pub fn dispatch_action(action: &Action, mut state: AppState) {
         // rather than to whichever the panel happened to be showing.
         Action::FocusPlaces => face_to(&mut state, crate::state::Face::Places),
         Action::FocusRecent => face_to(&mut state, crate::state::Face::Recent),
-        Action::FocusStarred => face_to(&mut state, crate::state::Face::Starred),
-        Action::FocusLinks => face_to(&mut state, crate::state::Face::Links),
         Action::FocusContent => state.focus_content(),
 
         Action::CursorDown => dispatch_cursor_move(&mut state, CursorDirection::Down),
@@ -182,7 +180,6 @@ pub fn dispatch_action(action: &Action, mut state: AppState) {
         Action::FileOpen => open_picked_file(&mut state),
         Action::FileOpenDirectory => add_picked_directory(&mut state),
         Action::FileSetParentAsRoot => set_parent_of_current_file_as_root(&mut state),
-        Action::FileToggleBookmark => toggle_bookmark_on_cursor_or_current(&mut state),
         Action::FileOpenLink => open_link_from_cursor(&mut state, false),
         Action::FileOpenLinkInNewWindow => open_link_from_cursor(&mut state, true),
         Action::FilePreviewLink => preview_link_at_cursor(),
@@ -200,8 +197,6 @@ pub fn dispatch_action(action: &Action, mut state: AppState) {
 
         Action::SidebarFacePlaces => face_to(&mut state, crate::state::Face::Places),
         Action::SidebarFaceRecent => face_to(&mut state, crate::state::Face::Recent),
-        Action::SidebarFaceStarred => face_to(&mut state, crate::state::Face::Starred),
-        Action::SidebarFaceLinks => face_to(&mut state, crate::state::Face::Links),
         Action::SidebarFaceNext => step_face(&mut state, true),
         Action::SidebarFacePrev => step_face(&mut state, false),
         Action::SidebarToggleShowAllFiles => toggle_show_all_files(&mut state),

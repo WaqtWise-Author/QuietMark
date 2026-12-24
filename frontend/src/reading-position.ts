@@ -9,6 +9,7 @@
  * the same question again, so it is drawn from here too.
  */
 
+import { releaseDestination } from "./scroll-destination";
 import { drawScrollIndicator } from "./scroll-indicator";
 
 /**
@@ -172,6 +173,92 @@ function drawHits(row: HTMLElement, colours: string[]): void {
  */
 const HEADING_MARGIN = 4;
 
+/**
+ * Which heading the reader is inside, as an index into `offsets`: how far down
+ * the document each heading is, in document order. `-1` with no headings.
+ *
+ * That is the last heading to have passed the top of the view. The headings of
+ * the last screen never get there, though: the document stops scrolling first.
+ * Left to the rule they would never be the one being read, and the line would
+ * stand still at an earlier section with the end of the document on screen. So
+ * the scrolling that is left once the last heading that can reach the top has
+ * reached it is shared out among them, in the order and in the proportion they
+ * are written, and the end of the document is the last one's.
+ */
+export function headingAt(
+  offsets: readonly number[],
+  scrollTop: number,
+  maxScroll: number,
+): number {
+  if (offsets.length === 0) {
+    return -1;
+  }
+  const line = scrollTop + HEADING_MARGIN;
+  // Above the first heading there is no heading to be inside, so the first
+  // one stands in: the reader is in the document it opens.
+  let reachable = 0;
+  offsets.forEach((offset, index) => {
+    if (offset <= maxScroll + HEADING_MARGIN) {
+      reachable = index;
+    }
+  });
+  let current = 0;
+  for (let index = 0; index <= reachable; index += 1) {
+    if (offsets[index] <= line) {
+      current = index;
+    }
+  }
+  // A document that does not scroll says nothing by where it is.
+  if (current < reachable || maxScroll <= 0) {
+    return current;
+  }
+  const start = Math.min(offsets[reachable], maxScroll);
+  const span = offsets[offsets.length - 1] - start;
+  for (let index = reachable + 1; index < offsets.length; index += 1) {
+    const share = (offsets[index] - start) / span;
+    if (start + share * (maxScroll - start) <= line) {
+      current = index;
+    }
+  }
+  return current;
+}
+
+/**
+ * The heading the reader asked to be taken to, for as long as they are there.
+ *
+ * Several headings of the last screen are all reached by scrolling to the same
+ * place, the end, so where the view stands cannot say which of them was asked
+ * for. What was asked for does.
+ */
+let chosen: { id: string; arrived: boolean } | null = null;
+
+/** Mark `id` as the section being read once the view is where it leads. */
+export function chooseHeading(id: string): void {
+  chosen = { id, arrived: false };
+  refreshReadingPosition();
+}
+
+/** The chosen heading, if the view is standing where going to it ends. */
+function chosenHeading(
+  headings: readonly { id: string; offset: number }[],
+  scrollTop: number,
+  maxScroll: number,
+): string | null {
+  const target = chosen && headings.find(({ id }) => id === chosen?.id);
+  if (!chosen || !target) {
+    return null;
+  }
+  const there = Math.abs(scrollTop - Math.min(target.offset, maxScroll)) <= HEADING_MARGIN;
+  if (there) {
+    chosen.arrived = true;
+    return target.id;
+  }
+  if (chosen.arrived) {
+    chosen = null;
+  }
+  return null;
+}
+
 let scheduled = false;
 
 /**
@@ -295,21 +382,29 @@ function update(): void {
     return;
   }
 
-  const fold = content.getBoundingClientRect().top + HEADING_MARGIN;
-  let currentId: string | null = null;
+  // The ticks and the rows name the same headings, so each is measured once.
+  const top = content.getBoundingClientRect().top + content.clientTop - content.scrollTop;
+  const measuredIds = new Set<string>();
+  const headings: { id: string; offset: number }[] = [];
   for (const mark of marks) {
     const id = mark.dataset.heading;
-    const heading = id ? document.getElementById(id) : null;
+    const heading = id && !measuredIds.has(id) ? document.getElementById(id) : null;
     if (!id || !heading) {
       continue;
     }
-    // Above the first heading there is no heading to be inside, so the first
-    // one stands in: the reader is in the document it opens.
-    currentId ??= id;
-    if (heading.getBoundingClientRect().top <= fold) {
-      currentId = id;
-    }
+    measuredIds.add(id);
+    headings.push({ id, offset: heading.getBoundingClientRect().top - top });
   }
+  const maxScroll = content.scrollHeight - content.clientHeight;
+  const currentId =
+    chosenHeading(headings, content.scrollTop, maxScroll) ??
+    headings[
+      headingAt(
+        headings.map(({ offset }) => offset),
+        content.scrollTop,
+        maxScroll,
+      )
+    ]?.id;
 
   const visibleIds = area?.querySelector(".contents-toc[data-filtered-headings]")
     ? new Set(Array.from(marks, (mark) => mark.dataset.heading ?? ""))
@@ -360,11 +455,23 @@ export function refreshReadingPosition(): void {
 function scrollThroughLine(event: WheelEvent): void {
   if (event.ctrlKey || !(event.target instanceof Element)) return;
   if (event.target.closest(".contents-gutter")) {
+    // The wheel is not over the document, which is where a journey under way
+    // listens for the reader taking over.
+    releaseDestination();
     scroller()?.scrollBy({ top: event.deltaY });
   }
 }
 
+/** A journey the reader takes over is not on its way to a heading any more. */
+function abandonChoice(): void {
+  if (chosen && !chosen.arrived) {
+    chosen = null;
+  }
+}
+
 export function setupReadingPosition(): void {
+  document.addEventListener("wheel", abandonChoice, { capture: true, passive: true });
+  document.addEventListener("touchstart", abandonChoice, { capture: true, passive: true });
   document.addEventListener("wheel", scrollThroughLine, { passive: true });
   window.addEventListener("resize", refreshReadingPosition, { passive: true });
   refreshReadingPosition();

@@ -169,6 +169,29 @@
   transform: translateX(20px);
 }
 
+/* Track and knob are only grounds, and forced colors paint every ground alike. */
+@media (forced-colors: active) {
+  .toggle-switch {
+    border: 1px solid ButtonText;
+    forced-color-adjust: none;
+    background: ButtonFace;
+  }
+
+  .toggle-switch::after {
+    top: 3px;
+    left: 3px;
+    background: ButtonText;
+  }
+
+  .toggle-switch:checked {
+    background: Highlight;
+  }
+
+  .toggle-switch:checked::after {
+    background: HighlightText;
+  }
+}
+
 /* Segmented choice */
 .segmented {
   display: flex;
@@ -333,12 +356,9 @@
   }
 }
 
-@media (max-width: 680px) {
-  .preference-row:has(.segmented) {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
+/* Beside the navigation, the two columns run out of room well before the
+   navigation gives up its own. */
+@media (max-width: 860px) {
   .preference-item:has(> .slider-input) {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 14px;
@@ -346,6 +366,13 @@
     > .preference-reset-line {
       grid-column: 1;
     }
+  }
+}
+
+@media (max-width: 680px) {
+  .preference-row:has(.segmented) {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .segmented {

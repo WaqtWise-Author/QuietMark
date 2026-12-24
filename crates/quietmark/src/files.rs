@@ -1,6 +1,6 @@
 //! The files under the folder a window is working in.
 //!
-//! The palette can offer the history, what is starred and the places kept,
+//! The palette can offer the history and the places kept,
 //! because those are short lists the app already holds. What it could not
 //! offer is the document that has never been opened — and that is most of a
 //! repository. This is that list: everything under the window's own folder,

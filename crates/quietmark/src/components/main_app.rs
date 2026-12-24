@@ -1,10 +1,12 @@
 use crate::ipc::OpenEvent;
+use crate::roots::{Origin, Roots};
 use crate::state::Document;
 use crate::window::settings;
 
 use dioxus::desktop::window;
 
 use dioxus::prelude::*;
+use std::path::{Path, PathBuf};
 
 // ============================================================================
 // MainApp component
@@ -73,7 +75,7 @@ pub fn MainApp() -> Element {
                     .into_iter()
                     .collect()
             } else {
-                restored
+                holding(restored, document.file())
             }
         }
     };
@@ -91,5 +93,33 @@ pub fn MainApp() -> Element {
             sidebar_zoom_level: sidebar_pref.zoom_level,
             zoom_level: zoom_pref.zoom_level,
         }
+    }
+}
+
+/// The folders to come back to, less those that say nothing about `file`.
+///
+/// A window opened on a document is where that document is, the same as one
+/// that was open already when the document arrived.
+fn holding(restored: Vec<PathBuf>, file: Option<&Path>) -> Vec<PathBuf> {
+    let mut roots = Roots::new(Vec::new(), restored);
+    if let Some(file) = file {
+        let decision = roots.decide(file, Origin::Implicit);
+        roots.apply(&decision);
+    }
+    roots.temps().to_vec()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_window_opened_on_a_document_is_in_that_documents_folder() {
+        let restored = || vec![PathBuf::from("/a")];
+        let opened = |file| holding(restored(), Some(Path::new(file)));
+
+        assert_eq!(opened("/b/x.md"), [PathBuf::from("/b")]);
+        assert_eq!(opened("/a/sub/x.md"), restored());
+        assert_eq!(holding(restored(), None), restored());
     }
 }

@@ -40,11 +40,12 @@ pub fn Rail(on_peek: EventHandler<Face>) -> Element {
     rsx! {
         div {
             class: "left-rail",
+            "data-qm-tooltip-side": "true",
             class: if showing { "open" },
             // Dwell, not entry: passing over the rail on the way somewhere
             // else leaves before this fires, and nothing opens. The rail
             // itself peeks whatever face is current; a glyph peeks its own,
-            // which is what makes resting on Starred worth doing while the
+            // which is what makes resting on Recent worth doing while the
             // panel is showing the places.
             onmouseenter: move |_| peek(dwell, on_peek, face),
             onmouseleave: move |_| {
@@ -61,15 +62,6 @@ pub fn Rail(on_peek: EventHandler<Face>) -> Element {
                 on_dwell: move |_| peek(dwell, on_peek, Face::Places),
             }
             RailButton {
-                icon: IconName::Star,
-                label: t!("sidebar.rail.starred").to_string(),
-                active: showing && face == Face::Starred,
-                held: held && face == Face::Starred,
-                on_click: move |_| clicked(state, on_peek, clicks, Face::Starred),
-                on_double_click: move |_| double_clicked(state, on_peek, clicks, Face::Starred),
-                on_dwell: move |_| peek(dwell, on_peek, Face::Starred),
-            }
-            RailButton {
                 icon: IconName::History,
                 label: t!("sidebar.rail.recent").to_string(),
                 active: showing && face == Face::Recent,
@@ -77,15 +69,6 @@ pub fn Rail(on_peek: EventHandler<Face>) -> Element {
                 on_click: move |_| clicked(state, on_peek, clicks, Face::Recent),
                 on_double_click: move |_| double_clicked(state, on_peek, clicks, Face::Recent),
                 on_dwell: move |_| peek(dwell, on_peek, Face::Recent),
-            }
-            RailButton {
-                icon: IconName::Link,
-                label: t!("sidebar.rail.links").to_string(),
-                active: showing && face == Face::Links,
-                held: held && face == Face::Links,
-                on_click: move |_| clicked(state, on_peek, clicks, Face::Links),
-                on_double_click: move |_| double_clicked(state, on_peek, clicks, Face::Links),
-                on_dwell: move |_| peek(dwell, on_peek, Face::Links),
             }
 
             div { class: "left-rail-spacer" }
@@ -285,7 +268,9 @@ fn RailButton(
             class: "left-rail-button",
             class: if active { "active" },
             class: if held { "held" },
-            title: "{label}",
+            // The face that is out answers for its glyph, and the note would
+            // come down on that face's own heading.
+            "data-qm-tooltip": if !active { "{label}" },
             "aria-label": "{label}",
             onclick: move |_| on_click.call(()),
             ondoubleclick: move |_| on_double_click.call(()),
@@ -340,8 +325,8 @@ mod tests {
     #[test]
     fn with_a_click_to_pin_a_click_holds_the_face() {
         assert_eq!(
-            click(PinPanelOn::Click, false, Face::Places, Face::Starred),
-            Press::Hold(Face::Starred)
+            click(PinPanelOn::Click, false, Face::Places, Face::Recent),
+            Press::Hold(Face::Recent)
         );
         assert_eq!(
             click(PinPanelOn::Click, true, Face::Places, Face::Recent),
@@ -364,7 +349,7 @@ mod tests {
             Press::Nothing
         );
         assert_eq!(
-            double_click(PinPanelOn::Click, false, Face::Places, Face::Starred),
+            double_click(PinPanelOn::Click, false, Face::Places, Face::Recent),
             Press::Nothing
         );
     }
@@ -372,8 +357,8 @@ mod tests {
     #[test]
     fn with_a_double_click_to_pin_a_click_peeks_a_panel_that_is_not_held() {
         assert_eq!(
-            click(PinPanelOn::DoubleClick, false, Face::Places, Face::Starred),
-            Press::Peek(Face::Starred)
+            click(PinPanelOn::DoubleClick, false, Face::Places, Face::Recent),
+            Press::Peek(Face::Recent)
         );
         assert_eq!(
             click(PinPanelOn::DoubleClick, false, Face::Places, Face::Places),
@@ -400,8 +385,8 @@ mod tests {
     #[test]
     fn with_a_double_click_to_pin_a_double_click_holds_the_face() {
         assert_eq!(
-            double_click(PinPanelOn::DoubleClick, false, Face::Places, Face::Starred),
-            Press::Hold(Face::Starred)
+            double_click(PinPanelOn::DoubleClick, false, Face::Places, Face::Recent),
+            Press::Hold(Face::Recent)
         );
         assert_eq!(
             double_click(PinPanelOn::DoubleClick, false, Face::Places, Face::Places),

@@ -1,10 +1,9 @@
 //! A few results of a slow reading kept in memory by what was read, and read
 //! again in the background when they go stale.
 //!
-//! The folder listings ([`crate::files`]) and the backlink searches
-//! ([`crate::backlinks`]) are both answered this way: a window asks for a
-//! reading and draws what is kept, a thread of its own does the reading, and
-//! the window is told when it is done.
+//! The folder listings ([`crate::files`]) are answered this way: a window asks
+//! for a reading and draws what is kept, a thread of its own does the reading,
+//! and the window is told when it is done.
 
 use parking_lot::RwLock;
 use std::collections::HashMap;
@@ -59,6 +58,7 @@ impl<K: Clone + Eq + Hash, V> KeptIndex<K, V> {
             .map(|kept| &kept.value)
     }
 
+    #[cfg(test)]
     pub fn era(&self) -> u64 {
         self.era
     }

@@ -2,7 +2,7 @@
    Panel faces
    =================================
 
-   Files, Recent and Starred are three views of the same panel; the rail is
+   Files and Recent are two views of the same panel; the rail is
    what switches them. */
 
 .left-sidebar-face {
@@ -150,11 +150,6 @@
 /* What a row can do is drawn only under the pointer, on the row it acts on,
    and it stands where the clock was: the row is the same width either way, so
    nothing shifts under the hand. */
-/* The controls keep a star's worth of room whether or not there is a star in
-   it, so the clock beside them ends at the same place on every row: a column
-   of times that steps left and right depending on what each row happens to
-   carry is not a column. Under the pointer it opens out — and the clock, which
-   is what the room was being kept level for, has gone by then. */
 .left-sidebar-row-actions {
   display: flex;
   flex: none;
@@ -163,18 +158,10 @@
   justify-content: flex-end;
   gap: 2px;
   padding-left: 6px;
-  width: calc(28px + 10px * var(--icon-growth));
 }
 
-.left-sidebar-tree-node-content:hover .left-sidebar-row-actions {
-  width: auto;
-}
-
-/* Nothing at rest — except a star that is *on*. The others are things the row
-   can be made to do; a lit star is something the row already is, and a state
-   that only appears when pointed at is a state nobody can see. */
-.left-sidebar-row-action,
-.left-sidebar-row-actions .bookmark-button {
+/* Nothing at rest — except the bin of a folder that was kept. */
+.left-sidebar-row-action {
   /* Not drawn at rest. Every rule that follows describes how one of these
      looks, never whether it is there — that answer lives here and in the one
      rule below it. */
@@ -182,8 +169,6 @@
 }
 
 .left-sidebar-tree-node-content:hover .left-sidebar-row-action,
-.left-sidebar-tree-node-content:hover .left-sidebar-row-actions .bookmark-button,
-.left-sidebar-row-actions .bookmark-button.bookmarked,
 .left-sidebar-row-action-shown {
   display: flex;
 }
@@ -219,67 +204,9 @@
   color: var(--copy-button-success-fg);
 }
 
-/* The star sits in the same row of controls and answers to the same scale. */
-.left-sidebar-row-actions .bookmark-button {
-  width: calc(28px + 10px * var(--icon-growth));
-  height: calc(28px + 10px * var(--icon-growth));
-  padding: 0;
-  opacity: var(--opacity-muted);
-}
-
-.left-sidebar-row-actions .bookmark-button:hover {
-  opacity: 1;
-  background: var(--beam-hover);
-}
-
-.left-sidebar-row-actions .bookmark-button.bookmarked {
-  opacity: var(--opacity-hover);
-}
-
-/* --- Links ------------------------------------------------------------ */
-
-.left-sidebar-links-row {
-  position: relative;
-}
-
-/* Where the document links here: the line it is written on, a step quieter
-   than the name it belongs to and indented under it, with the link itself
-   picked out by weight rather than by colour. */
-.left-sidebar-links-excerpt {
-  padding: 4px 12px 6px 36px;
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
-  color: var(--text-secondary);
-  opacity: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast) ease,
-    opacity var(--transition-normal) ease;
-}
-
-.left-sidebar-links-excerpt:hover {
-  background-color: var(--bg-row-hover);
-  opacity: 1;
-}
-
-.left-sidebar-links-excerpt mark {
-  background: none;
-  color: var(--text-color);
-  font-weight: 600;
-}
-
 /* Quiet at rest is not absent from the keyboard. Reveal the existing action
    group on focus, just as on hover, without changing the row's height. */
-.left-sidebar-tree-node-content:focus-within .left-sidebar-row-actions {
-  width: auto;
-}
-
-.left-sidebar-tree-node-content:focus-within .left-sidebar-row-action,
-.left-sidebar-tree-node-content:focus-within .left-sidebar-row-actions .bookmark-button {
+.left-sidebar-tree-node-content:focus-within .left-sidebar-row-action {
   display: flex;
 }
 
@@ -288,55 +215,29 @@
 }
 
 .left-sidebar-row-action:focus-visible,
-.left-sidebar-row-actions .bookmark-button:focus-visible,
 .left-sidebar-root-group-action:focus-visible {
   opacity: 1;
   outline: var(--focus-ring);
   outline-offset: -2px;
 }
 
-/* Keep one entry to the actions in the tab sequence at rest. Once focused,
-   the row expands and all the other buttons become reachable. */
-.left-sidebar-row-actions > .left-sidebar-row-action:first-child {
+.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-action {
   display: flex;
-  opacity: 0;
-  flex: none;
-  pointer-events: none;
-}
-
-.left-sidebar-tree-node-content:hover
-  .left-sidebar-row-actions
-  > .left-sidebar-row-action:first-child,
-.left-sidebar-tree-node-content:focus-within
-  .left-sidebar-row-actions
-  > .left-sidebar-row-action:first-child {
   opacity: 1;
-  pointer-events: auto;
 }
 
-.left-sidebar-row-actions:has(.bookmark-button.bookmarked, .left-sidebar-row-action-shown):not(
-    :focus-within
-  )
-  > .left-sidebar-row-action:first-child:not(.left-sidebar-row-action-shown) {
+/* Keep one entry to the actions in the tab sequence at rest: the first of
+   them, unseen, taking no room and no press. Said only of a row at rest, so
+   that no other rule has to take it back — a row that is pointed at, focused
+   or under the keyboard's cursor lays every one of them out side by side. */
+.left-sidebar-tree-node-content:not(:hover, :focus-within, .keyboard-focused)
+  .left-sidebar-row-action:first-child:not(.left-sidebar-row-action-shown) {
+  display: flex;
   position: absolute;
+  opacity: 0;
   pointer-events: none;
-}
-
-.left-sidebar-tree-node-content:hover
-  .left-sidebar-row-actions
-  > .left-sidebar-row-action:first-child {
-  position: static;
-  pointer-events: auto;
-}
-
-.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-actions {
-  width: auto;
-}
-
-.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-action,
-.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-actions .bookmark-button {
-  display: flex;
-  opacity: 1;
+  /* Out at once: what it would fade over is the end of the row's name. */
+  transition: none;
 }
 
 @container left-panel (max-width: 190px) {
@@ -345,8 +246,7 @@
     overflow-x: auto;
   }
 
-  .left-sidebar-row-action,
-  .left-sidebar-row-actions .bookmark-button {
+  .left-sidebar-row-action {
     flex-shrink: 0;
   }
 }

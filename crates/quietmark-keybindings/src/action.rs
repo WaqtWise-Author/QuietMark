@@ -82,16 +82,13 @@ pub enum Action {
     // Focus — keyboard-only. One per face of the panel, so that a reader can
     // reach the list they want rather than the one the panel happens to be on.
     FocusPlaces,
-    FocusStarred,
     FocusRecent,
-    FocusLinks,
     FocusContent,
 
     // File (4) — MenuId: Open, OpenDirectory, Preferences, RevealInFinder
     FileOpen,
     FileOpenDirectory,
     FileSetParentAsRoot,
-    FileToggleBookmark,
     FileOpenLink,
     FileOpenLinkInNewWindow,
     FilePreviewLink,
@@ -123,8 +120,6 @@ pub enum Action {
     SidebarToggleShowAllFiles,
     SidebarFacePlaces,
     SidebarFaceRecent,
-    SidebarFaceStarred,
-    SidebarFaceLinks,
     SidebarFaceNext,
     SidebarFacePrev,
 
@@ -235,9 +230,7 @@ pub const ACTION_GROUPS: &[(&str, &[Action])] = &[
         "Focus",
         &[
             Action::FocusPlaces,
-            Action::FocusStarred,
             Action::FocusRecent,
-            Action::FocusLinks,
             Action::FocusContent,
         ],
     ),
@@ -247,7 +240,6 @@ pub const ACTION_GROUPS: &[(&str, &[Action])] = &[
             Action::FileOpen,
             Action::FileOpenDirectory,
             Action::FileSetParentAsRoot,
-            Action::FileToggleBookmark,
             Action::FileOpenLink,
             Action::FileOpenLinkInNewWindow,
             Action::FilePreviewLink,
@@ -291,8 +283,6 @@ pub const ACTION_GROUPS: &[(&str, &[Action])] = &[
             Action::SidebarToggleShowAllFiles,
             Action::SidebarFacePlaces,
             Action::SidebarFaceRecent,
-            Action::SidebarFaceStarred,
-            Action::SidebarFaceLinks,
             Action::SidebarFaceNext,
             Action::SidebarFacePrev,
         ],
@@ -375,7 +365,6 @@ impl Action {
             Self::FileOpen => "Open File\u{2026}",
             Self::FileOpenDirectory => "Open Directory\u{2026}",
             Self::FileSetParentAsRoot => "Make This the Window's Folder",
-            Self::FileToggleBookmark => "Toggle Star",
             Self::FilePreferences => "Preferences\u{2026}",
             Self::FileRevealInFinder => "Reveal in File Explorer",
             Self::FilePrint => "Print\u{2026}",
@@ -391,8 +380,6 @@ impl Action {
             Self::SidebarToggleShowAllFiles => "Show All Files",
             Self::SidebarFacePlaces => "Show Places",
             Self::SidebarFaceRecent => "Show Recent",
-            Self::SidebarFaceStarred => "Show Starred",
-            Self::SidebarFaceLinks => "Show Links",
             Self::SidebarFaceNext => "Next Face",
             Self::SidebarFacePrev => "Previous Face",
 
@@ -439,7 +426,6 @@ pub const COMMAND_ACTIONS: &[Action] = &[
     Action::FileOpen,
     Action::FileOpenDirectory,
     Action::FileSetParentAsRoot,
-    Action::FileToggleBookmark,
     Action::FilePreferences,
     Action::FileRevealInFinder,
     Action::FilePrint,
@@ -449,8 +435,6 @@ pub const COMMAND_ACTIONS: &[Action] = &[
     Action::SidebarToggleShowAllFiles,
     Action::SidebarFacePlaces,
     Action::SidebarFaceRecent,
-    Action::SidebarFaceStarred,
-    Action::SidebarFaceLinks,
     Action::SidebarFaceNext,
     Action::SidebarFacePrev,
     Action::ThemeSetLight,
@@ -583,14 +567,11 @@ action_strings! {
     WindowToggleDistractionFreeFullScreen => "window.toggle_distraction_free_full_screen",
     WindowReload => "window.reload",
     FocusPlaces => "focus.places",
-    FocusStarred => "focus.starred",
     FocusRecent => "focus.recent",
-    FocusLinks => "focus.links",
     FocusContent => "focus.content",
     FileOpen => "file.open",
     FileOpenDirectory => "file.open_directory",
     FileSetParentAsRoot => "file.set_parent_as_root",
-    FileToggleBookmark => "file.toggle_bookmark",
     FileOpenLink => "file.open_link",
     FileOpenLinkInNewWindow => "file.open_link_in_new_window",
     FilePreviewLink => "file.preview_link",
@@ -614,8 +595,6 @@ action_strings! {
     SidebarToggleShowAllFiles => "sidebar.toggle_show_all_files",
     SidebarFacePlaces => "sidebar.face_places",
     SidebarFaceRecent => "sidebar.face_recent",
-    SidebarFaceStarred => "sidebar.face_starred",
-    SidebarFaceLinks => "sidebar.face_links",
     SidebarFaceNext => "sidebar.face_next",
     SidebarFacePrev => "sidebar.face_prev",
     ThemeSetLight => "theme.set_light",
@@ -656,7 +635,7 @@ mod tests {
 
     #[test]
     fn all_actions_count() {
-        assert_eq!(all_actions().len(), 99);
+        assert_eq!(all_actions().len(), 94);
     }
 
     #[test]
@@ -668,6 +647,11 @@ mod tests {
             "changes.next",
             "changes.prev",
             "changes.mark_read",
+            "file.toggle_bookmark",
+            "focus.starred",
+            "focus.links",
+            "sidebar.face_starred",
+            "sidebar.face_links",
         ] {
             assert!(old.parse::<Action>().is_err(), "{old}");
         }
@@ -717,10 +701,6 @@ mod tests {
             Action::CopyCode
         );
         assert_eq!(
-            "file.toggle_bookmark".parse::<Action>().unwrap(),
-            Action::FileToggleBookmark
-        );
-        assert_eq!(
             "content.open_viewer".parse::<Action>().unwrap(),
             Action::ContentOpenViewer
         );
@@ -729,7 +709,6 @@ mod tests {
     #[test]
     fn action_groups_include_new_actions() {
         let actions = all_actions();
-        assert!(actions.contains(&Action::FileToggleBookmark));
         assert!(actions.contains(&Action::ContentOpenViewer));
     }
 

@@ -44,7 +44,9 @@
 .preferences-page-body {
   display: flex;
   flex: 1;
-  overflow: hidden;
+  /* The sheet beside the navigation is a card on the window's ground, as the
+     page is in the main window: ground on every side of it. */
+  padding: 0 var(--card-gap) var(--card-gap) 0;
   min-height: 0;
 }
 
@@ -125,9 +127,14 @@
   padding: 0 clamp(16px, 4vw, 36px) 36px;
   min-height: 0;
   border: 1px solid var(--beam-line);
-  border-width: 1px 0 0 1px;
-  border-radius: 18px 0 0;
+  border-radius: var(--radius-card);
   background: var(--beam-sheet);
+  box-shadow: var(--beam-card-shadow);
+}
+
+/* The scroller is the card itself, and a scrollbar is not cut to its corners. */
+.preferences-settings::-webkit-scrollbar-track {
+  margin-block: var(--radius-card);
 }
 
 /* The pane's own name, which is all the header carries: an edit is applied as
@@ -143,6 +150,11 @@
   padding: 22px 0 12px;
   margin: 0 auto 4px;
   background: var(--beam-sheet);
+  /* Past the column on both sides: a selected card is ringed outside its own
+     edge, and the ring would pass beside the title rather than under it. */
+  box-shadow:
+    -8px 0 var(--beam-sheet),
+    8px 0 var(--beam-sheet);
   /* Centred on the same measure as the pane below it, or the title would
      hang off the left of the settings it names. */
   width: 100%;
@@ -163,6 +175,7 @@
 @media (max-width: 680px) {
   .preferences-page-body {
     flex-direction: column;
+    padding-left: var(--card-gap);
   }
 
   .preferences-nav {
@@ -171,6 +184,8 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding: 8px;
+    /* Its scrollbar runs along the bottom, clear of the card below. */
+    margin-bottom: 6px;
   }
 
   .preferences-nav .nav-tab {
@@ -184,8 +199,6 @@
   }
 
   .preferences-settings {
-    border-left: 0;
-    border-radius: 0;
     padding-inline: 16px;
   }
 

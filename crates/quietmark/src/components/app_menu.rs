@@ -38,7 +38,6 @@ pub fn AppMenu(on_close: EventHandler<()>) -> Element {
         Popover {
             backdrop_class: "context-menu-backdrop",
             class: "context-menu app-context-menu",
-            style: "position: absolute; left: 12px; top: var(--header-height);".to_string(),
             contain_clicks: true,
             on_close: move |_| close(),
 
@@ -93,10 +92,6 @@ pub fn AppMenu(on_close: EventHandler<()>) -> Element {
                 } }
                 ContextMenuItem { label: t!("commands.window.reload").to_string(), shortcut: shortcut("window.reload"), icon: Some(IconName::Refresh), disabled: !has_file, on_click: move |_| {
                     state.reload_document();
-                    close();
-                } }
-                ContextMenuItem { label: t!("commands.file.toggle_bookmark").to_string(), shortcut: shortcut("file.toggle_bookmark"), icon: Some(IconName::Star), disabled: !has_file, on_click: move |_| {
-                    crate::keybindings::dispatcher::dispatch_action(&crate::keybindings::Action::FileToggleBookmark, state);
                     close();
                 } }
                 ContextMenuItem { label: t!("app_menu.file.reveal_in_finder").to_string(), shortcut: shortcut("file.reveal_in_finder"), icon: Some(IconName::Folder), disabled: !has_file, on_click: { let f = current_file.clone(); move |_| {

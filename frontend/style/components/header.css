@@ -45,8 +45,7 @@
 /* The glyph is drawn in the quiet ink, the target is not small: nothing is
    painted around it until the pointer is there. */
 .nav-button,
-.theme-toggle,
-.header .bookmark-button {
+.theme-toggle {
   flex: none;
   display: flex;
   align-items: center;
@@ -66,8 +65,7 @@
 
 .nav-button:hover,
 .nav-button.active,
-.theme-toggle:hover,
-.header .bookmark-button:hover {
+.theme-toggle:hover {
   background: var(--beam-hover);
   color: var(--beam-ink);
 }
@@ -77,8 +75,7 @@
 }
 
 .nav-button:focus-visible,
-.theme-toggle:focus-visible,
-.header .bookmark-button:focus-visible {
+.theme-toggle:focus-visible {
   outline: var(--focus-ring);
   outline-offset: -2px;
 }
@@ -106,10 +103,6 @@
   opacity: 1;
 }
 
-.header .bookmark-button.bookmarked {
-  color: var(--beam-link);
-}
-
 .header .copy-button.copied {
   color: var(--copy-button-success-fg);
 }
@@ -135,6 +128,10 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  /* A trail longer than the row is cut at its own edge, and at its far end:
+     what stays is the document's name. */
+  justify-content: flex-end;
+  overflow: hidden;
   height: var(--hit-size);
   padding: 0 10px;
   border: none;
@@ -157,8 +154,10 @@
 }
 
 .breadcrumb-label .file-name {
-  flex: 0 1 auto;
-  min-width: 0;
+  /* The folders give way first; the name only when it alone is too long,
+     less the room its arrow stands in. */
+  flex: 0 0 auto;
+  max-width: calc(100% - 28px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -17,8 +17,8 @@ Rendered content includes headings and heading IDs, paragraphs, lists, blockquot
 Reading and navigation features include:
 
 - Heading Contents and document-level Find.
-- File explorer, saved places, recent history, fuzzy-search command palette, local-link navigation, link previews, and backlinks.
-- Bookmarks, highlights, notes, pinned searches, and reading positions.
+- File explorer, saved places, recent history, fuzzy-search command palette, local-link navigation, and link previews.
+- Highlights, notes, pinned searches, and reading positions.
 - Copy text, code, tables, images, selections, and the complete original Markdown source (including syntax and frontmatter).
 - Math/diagram/image child windows, image capture/copy, and document-focused printing.
 
@@ -138,7 +138,7 @@ Configuration and runtime records use platform-specific directories under the `q
 | Keyboard presets and overrides | `keys.toml` |
 | Preferences window dimensions | `preferences-window.json` (logical width/height only) |
 | Reader state | `state.json` |
-| Bookmarks and saved places | `bookmarks.json` |
+| Saved places (bookmarked folders) | `bookmarks.json` |
 | Visits and reading positions | `visits.json` |
 | Pinned searches | `pinned-searches.json` |
 | Highlights and notes | Per-document records, managed by `highlights.rs` and `highlights/` |

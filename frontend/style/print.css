@@ -95,6 +95,11 @@
     color: #1f2328 !important;
   }
 
+  /* Headings and bold text carry an ink of their own on screen. */
+  .markdown-body :is(h1, h2, h3, h4, h5, strong) {
+    color: inherit !important;
+  }
+
   /* WebKit skips CSS backgrounds when printing by default; force them
      so code blocks, alerts, and table stripes keep their colors. */
   .markdown-body,

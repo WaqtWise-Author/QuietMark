@@ -465,7 +465,13 @@ mod tests {
         );
         // …and the group with no such parent drawn in it has nowhere to go.
         assert_eq!(
-            find_parent_dir(&(Group::Flat, PathBuf::from("/w/quietmark/docs")), &items),
+            find_parent_dir(
+                &(
+                    Group::Day(crate::visits::Bucket::Today),
+                    PathBuf::from("/w/quietmark/docs")
+                ),
+                &items
+            ),
             None
         );
     }

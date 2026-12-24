@@ -153,7 +153,7 @@ At minimum, verify these reader contracts after a change that touches the corres
 **Copy, annotations, file watching, and print**
 
 - Verify copy text/code/table/image and complete Markdown source including frontmatter.
-- Verify bookmarks, saved places, highlights, notes, pinned searches, reading positions, and persistence after restart.
+- Verify saved places, highlights, notes, pinned searches, reading positions, and persistence after restart.
 - Modify an open file and confirm reload updates the content without losing the intended reading anchor.
 - Verify print output includes document content but excludes tabs, temporary chrome, and transient zoom feedback.
 

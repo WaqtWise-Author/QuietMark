@@ -172,16 +172,6 @@ fn weekday_name(weekday: Weekday) -> String {
     .into_owned()
 }
 
-/// When `path` was last read, if it ever was.
-pub fn last_read(path: &Path) -> Option<DateTime<Local>> {
-    VISITS
-        .read()
-        .items
-        .iter()
-        .find(|visit| visit.path == path)
-        .map(|visit| visit.at)
-}
-
 /// When something under `dir` was last read, if anything ever was.
 ///
 /// A folder is not read; the documents in it are. The newest of those is what

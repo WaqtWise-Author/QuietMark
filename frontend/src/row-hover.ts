@@ -17,6 +17,9 @@ const MARGIN = 8;
 /** The rows that can carry one, and the element holding the name in each. */
 const ROW = ".left-sidebar-tree-node-content";
 const LABEL = ".left-sidebar-tree-label";
+/** The row's own controls. Each says what it does in a note of its own, in the
+    same place, so the pointer on one of them is not asking for the name. */
+const ACTIONS = ".left-sidebar-row-actions";
 
 let note: HTMLElement | null = null;
 let shown: Element | null = null;
@@ -72,7 +75,7 @@ function onOver(event: MouseEvent): void {
   }
   const row = target.closest<HTMLElement>(ROW);
   const label = row?.querySelector<HTMLElement>(LABEL);
-  if (!row || !label || !truncated(label)) {
+  if (!row || !label || target.closest(ACTIONS) || !truncated(label)) {
     hide();
     return;
   }

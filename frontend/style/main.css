@@ -18,7 +18,6 @@
 @import url("./components/document-name.css");
 @import url("./components/matched.css");
 @import url("./components/row-hover.css");
-@import url("./components/buttons/bookmark.css");
 @import url("./components/context-menu/base.css");
 @import url("./components/context-menu/content.css");
 
@@ -37,7 +36,6 @@
 @import url("./components/left-rail.css");
 @import url("./components/left-sidebar.css");
 @import url("./components/left-sidebar/faces.css");
-@import url("./components/left-sidebar/starred.css");
 
 /* Content area */
 @import url("./components/content.css");

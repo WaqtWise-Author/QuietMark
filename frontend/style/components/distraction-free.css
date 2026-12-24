@@ -8,6 +8,8 @@
 .main-area.distraction-free.full-screen-search > .header {
   display: flex;
   position: absolute;
+  /* Over the strip that brings the contents line out, which crosses it. */
+  z-index: calc(var(--z-dropdown) + 1);
   top: 12px;
   right: 16px;
   width: min(600px, calc(100% - 32px));

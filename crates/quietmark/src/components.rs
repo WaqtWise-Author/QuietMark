@@ -1,6 +1,5 @@
 pub mod app;
 pub mod app_menu;
-pub mod bookmark_button;
 pub mod content;
 pub mod context_menu;
 pub mod document_name;

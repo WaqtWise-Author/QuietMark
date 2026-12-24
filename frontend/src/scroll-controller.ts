@@ -3,6 +3,7 @@
 /// Provides programmatic scroll control for the content area,
 /// called from Rust via document::eval().
 
+import { chooseHeading } from "./reading-position";
 import {
   afterScroll,
   releaseDestination,
@@ -133,6 +134,7 @@ export function toElement(target: Element, block: ScrollLogicalPosition = "start
 export function toHeading(id: string): void {
   const target = document.getElementById(id);
   if (target) {
+    chooseHeading(id);
     toElement(target, "start");
   }
 }

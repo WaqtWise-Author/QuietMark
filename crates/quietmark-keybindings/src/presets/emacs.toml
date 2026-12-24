@@ -39,17 +39,12 @@
 "Ctrl+x Ctrl+c" = "app.quit"
 "Ctrl+g" = "cancel"
 "Escape" = "cancel"
-"Ctrl+x r m" = "file.toggle_bookmark"
 "Cmd+1" = "sidebar.face_places"
 "Cmd+2" = "sidebar.face_recent"
-"Cmd+3" = "sidebar.face_starred"
-"Cmd+4" = "sidebar.face_links"
 "Cmd+k" = "palette.open"
 "Ctrl+x t" = "contents.toggle"
 "Ctrl+x p" = "focus.places"
-"Ctrl+x s" = "focus.starred"
 "Ctrl+x r" = "focus.recent"
-"Ctrl+x l" = "focus.links"
 
 [content]
 "Cmd+Shift+h" = "highlight.add"

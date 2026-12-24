@@ -3,9 +3,8 @@ use crate::keybindings::KeyContext;
 /// What the keyboard is in.
 ///
 /// The panel is one place, whichever of its faces is showing: the keys that
-/// walk a list of documents are the same keys whether the list is a tree, a
-/// history or a set of stars, so they are bound once and the face decides what
-/// they walk.
+/// walk a list of documents are the same keys whether the list is a tree or
+/// a history, so they are bound once and the face decides what they walk.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FocusedPanel {
     #[default]

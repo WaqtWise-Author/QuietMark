@@ -24,6 +24,14 @@
   padding: 6px;
 }
 
+/* The app's own menu, hung from the button that opens it. Fixed, like the
+   others, so the card the button stands on does not cut it off; no place is
+   given, so it falls where it would have stood in the header's row. */
+.app-context-menu {
+  align-self: flex-start;
+  margin: calc(var(--header-height) - 9px) 0 0 -2px;
+}
+
 /* Menu items */
 .context-menu-item {
   min-height: calc(40px + 14px * var(--icon-growth));

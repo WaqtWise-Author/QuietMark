@@ -166,10 +166,12 @@
      is a near-black (lemon is `#291d00`) that the page swallows — and
      `bgColor-attention-muted`, at 15% alpha, is too faint to catch the eye.
      The `-emphasis` values are mid-tone in every theme, so one ratio works
-     everywhere. */
+     everywhere but in Beam, whose own are full tones. Said here for every
+     theme, or a page would inherit the interface's. */
+  --reading-highlight-opacity: 45%;
   --search-highlight: color-mix(
     in srgb,
-    var(--data-lemon-color-emphasis) var(--reading-highlight-opacity, 45%),
+    var(--data-lemon-color-emphasis) var(--reading-highlight-opacity),
     transparent
   );
   --search-active-outline: var(--focus-outline-color);
@@ -191,27 +193,27 @@
 
   --pinned-green: color-mix(
     in srgb,
-    var(--data-green-color-emphasis) var(--reading-highlight-opacity, 45%),
+    var(--data-green-color-emphasis) var(--reading-highlight-opacity),
     transparent
   );
   --pinned-blue: color-mix(
     in srgb,
-    var(--data-blue-color-emphasis) var(--reading-highlight-opacity, 45%),
+    var(--data-blue-color-emphasis) var(--reading-highlight-opacity),
     transparent
   );
   --pinned-pink: color-mix(
     in srgb,
-    var(--data-pink-color-emphasis) var(--reading-highlight-opacity, 45%),
+    var(--data-pink-color-emphasis) var(--reading-highlight-opacity),
     transparent
   );
   --pinned-orange: color-mix(
     in srgb,
-    var(--data-orange-color-emphasis) var(--reading-highlight-opacity, 45%),
+    var(--data-orange-color-emphasis) var(--reading-highlight-opacity),
     transparent
   );
   --pinned-purple: color-mix(
     in srgb,
-    var(--data-purple-color-emphasis) var(--reading-highlight-opacity, 45%),
+    var(--data-purple-color-emphasis) var(--reading-highlight-opacity),
     transparent
   );
 
@@ -228,6 +230,7 @@
 /* Beam, wherever it is worn: by the interface always, and by the page when it
    is the theme chosen for reading. */
 [data-theme$="_beam"] {
+  --reading-highlight-opacity: 18%;
   --heading-color: var(--beam-ink);
   --text-secondary: var(--beam-muted);
   --hover-bg: var(--beam-hover);

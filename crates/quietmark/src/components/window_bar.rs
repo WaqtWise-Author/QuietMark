@@ -97,7 +97,7 @@ fn LiveWindowButtons(maximizable: bool) -> Element {
         div {
             class: "window-buttons",
             // A press here is a button's, not the start of a drag.
-            onmousedown: move |event| event.stop_propagation(),
+            onmousedown: move |event| crate::components::popover::contain_press(&event),
             ondoubleclick: move |event| event.stop_propagation(),
             button {
                 r#type: "button",

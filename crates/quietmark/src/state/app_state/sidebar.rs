@@ -16,15 +16,12 @@ pub enum Face {
     #[default]
     Places,
     Recent,
-    Starred,
-    /// The documents that link to the one on screen.
-    Links,
 }
 
 impl Face {
     /// The faces in the order the rail draws them, which is the order the
     /// keyboard steps through them.
-    pub const ORDER: [Face; 4] = [Face::Places, Face::Starred, Face::Recent, Face::Links];
+    pub const ORDER: [Face; 2] = [Face::Places, Face::Recent];
 
     /// The next face along, wrapping. `forward` is down the rail.
     pub fn step(self, forward: bool) -> Face {
@@ -54,9 +51,6 @@ pub enum Group {
     Current,
     /// One of the folders kept, which every window has.
     Bookmark,
-    /// A face whose rows are one list with no groups in it: Starred, and the
-    /// documents that link here.
-    Flat,
     /// One day of the history. The same document is a row under every day it
     /// was read on — which is what the history is for — so, as with a folder
     /// that is in both of the tree's groups, the day is part of what names
@@ -254,41 +248,6 @@ impl AppState {
         self.sidebar.write().face = face;
     }
 
-    /// Open a document picked out of the panel at one of its lines.
-    ///
-    /// For a row that stands for a place in the document rather than for the
-    /// whole of it — a link written on that line — so the document opens
-    /// there rather than where the reader last left it.
-    pub fn open_from_panel_at(&mut self, path: impl AsRef<Path>, line: u32) {
-        let path = path.as_ref();
-        let already_open = self.current_file().as_deref() == Some(path);
-        self.open_from_panel(path);
-        if !already_open {
-            self.pending_scroll_anchor
-                .set(Some(crate::scroll_anchor::ScrollAnchor {
-                    line,
-                    fraction: 0.0,
-                }));
-        }
-    }
-
-    /// The folder to look for links to the document on screen in, and that
-    /// document: the deepest root holding it, or failing that the window's
-    /// own folder.
-    ///
-    /// `None` while no document is open, or when there is no folder to look
-    /// in at all.
-    pub fn backlinks_scope(&self) -> Option<(PathBuf, PathBuf)> {
-        let target = self.current_file()?;
-        let sidebar = self.sidebar.read();
-        let root = sidebar
-            .roots
-            .covering(&target)
-            .or_else(|| sidebar.primary_root())?
-            .clone();
-        Some((root, target))
-    }
-
     /// Show a face and put the keyboard in it.
     ///
     /// Asking for a face by key is asking to use it, and a face that came out
@@ -422,10 +381,8 @@ mod tests {
 
     #[test]
     fn the_faces_step_in_the_order_the_rail_draws_them() {
-        assert_eq!(Face::Places.step(true), Face::Starred);
-        assert_eq!(Face::Starred.step(true), Face::Recent);
-        assert_eq!(Face::Recent.step(true), Face::Links);
-        assert_eq!(Face::Links.step(true), Face::Places);
+        assert_eq!(Face::Places.step(true), Face::Recent);
+        assert_eq!(Face::Recent.step(true), Face::Places);
     }
 
     #[test]

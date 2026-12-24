@@ -4,7 +4,6 @@ use crate::text::t;
 use dioxus::prelude::*;
 
 use crate::components::app_menu::AppMenu;
-use crate::components::bookmark_button::BookmarkButton;
 use crate::components::find::HeaderFind;
 use crate::components::header::breadcrumb_menu::Breadcrumb;
 use crate::components::icon::{Icon, IconName};
@@ -94,11 +93,8 @@ pub fn Header() -> Element {
                     class: "file-action-buttons",
                     hidden: finding,
 
-                    // Bookmark, copy path, and reload buttons (shown on hover)
+                    // Copy path, copy document and reload buttons (shown on hover)
                     if let Some(path) = file_path {
-                        // Bookmark button
-                        BookmarkButton { path: path.to_path_buf() }
-
                         button {
                             class: "nav-button copy-button",
                             class: if *is_copied.read() { "copied" },

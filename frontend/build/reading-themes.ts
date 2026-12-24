@@ -79,7 +79,6 @@ export function readingThemeTokens(p: (typeof palettes)[number]): Record<string,
     "control-borderColor-active": accent,
     "focus-outline-color": accent,
     "selection-bgColor": mix(p.canvas, accent, 0.2),
-    "reading-highlight-opacity": "18%",
   };
   const semantic = {
     accent: p.accent,

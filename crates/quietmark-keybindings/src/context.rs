@@ -13,9 +13,8 @@ pub enum KeyContext {
     Content,
     /// The panel, whichever of its faces is showing. There used to be one of
     /// these per face; the keys that walk a list of documents are the same
-    /// keys whether the list is a tree, a history or a set of stars, and
-    /// having to bind them three times was three chances to bind them
-    /// differently.
+    /// keys whether the list is a tree or a history, and having to bind them
+    /// twice was two chances to bind them differently.
     Sidebar,
     Search,
     Palette,

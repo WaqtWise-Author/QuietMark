@@ -50,8 +50,6 @@ pub enum Row {
     Command(Action),
     /// Somewhere to go back to.
     Document(Visit),
-    /// A document that was kept, whether or not it has been read lately.
-    Starred(PathBuf),
     /// A folder to work in.
     Place(PathBuf),
     /// A document under the folder this window is working in, read or not.
@@ -68,7 +66,6 @@ impl Row {
         match self {
             Self::Command(_) => "Commands",
             Self::Document(_) => "Recent",
-            Self::Starred(_) => "Starred",
             Self::Place(_) => "Places",
             Self::File(_) => "Files",
         }
@@ -78,7 +75,6 @@ impl Row {
         match self {
             Self::Command(_) => t!("palette.group.commands").to_string(),
             Self::Document(_) => t!("palette.group.recent").to_string(),
-            Self::Starred(_) => t!("palette.group.starred").to_string(),
             Self::Place(_) => t!("palette.group.places").to_string(),
             Self::File(_) => t!("palette.group.files").to_string(),
         }
@@ -89,7 +85,7 @@ impl Row {
         match self {
             Self::Command(_) => None,
             Self::Document(visit) => Some(&visit.path),
-            Self::Starred(path) | Self::Place(path) | Self::File(path) => Some(path),
+            Self::Place(path) | Self::File(path) => Some(path),
         }
     }
 
@@ -97,19 +93,16 @@ impl Row {
         match self {
             Self::Command(_) => IconName::Command,
             Self::Document(_) => IconName::File,
-            Self::Starred(_) => IconName::StarFilled,
             Self::Place(_) => IconName::Bookmark,
             Self::File(_) => IconName::FileSearch,
         }
     }
 
-    /// What tells this row apart from every other in the list: a document
-    /// can be in the history and starred at once, and is two rows then.
+    /// What tells this row apart from every other in the list.
     fn key(&self) -> String {
         match self {
             Self::Command(action) => format!("command:{action}"),
             Self::Document(visit) => format!("document:{}", visit.path.display()),
-            Self::Starred(path) => format!("starred:{}", path.display()),
             Self::Place(path) => format!("place:{}", path.display()),
             Self::File(path) => format!("file:{}", path.display()),
         }
@@ -126,8 +119,6 @@ impl Row {
 pub struct Sources<'a> {
     /// The reading history, newest first.
     pub visits: &'a [Visit],
-    /// The documents starred.
-    pub starred: &'a [PathBuf],
     /// The folders kept.
     pub places: &'a [PathBuf],
     /// The files under the folder this window is in, once they are listed.
@@ -155,15 +146,14 @@ fn ranked_commands(query: &Query, cap: usize) -> Vec<Action> {
     best(ranked, cap)
 }
 
-/// The whole list for `query`: commands, the history, the stars, the places,
-/// and the files under the folder this window is in.
+/// The whole list for `query`: commands, the history, the places, and the
+/// files under the folder this window is in.
 ///
 /// Commands lead because a typed query that names one names it exactly. The
 /// history follows, because that is what the palette opens on and what it is
-/// mostly for. The stars and the places come next and only once something is
-/// typed: they are short lists the reader already knows by heart, so putting
-/// them above an untyped history would push the answer down the screen for
-/// nothing. The files come last because they are the longest list and the
+/// mostly for. The places come next and only once something is typed: they are
+/// a short list the reader already knows by heart, so putting it above an
+/// untyped history would push the answer down the screen for nothing. The files come last because they are the longest list and the
 /// least particular — everything under the folder, whether or not anyone has
 /// ever opened it.
 ///
@@ -191,20 +181,11 @@ pub fn rows_for(sources: Sources<'_>, query: &str) -> Vec<Row> {
         .into_iter()
         .cloned()
         .map(Row::Document);
-    let stars = kept_paths(sources.starred, &query, sources.current)
-        .into_iter()
-        .map(Row::Starred);
-    // A place is a folder, so the exclusion can never fire here; passing it
-    // anyway keeps the two kept lists the same call.
-    let folders = kept_paths(sources.places, &query, sources.current)
+    let folders = matching_places(sources.places, &query)
         .into_iter()
         .map(Row::Place);
 
-    let mut rows: Vec<Row> = commands
-        .chain(documents)
-        .chain(stars)
-        .chain(folders)
-        .collect();
+    let mut rows: Vec<Row> = commands.chain(documents).chain(folders).collect();
 
     // Last, and against the rows already found: a document that is in the
     // history is offered by the history, and offering it again under another
@@ -227,17 +208,16 @@ pub fn rows_for(sources: Sources<'_>, query: &str) -> Vec<Row> {
     rows
 }
 
-/// The starred documents or the kept places a query names, less `except`.
+/// The kept places a query names.
 ///
-/// Nothing until something is typed: these are short lists the reader keeps,
+/// Nothing until something is typed: this is a short list the reader keeps,
 /// and the palette opens on the history.
-fn kept_paths(paths: &[PathBuf], query: &Query, except: Option<&Path>) -> Vec<PathBuf> {
+fn matching_places(paths: &[PathBuf], query: &Query) -> Vec<PathBuf> {
     if query.is_empty() {
         return Vec::new();
     }
     let ranked = paths
         .iter()
-        .filter(|path| Some(path.as_path()) != except)
         .filter_map(|path| Some((query.rank_path(path)?, path)));
     best(ranked, MAX_KEPT).into_iter().cloned().collect()
 }
@@ -274,13 +254,12 @@ fn files_for(listing: Option<&Listing>, query: &Query, shown: &HashSet<PathBuf>)
 /// thing to the key that moves onto it and to the click that takes it.
 pub fn current_rows(state: &AppState) -> Vec<Row> {
     let visits = VISITS.read();
-    let (starred, places) = kept();
+    let places = crate::bookmarks::BOOKMARKS.read().places();
     let listing = window_files(state);
     let document = state.document.read();
     rows_for(
         Sources {
             visits: &visits.items,
-            starred: &starred,
             places: &places,
             files: listing.as_deref(),
             current: document.file(),
@@ -348,7 +327,7 @@ pub fn step_cursor(cursor: usize, len: usize, forward: bool) -> usize {
 /// typed the rows are the visits, newest first and less the document on
 /// screen, so the common gesture is two keys — open, return, and the document
 /// read before this one is back. Typing narrows every list the window can
-/// offer — the commands, the history, the stars, the places, and the files
+/// offer — the commands, the history, the places, and the files
 /// under the folder this window is in — with one rule, [`crate::fuzzy`]'s, so
 /// that a query means the same thing wherever it lands and the best answer is
 /// the first row.
@@ -551,19 +530,6 @@ fn parent_label(path: &std::path::Path) -> String {
     crate::utils::paths::parent_label(path)
 }
 
-/// What the reader kept, as two lists: the starred documents and the places.
-pub fn kept() -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let bookmarks = crate::bookmarks::BOOKMARKS.read();
-    let (places, starred): (Vec<_>, Vec<_>) = bookmarks
-        .items
-        .iter()
-        .partition(|bookmark| bookmark.is_dir());
-    (
-        starred.into_iter().map(|b| b.path.clone()).collect(),
-        places.into_iter().map(|b| b.path.clone()).collect(),
-    )
-}
-
 /// Drawn here rather than in each screen that offers them, so that the list
 /// the welcome page expands in place and the list `Cmd+K` floats over are the same
 /// list — the same order, the same rows, the same cursor.
@@ -673,7 +639,6 @@ mod tests {
         let keys: Vec<String> = [
             Row::Command(Action::SearchOpen),
             Row::Document(visit(path)),
-            Row::Starred(PathBuf::from(path)),
             Row::Place(PathBuf::from(path)),
             Row::File(PathBuf::from(path)),
         ]
@@ -685,7 +650,6 @@ mod tests {
             [
                 "command:search.open",
                 "document:/a/b.md",
-                "starred:/a/b.md",
                 "place:/a/b.md",
                 "file:/a/b.md",
             ]
@@ -698,7 +662,6 @@ mod tests {
         let icons: Vec<IconName> = [
             Row::Command(Action::SearchOpen),
             Row::Document(visit(path)),
-            Row::Starred(PathBuf::from(path)),
             Row::Place(PathBuf::from(path)),
             Row::File(PathBuf::from(path)),
         ]
@@ -710,7 +673,6 @@ mod tests {
             [
                 IconName::Command,
                 IconName::File,
-                IconName::StarFilled,
                 IconName::Bookmark,
                 IconName::FileSearch,
             ]
@@ -731,21 +693,13 @@ mod tests {
         assert_eq!(step_cursor(5, 0, false), 0);
     }
 
-    fn kept_paths() -> (Vec<PathBuf>, Vec<PathBuf>) {
-        (
-            vec![PathBuf::from("/kept/spec.md")],
-            vec![PathBuf::from("/work/spec-project")],
-        )
+    fn kept_places() -> Vec<PathBuf> {
+        vec![PathBuf::from("/work/spec-project")]
     }
 
-    fn sources<'a>(
-        visits: &'a [Visit],
-        starred: &'a [PathBuf],
-        places: &'a [PathBuf],
-    ) -> Sources<'a> {
+    fn sources<'a>(visits: &'a [Visit], places: &'a [PathBuf]) -> Sources<'a> {
         Sources {
             visits,
-            starred,
             places,
             files: None,
             current: None,
@@ -764,12 +718,12 @@ mod tests {
     #[test]
     fn an_empty_query_lists_the_history_alone() {
         let visits = vec![visit("/docs/README.md"), visit("/docs/CHANGELOG.md")];
-        let (starred, places) = kept_paths();
+        let places = kept_places();
         let listed = listing("/docs", &["/docs/UNREAD.md"]);
         let rows = rows_for(
             Sources {
                 files: Some(&listed),
-                ..sources(&visits, &starred, &places)
+                ..sources(&visits, &places)
             },
             "",
         );
@@ -784,7 +738,7 @@ mod tests {
         let visits: Vec<Visit> = (0..MAX_ROWS * 2)
             .map(|at| visit(&format!("/docs/note-{at}.md")))
             .collect();
-        let rows = rows_for(sources(&visits, &[], &[]), "");
+        let rows = rows_for(sources(&visits, &[]), "");
 
         assert_eq!(rows.len(), MAX_ROWS);
     }
@@ -795,7 +749,7 @@ mod tests {
         let rows = rows_for(
             Sources {
                 current: Some(Path::new("/docs/README.md")),
-                ..sources(&visits, &[], &[])
+                ..sources(&visits, &[])
             },
             "",
         );
@@ -811,7 +765,7 @@ mod tests {
         let rows = rows_for(
             Sources {
                 current: Some(Path::new("/docs/note-0.md")),
-                ..sources(&visits, &[], &[])
+                ..sources(&visits, &[])
             },
             "",
         );
@@ -823,13 +777,12 @@ mod tests {
     fn the_open_document_stays_out_of_every_list() {
         let open = PathBuf::from("/work/spec.md");
         let visits = vec![visit("/work/spec.md")];
-        let starred = vec![open.clone()];
         let listed = listing("/work", &["/work/spec.md"]);
         let rows = rows_for(
             Sources {
                 files: Some(&listed),
                 current: Some(open.as_path()),
-                ..sources(&visits, &starred, &[])
+                ..sources(&visits, &[])
             },
             "spec",
         );
@@ -840,25 +793,25 @@ mod tests {
     #[test]
     fn a_query_puts_commands_above_documents() {
         let visits = vec![visit("/docs/printing.md")];
-        let rows = rows_for(sources(&visits, &[], &[]), "print");
+        let rows = rows_for(sources(&visits, &[]), "print");
         assert_eq!(rows[0], Row::Command(Action::FilePrint));
         assert!(matches!(rows[1], Row::Document(_)));
     }
 
     #[test]
-    fn a_query_reaches_the_stars_and_the_places_too() {
+    fn a_query_reaches_the_places_too() {
         let visits = vec![visit("/docs/spec-notes.md")];
-        let (starred, places) = kept_paths();
-        let rows = rows_for(sources(&visits, &starred, &places), "spec");
+        let places = kept_places();
+        let rows = rows_for(sources(&visits, &places), "spec");
 
         let groups: Vec<_> = rows.iter().map(|row| row.group()).collect();
-        assert_eq!(groups, vec!["Recent", "Starred", "Places"]);
+        assert_eq!(groups, vec!["Recent", "Places"]);
     }
 
     #[test]
     fn what_the_query_does_not_name_stays_out() {
-        let (starred, places) = kept_paths();
-        let rows = rows_for(sources(&[], &starred, &places), "nothing like it");
+        let places = kept_places();
+        let rows = rows_for(sources(&[], &places), "nothing like it");
         assert!(rows.is_empty());
     }
 
@@ -882,18 +835,18 @@ mod tests {
     #[test]
     fn the_files_come_after_everything_the_reader_already_has() {
         let visits = vec![visit("/work/spec-notes.md")];
-        let (starred, places) = kept_paths();
+        let places = kept_places();
         let listed = listing("/work", &["/work/docs/spec-draft.md"]);
         let rows = rows_for(
             Sources {
                 files: Some(&listed),
-                ..sources(&visits, &starred, &places)
+                ..sources(&visits, &places)
             },
             "spec",
         );
 
         let groups: Vec<_> = rows.iter().map(|row| row.group()).collect();
-        assert_eq!(groups, vec!["Recent", "Starred", "Places", "Files"]);
+        assert_eq!(groups, vec!["Recent", "Places", "Files"]);
     }
 
     #[test]
@@ -903,7 +856,7 @@ mod tests {
         let rows = rows_for(
             Sources {
                 files: Some(&listed),
-                ..sources(&visits, &[], &[])
+                ..sources(&visits, &[])
             },
             "guide",
         );
@@ -942,7 +895,7 @@ mod tests {
     #[test]
     fn the_closest_match_leads_its_kind() {
         let visits = vec![visit("/docs/g-u-i-d-e-lines.md"), visit("/docs/guide.md")];
-        let rows = rows_for(sources(&visits, &[], &[]), "guide");
+        let rows = rows_for(sources(&visits, &[]), "guide");
 
         assert_eq!(rows[0], Row::Document(visits[1].clone()));
     }
@@ -962,7 +915,7 @@ mod tests {
         let rows = rows_for(
             Sources {
                 files: Some(&listed),
-                ..sources(&visits, &[], &[])
+                ..sources(&visits, &[])
             },
             "note",
         );

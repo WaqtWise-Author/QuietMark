@@ -115,7 +115,7 @@ fn MermaidCopyImageButton() -> Element {
                     const ctx = canvas.getContext('2d');
                     if (!ctx) { dioxus.send(null); return; }
                     ctx.scale(scale, scale);
-                    const bgColor = getComputedStyle(document.body)
+                    const bgColor = getComputedStyle(container)
                         .getPropertyValue('--bg-color').trim() || '#ffffff';
                     ctx.fillStyle = bgColor;
                     ctx.fillRect(0, 0, width, height);

@@ -153,7 +153,7 @@ pub fn SidebarContextMenu(
     on_open_in_new_window: EventHandler<()>,
     on_go_to_parent: EventHandler<()>,
     on_change_root_directory: EventHandler<()>,
-    on_toggle_bookmark: EventHandler<()>,
+    on_toggle_place: EventHandler<()>,
     on_copy_path: EventHandler<()>,
     on_reveal_in_finder: EventHandler<()>,
     on_reload: EventHandler<()>,
@@ -161,7 +161,7 @@ pub fn SidebarContextMenu(
     let shortcut = |action| shortcut_hint_for_context_action(KeyContext::Sidebar, action);
 
     let is_file = kind == SidebarItemKind::File;
-    let is_bookmarked = BOOKMARKS.read().contains(&path);
+    let is_place = BOOKMARKS.read().contains(&path);
 
     // Dynamic labels based on item kind
     let open_label = if is_file {
@@ -174,11 +174,10 @@ pub fn SidebarContextMenu(
     } else {
         t!("sidebar.context_menu.copy_directory_path").to_string()
     };
-    let bookmark_label = match (is_file, is_bookmarked) {
-        (true, true) => t!("sidebar.context_menu.remove_from_starred"),
-        (true, false) => t!("sidebar.context_menu.add_to_starred"),
-        (false, true) => t!("sidebar.context_menu.remove_from_places"),
-        (false, false) => t!("sidebar.context_menu.add_to_places"),
+    let place_label = if is_place {
+        t!("sidebar.context_menu.remove_from_places")
+    } else {
+        t!("sidebar.context_menu.add_to_places")
     };
 
     rsx! {
@@ -236,20 +235,16 @@ pub fn SidebarContextMenu(
 
             ContextMenuSeparator {}
 
-            // A folder that is kept is one of the places; a document that is
-            // kept is one of the stars. One list, two names, and the row says
-            // which of them it is about.
-            ContextMenuItem {
-                label: bookmark_label,
-                icon: Some(if is_file {
-                    if is_bookmarked { IconName::StarFilled } else { IconName::Star }
-                } else {
-                    IconName::Bookmark
-                }),
-                on_click: move |_| on_toggle_bookmark.call(()),
-            }
+            // Only a folder can be kept as a place.
+            if !is_file {
+                ContextMenuItem {
+                    label: place_label,
+                    icon: Some(IconName::Bookmark),
+                    on_click: move |_| on_toggle_place.call(()),
+                }
 
-            ContextMenuSeparator {}
+                ContextMenuSeparator {}
+            }
 
             ContextMenuItem {
                 label: copy_path_label,
@@ -360,10 +355,10 @@ pub fn SidebarContextMenuHost() -> Element {
         state.close_sidebar_context_menu();
     };
 
-    let handle_toggle_bookmark = {
+    let handle_toggle_place = {
         let path = path.clone();
         move |_| {
-            crate::bookmarks::toggle_bookmark(&path);
+            crate::bookmarks::toggle_place(&path);
             state.close_sidebar_context_menu();
         }
     };
@@ -379,7 +374,7 @@ pub fn SidebarContextMenuHost() -> Element {
             on_open_in_new_window: handle_open_in_new_window,
             on_go_to_parent: handle_go_to_parent,
             on_change_root_directory: handle_change_root_directory,
-            on_toggle_bookmark: handle_toggle_bookmark,
+            on_toggle_place: handle_toggle_place,
             on_copy_path: handle_copy_path,
             on_reveal_in_finder: handle_reveal_in_finder,
             on_reload: handle_reload,

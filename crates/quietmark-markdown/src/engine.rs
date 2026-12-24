@@ -14,7 +14,6 @@ mod annotate;
 mod code;
 mod hooks;
 mod lines;
-pub(crate) mod links;
 mod outline;
 mod reading;
 mod source_map;
@@ -145,23 +144,4 @@ pub(crate) fn render(
         headings,
         reading,
     })
-}
-
-/// The links of a document body, each with the href its anchor would carry.
-///
-/// Parsed with the same options as [`render`], so a construct that does not
-/// render as a link — a wiki link with wiki links off — is not listed as one.
-pub(crate) fn links(
-    body: &str,
-    frontmatter_lines: usize,
-    options: &RenderOptions,
-) -> Result<Vec<links::Link>, RenderError> {
-    let allocator = Allocator::new();
-    let document = Parser::with_options(&allocator, body, parser_options(options))
-        .parse()
-        .map_err(|error| RenderError::Parse(Box::new(error)))?;
-    Ok(links::collect(
-        &document,
-        &LineTable::new(body, frontmatter_lines),
-    ))
 }

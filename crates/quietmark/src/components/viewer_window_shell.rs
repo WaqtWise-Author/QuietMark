@@ -24,7 +24,7 @@ pub fn ViewerWindowShell(
                 div { class: "viewer-window-title", "{title}" }
                 div {
                     class: "viewer-window-controls",
-                    onmousedown: move |event| event.stop_propagation(),
+                    onmousedown: move |event| crate::components::popover::contain_press(&event),
                     ondoubleclick: move |event| event.stop_propagation(),
                     {controls}
                 }
