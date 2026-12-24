@@ -202,7 +202,7 @@ fn UserHighlightRow(
                         class: "color-palette-action color-palette-remove",
                         title: t!("contents.highlights.remove").to_string(),
                         onclick: remove,
-                        Icon { name: IconName::Trash, size: 18 }
+                        Icon { name: IconName::Trash, size: 20 }
                     }
                 }
             }

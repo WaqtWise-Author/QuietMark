@@ -13,8 +13,8 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-top: 12vh;
-  background: color-mix(in srgb, var(--bg-color) 45%, transparent);
+  padding-top: min(150px, 14vh);
+  background: var(--beam-scrim);
 }
 
 .palette {
@@ -23,22 +23,27 @@
   /* The welcome page's column, which is the same list on a page: one list, one
      width, whichever way it was opened. */
   width: min(720px, calc(100vw - 48px));
-  max-height: 60vh;
+  max-height: 66vh;
   overflow: hidden;
-  background: var(--bg-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-sizing: border-box;
+  padding: 10px;
+  background: var(--beam-panel);
+  border: 1px solid var(--beam-edge);
+  border-radius: 22px;
+  box-shadow: var(--beam-pop-shadow);
+  color: var(--beam-body);
 }
 
-/* The field is the only lined element here: it is being typed into, and a
-   text box that does not read as one is a box nobody types in. */
 .palette-field {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-secondary);
+  flex: none;
+  gap: 14px;
+  min-height: 54px;
+  padding: 0 10px 0 14px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--beam-line);
+  color: var(--beam-muted);
 }
 
 /* The same input the welcome page carries in the middle of its page, so it
@@ -49,29 +54,25 @@
   border: none;
   outline: none;
   background: transparent;
-  color: var(--text-color);
+  color: var(--beam-ink);
   font-family: inherit;
-  font-size: var(--font-size-base);
-}
-
-.palette-input::placeholder {
-  color: var(--text-secondary);
-  opacity: 1;
+  font-size: 19px;
 }
 
 .palette-rows {
   overflow-y: auto;
-  padding: 4px;
+  padding: 0;
 }
 
 .palette-row {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
-  color: var(--text-color);
+  align-items: center;
+  gap: 12px;
+  min-height: calc(46px + 14px * var(--icon-growth));
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  color: var(--beam-body);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -80,18 +81,14 @@
 /* The cursor is a surface, not a colour: the row under it is where return
    goes, and saying so needs no hue. It wears the same class the panel's rows
    and the contents' do, because it is the same thing being said. */
-.palette-row.keyboard-focused,
-.palette-row:hover {
-  background: var(--bg-secondary);
+.palette-row.keyboard-focused {
+  background: var(--beam-active);
+  color: var(--beam-ink);
 }
 
 .palette-row .icon {
-  align-self: center;
-  opacity: var(--opacity-muted);
-}
-
-.palette-row-name {
   flex-shrink: 0;
+  color: var(--beam-muted);
 }
 
 /* The folder the document sits in. Written left to right like the path it is:
@@ -103,34 +100,21 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  opacity: 1;
+  font-size: var(--font-size-md);
+  color: var(--beam-muted);
   text-align: right;
 }
 
 /* The word over each kind of row, the same device the panel's lists use. */
 .palette-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 10px 3px;
-  font-size: var(--font-size-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 1;
+  margin: 12px 14px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--beam-muted);
 }
 
 .palette-group:first-child {
-  margin-top: 2px;
-}
-
-.palette-group::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border-color);
+  margin-top: 8px;
 }
 
 /* What the row would have cost on the keyboard. It sits where a document
@@ -139,16 +123,15 @@
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  opacity: 1;
+  font-size: var(--font-size-md);
+  color: var(--beam-muted);
   text-align: right;
 }
 
 /* Something the list itself cannot say: that it is not the whole answer.
    Sits under the rows, quiet enough not to be mistaken for one. */
 .palette-note {
-  padding: 4px 10px 6px;
+  padding: 6px 14px;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
   opacity: 1;
@@ -156,12 +139,13 @@
 
 /* The way out of the short list and into the whole history. */
 .palette-row-all {
-  margin: 0 4px 4px;
-  color: var(--text-secondary);
+  flex: none;
+  margin-top: 6px;
+  color: var(--beam-link);
 }
 
 .palette-empty {
-  padding: 16px;
+  padding: 28px 16px;
   text-align: center;
   font-size: var(--font-size-md);
   color: var(--text-secondary);
@@ -178,9 +162,16 @@ button.palette-row {
   text-align: left;
 }
 
-button.palette-row.keyboard-focused,
-button.palette-row:hover {
-  background: var(--bg-secondary);
+button.palette-row:not(.keyboard-focused):hover {
+  background: var(--beam-hover);
+}
+
+button.palette-row.keyboard-focused {
+  background: var(--beam-active);
+}
+
+button.palette-row-all .icon {
+  color: inherit;
 }
 
 button.palette-row:focus-visible {
@@ -189,7 +180,7 @@ button.palette-row:focus-visible {
 }
 
 button.palette-row-all {
-  width: calc(100% - 8px);
+  width: 100%;
 }
 
 .palette-row-name {
@@ -197,8 +188,4 @@ button.palette-row-all {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.palette-row .icon {
-  flex-shrink: 0;
 }

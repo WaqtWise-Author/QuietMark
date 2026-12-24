@@ -235,13 +235,11 @@ pub fn open_or_focus_mermaid_window(source: String, theme: Theme) {
         let dom = VirtualDom::new_with_props(MermaidWindow, MermaidWindowProps { source, theme });
         let config = with_asset_protocol(Config::new())
             .with_menu(None)
-            .with_window(super::icon::apply_app_icon(
+            .with_window(super::icon::apply_app_icon(super::chrome::borderless(
                 WindowBuilder::new()
                     .with_title(t!("app.viewer_window.mermaid"))
-                    .with_theme(Some(super::native_palette_theme(
-                        crate::theme::resolve_color_theme(theme),
-                    ))),
-            ))
+                    .with_theme(Some(super::native_theme(theme))),
+            )))
             .with_custom_head(main_head())
             .with_custom_index(build_mermaid_window_index(theme));
 
@@ -266,13 +264,11 @@ pub fn open_or_focus_math_window(source: String, theme: Theme) {
         );
         let config = with_asset_protocol(Config::new())
             .with_menu(None)
-            .with_window(super::icon::apply_app_icon(
+            .with_window(super::icon::apply_app_icon(super::chrome::borderless(
                 WindowBuilder::new()
                     .with_title(t!("app.viewer_window.math"))
-                    .with_theme(Some(super::native_palette_theme(
-                        crate::theme::resolve_color_theme(theme),
-                    ))),
-            ))
+                    .with_theme(Some(super::native_theme(theme))),
+            )))
             .with_custom_head(main_head())
             .with_custom_index(build_math_window_index(theme));
 
@@ -298,13 +294,11 @@ pub fn open_or_focus_image_window(src: String, alt: Option<String>, theme: Theme
         );
         let config = with_asset_protocol(Config::new())
             .with_menu(None)
-            .with_window(super::icon::apply_app_icon(
+            .with_window(super::icon::apply_app_icon(super::chrome::borderless(
                 WindowBuilder::new()
                     .with_title(t!("app.viewer_window.image"))
-                    .with_theme(Some(super::native_palette_theme(
-                        crate::theme::resolve_color_theme(theme),
-                    ))),
-            ))
+                    .with_theme(Some(super::native_theme(theme))),
+            )))
             .with_custom_head(main_head())
             .with_custom_index(build_image_window_index(theme));
 

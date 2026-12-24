@@ -1,121 +1,91 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// An original GitHub theme or an QuietMark reading-palette adaptation.
+/// A theme for the document page.
 ///
-/// Each name has a matching token block in the generated frontend stylesheet.
-/// Original GitHub identifiers are preserved. Reading adaptations keep the
-/// same light/dark prefix so native controls, images and child views agree.
+/// The interface around the page is always Beam, in light or dark mode; these
+/// colour only the page. Each name has a matching token block in the generated
+/// frontend stylesheet, and carries its light/dark prefix so native controls,
+/// images and child views agree on which one it is.
 ///
-/// GitHub also ships a high-contrast pairing for the dimmed and colour-vision
-/// themes, applied when the operating system asks for increased contrast.
-/// Those are not offered as choices, here or on GitHub.
+/// The palettes QuietMark used to offer and no longer does are kept as aliases
+/// of the default of the same mode: a configuration naming one still loads,
+/// with everything else in it intact.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum ColorTheme {
     #[default]
+    LightBeam,
+    #[serde(
+        alias = "light_colorblind",
+        alias = "light_tritanopia",
+        alias = "light_solarized",
+        alias = "light_gruvbox",
+        alias = "light_rose_pine_dawn",
+        alias = "light_catppuccin_latte"
+    )]
     Light,
     LightBalancedContrast,
     LightHighContrast,
-    LightColorblind,
-    LightTritanopia,
+    DarkBeam,
+    #[serde(
+        alias = "dark_dimmed",
+        alias = "dark_colorblind",
+        alias = "dark_tritanopia",
+        alias = "dark_nord",
+        alias = "dark_gruvbox"
+    )]
     Dark,
-    DarkDimmed,
+    DarkBalancedContrast,
     DarkHighContrast,
-    DarkColorblind,
-    DarkTritanopia,
-    LightSolarized,
-    LightGruvbox,
-    LightRosePineDawn,
-    LightCatppuccinLatte,
-    DarkNord,
-    DarkGruvbox,
 }
 
 impl ColorTheme {
-    /// Display order, with balanced contrast between its two source palettes.
-    pub const ALL: [Self; 16] = [
+    /// Display order, with each balanced contrast between its two sources.
+    pub const ALL: [Self; 8] = [
+        Self::LightBeam,
         Self::Light,
         Self::LightBalancedContrast,
         Self::LightHighContrast,
-        Self::LightColorblind,
-        Self::LightTritanopia,
+        Self::DarkBeam,
         Self::Dark,
-        Self::DarkDimmed,
+        Self::DarkBalancedContrast,
         Self::DarkHighContrast,
-        Self::DarkColorblind,
-        Self::DarkTritanopia,
-        Self::LightSolarized,
-        Self::LightGruvbox,
-        Self::LightRosePineDawn,
-        Self::LightCatppuccinLatte,
-        Self::DarkNord,
-        Self::DarkGruvbox,
     ];
 
     /// The name the frontend knows this theme by, in `data-theme`.
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::LightBeam => "light_beam",
             Self::Light => "light",
             Self::LightBalancedContrast => "light_balanced_contrast",
             Self::LightHighContrast => "light_high_contrast",
-            Self::LightColorblind => "light_colorblind",
-            Self::LightTritanopia => "light_tritanopia",
+            Self::DarkBeam => "dark_beam",
             Self::Dark => "dark",
-            Self::DarkDimmed => "dark_dimmed",
+            Self::DarkBalancedContrast => "dark_balanced_contrast",
             Self::DarkHighContrast => "dark_high_contrast",
-            Self::DarkColorblind => "dark_colorblind",
-            Self::DarkTritanopia => "dark_tritanopia",
-            Self::LightSolarized => "light_solarized",
-            Self::LightGruvbox => "light_gruvbox",
-            Self::LightRosePineDawn => "light_rose_pine_dawn",
-            Self::LightCatppuccinLatte => "light_catppuccin_latte",
-            Self::DarkNord => "dark_nord",
-            Self::DarkGruvbox => "dark_gruvbox",
         }
     }
 
-    /// How the theme presents itself in the interface, in GitHub's wording.
+    /// How the theme presents itself in the interface.
     pub fn label(self) -> &'static str {
         match self {
+            Self::LightBeam => "Beam Light",
             Self::Light => "Light default",
             Self::LightBalancedContrast => "Light Balanced Contrast",
             Self::LightHighContrast => "Light high contrast",
-            Self::LightColorblind => "Light Protanopia & Deuteranopia",
-            Self::LightTritanopia => "Light Tritanopia",
+            Self::DarkBeam => "Beam Dark",
             Self::Dark => "Dark default",
-            Self::DarkDimmed => "Dark dimmed",
+            Self::DarkBalancedContrast => "Dark Balanced Contrast",
             Self::DarkHighContrast => "Dark high contrast",
-            Self::DarkColorblind => "Dark Protanopia & Deuteranopia",
-            Self::DarkTritanopia => "Dark Tritanopia",
-            Self::LightSolarized => "Solarized Light",
-            Self::LightGruvbox => "Gruvbox Light",
-            Self::LightRosePineDawn => "Rosé Pine Dawn",
-            Self::LightCatppuccinLatte => "Catppuccin Latte",
-            Self::DarkNord => "Nord",
-            Self::DarkGruvbox => "Gruvbox Dark",
-        }
-    }
-
-    /// A short palette description for the extra choices, without health claims.
-    pub fn description(self) -> Option<&'static str> {
-        match self {
-            Self::LightBalancedContrast => Some("Between default and high contrast"),
-            Self::LightSolarized => Some("Warm ivory, blue accents"),
-            Self::LightGruvbox => Some("Golden parchment, earthy ink"),
-            Self::LightRosePineDawn => Some("Rose-tinted paper, muted violet"),
-            Self::LightCatppuccinLatte => Some("Cool grey, purple accents"),
-            Self::DarkNord => Some("Blue-grey night, frost accents"),
-            Self::DarkGruvbox => Some("Warm charcoal, cream text"),
-            _ => None,
         }
     }
 
     /// Whether the theme paints a dark canvas.
     ///
-    /// A light theme is a legitimate choice for dark mode — GitHub offers the
-    /// whole list in both slots — so this asks the theme, never the mode it
-    /// was chosen for. The stylesheet decides the same way, off the name.
+    /// A light theme is a legitimate choice for dark mode, so this asks the
+    /// theme, never the mode it was chosen for. The stylesheet decides the
+    /// same way, off the name.
     pub fn is_dark(self) -> bool {
         self.as_str().starts_with("dark")
     }
@@ -124,18 +94,6 @@ impl ColorTheme {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn serializes_as_the_frontend_name() {
-        assert_eq!(
-            serde_json::to_string(&ColorTheme::DarkDimmed).unwrap(),
-            r#""dark_dimmed""#
-        );
-        assert_eq!(
-            serde_json::to_string(&ColorTheme::LightHighContrast).unwrap(),
-            r#""light_high_contrast""#
-        );
-    }
 
     #[test]
     fn every_theme_is_offered_exactly_once() {
@@ -155,8 +113,41 @@ mod tests {
     }
 
     #[test]
+    fn a_palette_no_longer_offered_becomes_the_default_of_its_mode() {
+        for (names, expected) in [
+            (
+                &[
+                    "light_colorblind",
+                    "light_tritanopia",
+                    "light_solarized",
+                    "light_gruvbox",
+                    "light_rose_pine_dawn",
+                    "light_catppuccin_latte",
+                ][..],
+                ColorTheme::Light,
+            ),
+            (
+                &[
+                    "dark_dimmed",
+                    "dark_colorblind",
+                    "dark_tritanopia",
+                    "dark_nord",
+                    "dark_gruvbox",
+                ][..],
+                ColorTheme::Dark,
+            ),
+        ] {
+            for name in names {
+                let loaded: ColorTheme = serde_json::from_str(&format!("\"{name}\"")).unwrap();
+                assert_eq!(loaded, expected, "{name}");
+            }
+        }
+    }
+
+    #[test]
     fn darkness_follows_the_name() {
-        assert!(ColorTheme::DarkTritanopia.is_dark());
+        assert!(ColorTheme::DarkBeam.is_dark());
         assert!(!ColorTheme::LightHighContrast.is_dark());
+        assert_eq!(ColorTheme::ALL.iter().filter(|t| t.is_dark()).count(), 4);
     }
 }

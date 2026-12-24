@@ -93,14 +93,15 @@ fn dark_selector() -> Element {
     rsx! { crate::components::theme_selector::ThemeSelector { current_theme } }
 }
 #[test]
-fn toolbar_theme_menu_offers_only_light_and_dark_with_one_selected() {
-    for app in [light_selector as fn() -> Element, dark_selector] {
+fn the_toolbar_theme_button_goes_straight_to_the_other_mode() {
+    for (app, leads_to) in [
+        (light_selector as fn() -> Element, "Switch to dark mode"),
+        (dark_selector, "Switch to light mode"),
+    ] {
         let html = render(app);
-        assert_eq!(html.matches("role=\"menuitemradio\"").count(), 2);
-        assert_eq!(html.matches("aria-checked=\"true\"").count(), 1);
-        assert!(html.contains("title=\"Light\""));
-        assert!(html.contains("title=\"Dark\""));
-        assert!(!html.contains("Auto"));
+        assert_eq!(html.matches("<button").count(), 1);
+        assert!(html.contains(&format!("title=\"{leads_to}\"")), "{html}");
+        assert!(!html.contains("role=\"menu"));
     }
 }
 fn appearance() -> Element {
@@ -108,15 +109,20 @@ fn appearance() -> Element {
     rsx! { tabs::appearance_tab::AppearanceTab { config } }
 }
 #[test]
-fn default_theme_settings_offer_two_fixed_modes() {
+fn the_page_theme_is_chosen_apart_for_light_and_dark_mode() {
     let html = render(appearance);
-    assert_eq!(html.matches("name=\"theme-default\"").count(), 2);
+    assert_eq!(html.matches("role=\"tab\"").count(), 2);
+    assert!(html.contains("In light mode"));
+    assert!(html.contains("In dark mode"));
+    assert_eq!(html.matches("name=\"theme-light\"").count(), 4);
+    assert!(!html.contains("name=\"theme-dark\""));
+}
+#[test]
+fn appearance_offers_no_default_mode() {
+    let html = render(appearance);
+    assert!(!html.contains("name=\"theme-default\""));
     assert!(!html.contains("Follow system"));
     assert!(!html.contains("Auto"));
-    assert_eq!(
-        quietmark_config::Config::default().theme.default_theme,
-        quietmark_types::Theme::Light
-    );
 }
 #[test]
 fn settings_show_the_cursor_toggle_and_a_labelled_delay_control() {

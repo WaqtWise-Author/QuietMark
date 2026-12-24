@@ -31,6 +31,12 @@ pub static SET_CONTENT_ZOOM_IN_WINDOW: std::sync::LazyLock<broadcast::Sender<(Wi
 pub static CONTENT_ZOOM_CHANGED: std::sync::LazyLock<broadcast::Sender<(WindowId, f64)>> =
     std::sync::LazyLock::new(|| broadcast::channel(32).0);
 
+/// Report a reader's light or dark mode, so that a Preferences window left
+/// open beside it wears the same one.
+pub static THEME_MODE_CHANGED: std::sync::LazyLock<
+    broadcast::Sender<(WindowId, crate::theme::Theme)>,
+> = std::sync::LazyLock::new(|| broadcast::channel(16).0);
+
 // ============================================================================
 // Readiness
 // ============================================================================

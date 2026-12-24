@@ -107,7 +107,7 @@ impl Default for Sidebar {
             face: Face::default(),
             expanded_dirs: HashSet::new(),
             recent_collapsed: HashSet::new(),
-            width: 280.0,
+            width: crate::config::DEFAULT_SIDEBAR_WIDTH,
             show_all_files: false,
             zoom_level: 1.0,
         }
@@ -451,7 +451,7 @@ mod tests {
         let sidebar = Sidebar::default();
 
         assert!(!sidebar.pinned);
-        assert_eq!(sidebar.width, 280.0);
+        assert_eq!(sidebar.width, crate::config::DEFAULT_SIDEBAR_WIDTH);
         assert!(!sidebar.show_all_files);
         assert_eq!(sidebar.zoom_level, 1.0);
         assert!(sidebar.expanded_dirs.is_empty());

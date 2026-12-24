@@ -23,6 +23,7 @@ import * as linkPreview from "./link-preview";
 import * as viewportQueue from "./viewport-queue";
 import * as scrollAnchor from "./scroll-anchor";
 import * as stickyTableHead from "./sticky-table-head";
+import { pageElement } from "./theme";
 import { preparePrint, restorePrint } from "./theme-switch";
 import type { ScrollAnchor } from "./scroll-anchor";
 
@@ -389,7 +390,7 @@ function rasterizeImage(src: string, opaque: boolean): Promise<string | null> {
         ctx.scale(scale, scale);
         if (opaque) {
           const bgColor =
-            getComputedStyle(document.body).getPropertyValue("--bg-color").trim() || "#ffffff";
+            getComputedStyle(pageElement()).getPropertyValue("--bg-color").trim() || "#ffffff";
           ctx.fillStyle = bgColor;
           ctx.fillRect(0, 0, img.naturalWidth, img.naturalHeight);
         }

@@ -118,7 +118,7 @@ pub fn WelcomeView() -> Element {
                         div {
                             h2 {
                                 class: "welcome-heading",
-                                Icon { name: IconName::Folder, size: 12 }
+                                Icon { name: IconName::Folder, size: 16 }
                                 {t!("welcome.places.heading").to_string()}
                             }
 
@@ -152,7 +152,7 @@ pub fn WelcomeView() -> Element {
                             div {
                                 h2 {
                                     class: "welcome-heading",
-                                    Icon { name: IconName::Star, size: 12 }
+                                    Icon { name: IconName::Star, size: 16 }
                                     {t!("welcome.starred.heading").to_string()}
                                 }
 
@@ -183,7 +183,7 @@ pub fn WelcomeView() -> Element {
                         class: "welcome-column",
                         h2 {
                             class: "welcome-heading",
-                            Icon { name: IconName::History, size: 12 }
+                            Icon { name: IconName::History, size: 16 }
                             {t!("welcome.recent.heading").to_string()}
                         }
 
@@ -264,7 +264,7 @@ fn WelcomeRow(
                 let path = path.clone();
                 move |_| on_pick.call(path.clone())
             },
-            Icon { name: icon, size: 14 }
+            Icon { name: icon, size: 18 }
             span {
                 class: "welcome-row-name",
                 DocumentName { path: path.clone() }

@@ -68,6 +68,10 @@ pub struct PersistedState {
     pub zoom_level: f64,
 }
 
+/// The width the panel opened at before its rows grew. A window that saved
+/// exactly this never had its panel dragged, so it takes today's width.
+const EARLIER_SIDEBAR_WIDTH: f64 = 280.0;
+
 fn default_zoom_level() -> f64 {
     1.0
 }
@@ -80,7 +84,7 @@ impl Default for PersistedState {
             theme: Theme::Light,
             content_full_width: false,
             sidebar_pinned: false,
-            sidebar_width: 280.0,
+            sidebar_width: crate::config::DEFAULT_SIDEBAR_WIDTH,
             sidebar_show_all_files: false,
             sidebar_zoom_level: 1.0,
             zoom_level: 1.0,
@@ -125,6 +129,9 @@ impl PersistedState {
     /// Load persisted state from file or return default
     pub fn load() -> Self {
         let mut state = Self::file().load_or_default();
+        if state.sidebar_width == EARLIER_SIDEBAR_WIDTH {
+            state.sidebar_width = crate::config::DEFAULT_SIDEBAR_WIDTH;
+        }
         if state.theme == Theme::Auto {
             state.theme = crate::theme::fixed_theme(state.theme);
             state.save();

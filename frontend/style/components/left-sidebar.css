@@ -1,9 +1,5 @@
-/* Left Sidebar container.
-
-   No border on either side. The panel's ground already differs from the
-   document's, so a line there would say a second time what the surface
-   says; the rail shares this same ground while the panel is out, so a line
-   there would draw a seam across one surface. */
+/* Left Sidebar container: the card beside the rail. Its ground and its edge
+   are the ones the three cards share (`app.css`). */
 .left-sidebar {
   display: flex;
   flex-direction: column;
@@ -11,7 +7,6 @@
   width: 0;
   min-width: 0;
   max-width: 70vw;
-  background-color: var(--bg-secondary);
   overflow: hidden;
   transition:
     width var(--transition-slow) ease,
@@ -28,10 +23,9 @@
 }
 
 /* Which panel the keyboard is in — shown only while navigating by key. The
-   ring is the panel's own ink, not a colour: nothing in the chrome carries
-   accent, so a coloured frame here would be the only one in the window. */
+   ring is the card's own edge, thickened. */
 .keyboard-navigating .left-sidebar.panel-focused {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--text-color) 30%, transparent);
+  box-shadow: inset 0 0 0 2px var(--beam-a);
 }
 
 /* Inner wrapper with zoom applied. It is also what the rows measure
@@ -59,8 +53,7 @@
 
 .left-sidebar-resize-handle:hover,
 .left-sidebar-resize-handle.resizing {
-  background-color: var(--accent-bg);
-  opacity: var(--opacity-subtle);
+  background-color: var(--beam-hover);
 }
 
 .left-sidebar-resize-handle::before {
@@ -71,9 +64,15 @@
   transform: translate(-50%, -50%);
   width: 2px;
   height: 60px;
-  background-color: var(--text-secondary);
-  opacity: 0.4;
+  background-color: var(--beam-muted);
+  opacity: 0;
+  transition: opacity var(--transition-quiet) ease;
   border-radius: 1px;
+}
+
+.left-sidebar-resize-handle:hover::before,
+.left-sidebar-resize-handle.resizing::before {
+  opacity: 0.6;
 }
 
 /* Nothing inside a face gives up height to fit. A column of rows that runs
@@ -92,7 +91,7 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 4px 0 8px;
+  padding: 14px 12px 18px;
   user-select: none;
   display: flex;
   flex-direction: column;
@@ -138,8 +137,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 12px;
-  height: calc(26px + 14px * var(--icon-growth));
+  padding: 0 10px;
+  height: calc(40px + 14px * var(--icon-growth));
   box-sizing: border-box;
   cursor: pointer;
   border-radius: var(--radius-sm);
@@ -158,7 +157,7 @@
    in one place — and the faces whose rows are a flat list (Recent, Starred)
    borrow this row without borrowing the indent. */
 .left-sidebar-tree .left-sidebar-tree-node-content {
-  padding-left: calc(24px + var(--tree-depth, 0) * 12px);
+  padding-left: calc(18px + var(--tree-depth, 0) * 18px);
 }
 
 .left-sidebar-tree-node-content:hover {
@@ -173,7 +172,7 @@
 .left-sidebar-tree-node-content.active {
   background-color: var(--bg-row-active);
   opacity: 1;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Tree icons */
@@ -206,7 +205,7 @@
 .left-sidebar-tree-file-link {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   cursor: pointer;
   flex: 1;
   min-width: 0;
@@ -215,7 +214,7 @@
 
 /* Spacer for alignment */
 .left-sidebar-tree-spacer {
-  width: calc(16px * var(--icon-scale));
+  width: calc(18px * var(--icon-scale));
   flex-shrink: 0;
 }
 
@@ -233,22 +232,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tree label. A row in the panel is a pointer to the document, not the
-   document, so it sits a step below the reading text — one step, not three:
-   a column of names nobody can read is not quiet, it is just small. */
+/* Tree label */
 .left-sidebar-tree-label {
   flex: 1;
   font-size: var(--font-size-base);
-  line-height: 1;
+  line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-secondary);
+  color: var(--beam-body);
 }
 
 .left-sidebar-tree-node.active > .left-sidebar-tree-node-content .left-sidebar-tree-label,
 .left-sidebar-tree-node-content.active .left-sidebar-tree-label,
 .left-sidebar-tree-node-content:hover .left-sidebar-tree-label {
-  color: var(--text-color);
+  color: var(--beam-ink);
 }
 
 .left-sidebar-tree-label.disabled {
@@ -273,33 +270,25 @@
 .left-sidebar-tree-node.keyboard-focused > .left-sidebar-tree-node-content,
 .left-sidebar-tree-node-content.keyboard-focused {
   opacity: 1;
-  box-shadow: inset 2px 0 0 color-mix(in srgb, currentcolor 55%, transparent);
-  /* The bar is a straight edge, so the corner it is drawn on is square: on a
-     rounded one it bends away from the text and reads as a smudge rather than
-     as a mark. */
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+  box-shadow: inset 3px 0 0 var(--beam-b);
 }
 
-/* Overlay mode: full height, and a shadow that says the panel is floating
-   above the document. It falls to the right only — to the left is the rail,
-   which shares the panel's ground, and a shadow there would read as the
-   boundary the ground exists to avoid. The popover token cannot be used
-   here: it carries a 1px ring, and something already floating needs no
-   outline. */
+/* Overlay mode: the same card, full height, floating over the page. */
 .sidebar-overlay-wrapper .left-sidebar {
   height: 100%;
   min-width: 0; /* Override base min-width so configured inline width works in overlay */
   transition:
     transform var(--transition-normal) ease,
     box-shadow var(--transition-normal) ease;
+  box-shadow: none;
 }
 
 /* Only while it is out. A panel waiting off-screen has its right edge exactly
-   where the rail's is, so a shadow it kept would sit on the rail for as long
-   as the panel was away — a permanent seam cast by something not there. */
+   where the rail ends, so a shadow it kept would fall beside the rail for as
+   long as the panel was away — cast by something not there. */
 .sidebar-overlay-wrapper.visible .left-sidebar {
-  box-shadow: var(--shadow-peek);
+  border-color: var(--beam-edge);
+  box-shadow: var(--beam-pop-shadow);
 }
 
 /* The panel is resized by hand, so what a row can afford is a question about
@@ -312,7 +301,7 @@
   }
 }
 
-/* Where a dragged row would land: a line drawn in the panel's own ink, for the
+/* Where a dragged row would land: a line drawn for the
    moment of the drag only. It is a rule of its own rather than an inset shadow,
    which would take the row's rounded corners with it and curve at both ends —
    a line that says "between these two rows" has to be straight.
@@ -326,7 +315,7 @@
   right: 12px;
   height: 2px;
   border-radius: 1px;
-  background: color-mix(in srgb, currentcolor 55%, transparent);
+  background: var(--beam-a);
 }
 
 .left-sidebar-drop-before::before {

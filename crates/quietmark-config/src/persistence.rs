@@ -464,7 +464,7 @@ mod tests {
         let config_path = dir.path().join("config.json");
         fs::write(
             &config_path,
-            r#"{"theme":{"defaultTheme":"dark","onStartup":"default","onNewWindow":"default"}}"#,
+            r#"{"theme":{"darkTheme":"dark_high_contrast"}}"#,
         )
         .unwrap();
         // A broken keys.toml next to it must not matter to a consumer
@@ -472,7 +472,7 @@ mod tests {
         fs::write(dir.path().join("keys.toml"), "[global").unwrap();
 
         let config = Config::load_preferences_from(&config_path).unwrap();
-        assert_eq!(config.theme.default_theme, crate::Theme::Dark);
+        assert_eq!(config.theme.dark_theme, crate::ColorTheme::DarkHighContrast);
         assert_eq!(
             config.keybindings,
             quietmark_keybindings::presets::default_bindings()
@@ -487,38 +487,12 @@ mod tests {
     }
 
     #[test]
-    fn freezing_a_legacy_theme_preserves_reading_settings_and_shortcuts() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("config.json");
-        let keys = dir.path().join("keys.toml");
-        let mut old = Config::default_with_keybindings();
-        old.theme.default_theme = crate::Theme::Auto;
-        old.zoom.default_zoom_level = 1.5;
-        old.reading.full_screen.auto_hide_cursor = false;
-        write_json(&path, &old).unwrap();
-        fs::write(&keys, "# custom shortcuts retained verbatim\n").unwrap();
-        let baseline = Config::load_preferences_from(&path).unwrap();
-        let mut edited = baseline.clone();
-        edited.theme.default_theme = baseline.theme.default_theme.explicit(true);
-        let mut live = baseline.clone();
-        assert!(edited
-            .save_changes_to(&baseline, &mut live, &path, &keys)
-            .is_empty());
-        assert_eq!(Config::load_preferences_from(&path).unwrap(), edited);
-        assert_eq!(live, edited);
-        assert_eq!(
-            fs::read_to_string(&keys).unwrap(),
-            "# custom shortcuts retained verbatim\n"
-        );
-    }
-
-    #[test]
     fn malformed_keys_do_not_reset_or_block_saving_valid_preferences() {
         let dir = tempfile::tempdir().unwrap();
         let config_path = dir.path().join("config.json");
         let keys = dir.path().join("keys.toml");
         let mut preferences = Config::default();
-        preferences.zoom.default_zoom_level = 1.5;
+        preferences.typography.font_size = 20.0;
         write_json(&config_path, &preferences).unwrap();
         fs::write(&keys, "[global").unwrap();
 
@@ -529,19 +503,19 @@ mod tests {
                 .len(),
             1
         );
-        assert_eq!(current.zoom.default_zoom_level, 1.5);
+        assert_eq!(current.typography.font_size, 20.0);
         let baseline = current.clone();
         let mut edited = baseline.clone();
-        edited.zoom.default_zoom_level = 1.2;
+        edited.typography.font_size = 18.0;
         assert!(edited
             .save_changes_to(&baseline, &mut current, &config_path, &keys)
             .is_empty());
         assert_eq!(
             read_json::<Config>(&config_path)
                 .unwrap()
-                .zoom
-                .default_zoom_level,
-            1.2
+                .typography
+                .font_size,
+            18.0
         );
         assert_eq!(fs::read_to_string(&keys).unwrap(), "[global");
     }
@@ -555,7 +529,7 @@ mod tests {
 
         let baseline = Config::default_with_keybindings();
         let mut edited = baseline.clone();
-        edited.zoom.default_zoom_level = 1.2;
+        edited.typography.font_size = 18.0;
         edited.keybinding_preset = Preset::Vim;
         edited.keybindings = Preset::Vim.bindings();
         let mut live = baseline.clone();
@@ -565,7 +539,7 @@ mod tests {
                 .len(),
             1
         );
-        assert_eq!(live.zoom, baseline.zoom);
+        assert_eq!(live.typography, baseline.typography);
         assert_eq!(live.keybinding_preset, Preset::Vim);
         assert_eq!(fs::read_to_string(&config_path).unwrap(), "{");
         assert_eq!(

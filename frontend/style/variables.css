@@ -9,75 +9,56 @@
   --transition-slow: 0.3s;
 
   /* Border Radius */
-  --radius-xs: 2px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --radius-xs: 3px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  /* The three cards the window is made of. */
+  --radius-card: 20px;
   /* A pill on a wide box, a circle on a square one; 50% would make an
      ellipse of anything that is not square. */
   --radius-full: 9999px;
 
-  /* Font Sizes */
-  /* Below the smallest reading size: for the labels that name a group of
-     rows rather than say anything themselves. */
-  --font-size-2xs: 9px;
-  --font-size-xs: 11px;
-  --font-size-sm: 12px;
-  --font-size-md: 13px;
-  --font-size-base: 14px;
-  --font-size-lg: 15px;
+  /* Font sizes of the interface, set for reading at arm's length on a desktop
+     monitor. The document has its own, from the reading settings. */
+  --font-size-xs: 12.5px;
+  --font-size-sm: 13.5px;
+  --font-size-md: 14.5px;
+  --font-size-base: 15px;
+  --font-size-lg: 17px;
 
   /* Opacity */
   --opacity-subtle: 0.3;
-  --opacity-muted: 0.5;
-  --opacity-secondary: 0.6;
+  --opacity-muted: 0.7;
+  --opacity-secondary: 0.75;
   --opacity-hover: 0.8;
 
-  /* Quiet controls: ink and hit area are separate, and state is a step
-     along this same scale rather than a colour. A control rests at
-     --opacity-rest, wakes to --opacity-woken when the pointer enters the
-     band it belongs to, and reaches 1 only under the pointer itself. */
-  --opacity-rest: 0.65;
-  --opacity-woken: 0.9;
-  --opacity-active: 0.85;
+  /* A control that steps back until its row is under the pointer, and the
+     same control once it is. */
+  --opacity-rest: 0.75;
+  --opacity-woken: 1;
   /* Icon enlargement: 1 is original, 2 is double. One scale also owns the
      additional space controls need as their glyphs grow. */
   --icon-scale: 1;
   --icon-growth: calc(var(--icon-scale) - 1);
-  --hit-size: calc(30px + 14px * var(--icon-growth));
+  --hit-size: calc(40px + 14px * var(--icon-growth));
   --icon-gap: calc(8px + 4px * var(--icon-growth));
   --icon-gap-sm: calc(4px + 4px * var(--icon-growth));
   --transition-quiet: 0.18s;
 
-  /* The band of air above the first row of quiet controls. The header and the
-     rail are separate columns that both start at the top of the window, so
-     they share this to put their first glyph on one line. */
-  --chrome-inset: 10px;
+  /* The bar above the document. */
+  --header-height: calc(var(--hit-size) + 20px);
 
-  /* The band's height. The chrome beside the document is laid out against
-     the window rather than against the reading area, so what it has to keep
-     clear of the band is said here once. */
-  --header-height: calc(var(--hit-size) + var(--chrome-inset) * 2);
+  /* The window's own bar, where the system's title bar would have been. */
+  --window-bar-height: calc(56px + 14px * var(--icon-growth));
 
-  /* For the few places that label rather than say: a shortcut, a marginal
-     note's heading. */
-  --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
+  /* The ground left around the cards and between them
+     (`hooks::layout_budget::CARD_GAP`). */
+  --card-gap: 12px;
 
   /* The rail's width. The layout budget measures the same band in Rust
      (`hooks::layout_budget::RAIL_WIDTH`); keep the two in step. */
-  --rail-width: calc(40px + 16px * var(--icon-growth));
-
-  /* The peeking panel's shadow. The offset and the negative spread keep it
-     off the rail on the panel's left: it is cast to the right, over the
-     document it is floating above, and nowhere else. No ring — an outline
-     would be a second way of saying what the shadow already says. */
-  --shadow-peek: 8px 0 16px -6px rgb(1 4 9 / 18%);
-
-  /* What hangs from a band and covers the page below it: no ring, and the
-     shadow falls the way the thing does. */
-  --shadow-drop: 0 14px 34px -16px rgb(1 4 9 / 45%);
+  --rail-width: calc(64px + 16px * var(--icon-growth));
 
   /* Z-Index Scale */
   --z-resize-handle: 10;
@@ -88,14 +69,15 @@
   --z-context-menu-backdrop: 10001;
   --z-context-menu: 10002;
   --z-context-submenu: 10003;
+  --z-window-edge: 10010;
 }
 
 /* A reader who has asked for less motion never sees a control fade in, so a
-   glyph resting at 30% would simply look absent and stay that way. The band
-   starts awake instead, and nothing transitions. */
+   glyph that waits for the pointer would simply look faded and stay that way.
+   Everything starts awake instead, and nothing transitions. */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --opacity-rest: 0.72;
+    --opacity-rest: 1;
     --transition-quiet: 0s;
     --transition-fast: 0s;
     --transition-normal: 0s;
@@ -107,14 +89,18 @@
    Theme Colors
    ========================================
 
-   Every colour QuietMark uses resolves to a Primer functional token. The tokens
-   for the original themes come from `@primer/primitives`, re-scoped onto this same
-   `data-theme` attribute at build time, so naming a theme is all it takes to
-   repaint the app — including the themes GitHub ships for high contrast and
-   for colour vision deficiency. Additional reading palettes adapt the same
-   roles through build/reading-themes.ts and reading-palettes.json.
+   Every colour QuietMark uses resolves to a Primer functional token, so
+   naming a theme is all it takes to repaint what stands inside it. The tokens
+   of Primer's own themes come from `@primer/primitives`; Beam's come from
+   build/reading-palettes.json through build/reading-themes.ts.
 
-   The attribute is named on `<html>`: the page scrollbar and the canvas
+   Two themes are on screen at once. The interface is always Beam, light or
+   dark, named on `<html>`; the document names its own on `.content-area`, and
+   from there in everything below is worked out again from that theme. What
+   only Beam defines — the `--beam-*` tokens — is therefore the interface's
+   wherever it is read.
+
+   The interface's is on `<html>` because the page scrollbar and the canvas
    behind the document resolve against the root element, and everything
    below it inherits. */
 
@@ -127,6 +113,8 @@
 
   --bg-color: var(--bgColor-default);
   --text-color: var(--fgColor-default);
+  /* The document's headings. The same ink as its text, but for Beam. */
+  --heading-color: var(--fgColor-default);
   --text-secondary: color-mix(in srgb, var(--fgColor-muted) 65%, var(--fgColor-default) 35%);
   --border-color: var(--borderColor-default);
   --header-bg: var(--bgColor-inset);
@@ -141,6 +129,8 @@
   --bg-row-hover: var(--control-bgColor-hover);
   --bg-row-active: var(--control-bgColor-active);
   --hover-border: var(--borderColor-emphasis);
+  /* What is left of the contents line past the reader. */
+  --line-track: color-mix(in srgb, var(--borderColor-default) 45%, transparent);
   --accent-bg: var(--bgColor-accent-emphasis);
   --accent-fg: var(--fgColor-onEmphasis);
   /* The accent as ink rather than as a surface: for text and glyphs that must
@@ -167,8 +157,8 @@
   --warning-color: var(--fgColor-attention);
 
   /* Shadows */
-  --shadow-md: var(--shadow-floating-small);
-  --shadow-lg: var(--shadow-floating-medium);
+  --shadow-md: var(--beam-pop-shadow);
+  --shadow-lg: var(--beam-pop-shadow);
 
   /* Highlights: a wash of the data-visualisation hue over whatever the page
      is, which is what makes a match stand out on a light and a dark canvas
@@ -183,6 +173,9 @@
     transparent
   );
   --search-active-outline: var(--focus-outline-color);
+  /* The match being looked at: the same wash, told apart by its outline. */
+  --search-active-bg: var(--search-highlight);
+  --search-active-ink: var(--text-color);
 
   /* A pinned mark, in the two strengths it is drawn at.
      `--mark-*` is the colour itself, for a dot or a tick: a solid shape a few
@@ -230,4 +223,23 @@
 
 [data-theme^="dark"] {
   color-scheme: dark;
+}
+
+/* Beam, wherever it is worn: by the interface always, and by the page when it
+   is the theme chosen for reading. */
+[data-theme$="_beam"] {
+  --heading-color: var(--beam-ink);
+  --text-secondary: var(--beam-muted);
+  --hover-bg: var(--beam-hover);
+  --bg-row-hover: var(--beam-hover);
+  --bg-row-active: var(--beam-active);
+  --border-color: var(--beam-line);
+  --hover-border: var(--beam-edge);
+  --accent-bg: var(--beam-b);
+  --accent-fg: var(--beam-on);
+  --line-track: var(--beam-track);
+  --search-highlight: var(--beam-find);
+  --search-active-bg: var(--beam-find-active);
+  --search-active-ink: var(--beam-find-active-ink);
+  --scrollbar-thumb: var(--beam-edge);
 }

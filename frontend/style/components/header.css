@@ -1,26 +1,22 @@
 @import url("./header/reading-time.css");
-@import url("./header/theme-selector.css");
 
-/* The band above the document.
-   It holds its own row at the top of the window and the page begins below it,
-   on the same ground and with no line between them: the margin at the top of
-   the document is the whole of the separation, which is one device fewer for
-   the same boundary. */
+/* The bar above the document, inside the page's card: a line keeps it apart
+   from the text that scrolls under it. */
 .header {
   flex-shrink: 0;
   position: relative;
   z-index: var(--z-header);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  height: var(--header-height);
+  column-gap: var(--icon-gap);
+  row-gap: var(--icon-gap-sm);
+  min-height: var(--header-height);
   box-sizing: border-box;
-  padding: 0 20px;
-  background: var(--bg-color);
-  transition:
-    height var(--transition-quiet) ease,
-    opacity var(--transition-quiet) ease,
-    visibility var(--transition-quiet);
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--beam-line);
+  background: var(--beam-sheet);
 }
 
 /* No `overflow: hidden` here. The breadcrumb's menu hangs below this row,
@@ -28,65 +24,81 @@
    nothing. What this used to guard against is handled where it belongs:
    `min-width: 0` lets the flex items shrink, and the trail and the file name
    each truncate themselves. */
-/* The band's text sits a size below the document's, so the name of what is
-   being read never competes with the reading. */
 .header-left {
-  color: var(--text-color);
-  flex: 1;
+  flex: 1 1 180px;
   min-width: 0;
-  font-size: var(--font-size-sm);
-  font-weight: 500;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--icon-gap-sm);
+  font-size: var(--font-size-base);
 }
 
-/* Quiet control: the glyph is small and faint, the target is not. Nothing
-   is painted at rest -- no surface, no border -- so the band reads as a few
-   marks rather than a row of buttons. */
-.header-left .nav-button {
+.header-right {
+  display: flex;
+  flex-wrap: wrap;
   flex-shrink: 0;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-color);
-  cursor: pointer;
+  align-items: center;
+  gap: var(--icon-gap-sm);
+  margin-left: auto;
+}
+
+/* The glyph is drawn in the quiet ink, the target is not small: nothing is
+   painted around it until the pointer is there. */
+.nav-button,
+.theme-toggle,
+.header .bookmark-button {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
   width: var(--hit-size);
   height: var(--hit-size);
-  opacity: var(--opacity-rest);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--beam-muted);
+  cursor: pointer;
   transition:
-    opacity var(--transition-quiet) ease,
+    color var(--transition-quiet) ease,
     background-color var(--transition-quiet) ease;
-
-  .icon {
-    color: var(--text-color);
-  }
 }
 
-.header-left .file-name {
-  margin-left: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
+.nav-button:hover,
+.nav-button.active,
+.theme-toggle:hover,
+.header .bookmark-button:hover {
+  background: var(--beam-hover);
+  color: var(--beam-ink);
 }
 
-/* File action buttons (copy & reload) - hidden by default */
+.nav-button.active {
+  background: var(--beam-active);
+}
+
+.nav-button:focus-visible,
+.theme-toggle:focus-visible,
+.header .bookmark-button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* What can be done to the file, beside its name. They step back while the
+   document is being read and are there as soon as the bar is reached for. */
 .header-left .file-action-buttons {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  font-size: var(--font-size-base);
-  font-weight: 500;
+  overflow-x: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
+  padding-left: 6px;
   opacity: 0;
-  transition: opacity var(--transition-slow);
+  transition: opacity var(--transition-normal);
+}
+
+.header-left .file-action-buttons[hidden] {
+  display: none;
 }
 
 .header:hover .header-left .file-action-buttons,
@@ -94,112 +106,25 @@
   opacity: 1;
 }
 
-/* Copy button success state - always visible when copied (higher specificity) */
-.header .header-left .file-action-buttons {
-  .copy-button.copied {
-    opacity: 1;
-    color: var(--copy-button-success-fg);
-  }
-
-  /* Reload button animation - always visible when reloading (higher specificity) */
-  .reload-button.reloading {
-    opacity: 1;
-  }
-
-  .reload-button.reloading .icon {
-    animation: spin 0.6s ease-in-out;
-  }
+.header .bookmark-button.bookmarked {
+  color: var(--beam-link);
 }
 
-.header-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+.header .copy-button.copied {
+  color: var(--copy-button-success-fg);
 }
 
-.header-right .nav-button {
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-color);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  width: var(--hit-size);
-  height: var(--hit-size);
-  opacity: var(--opacity-rest);
-  transition:
-    opacity var(--transition-quiet) ease,
-    background-color var(--transition-quiet) ease;
-
-  .icon {
-    color: inherit;
-  }
-}
-
-/* State is a step along the same scale, not a colour and not a filled chip. */
-.header .nav-button.active {
-  opacity: var(--opacity-active);
-}
-
-/* The whole band wakes together: by the time the pointer arrives at a
-   control it is already legible, so nothing has to be hunted for. */
-.header:hover .nav-button,
-.header:hover .theme-selector-main {
-  opacity: var(--opacity-woken);
-}
-
-.header:hover .nav-button.active {
-  opacity: 1;
-}
-
-.header .nav-button:hover,
-.header .theme-selector-main:hover {
-  opacity: 1;
-  background: var(--bg-secondary);
-}
-
-/* The hidden-on-hover actions must also be discoverable by keyboard. */
-.header .nav-button:focus-visible,
-.header .bookmark-button:focus-visible,
-.header .theme-selector-main:focus-visible {
-  opacity: 1;
-  outline: var(--focus-ring);
-  outline-offset: -2px;
-}
-
-/* ========================================
-   Header Bookmark Button Context Styles
-   ======================================== */
-
-/* Header bookmark button */
-.file-action-buttons .bookmark-button {
-  opacity: 0;
-}
-
-.header-left:hover .file-action-buttons .bookmark-button,
-.file-action-buttons .bookmark-button:focus-visible {
-  opacity: var(--opacity-woken);
-}
-
-.file-action-buttons .bookmark-button:hover {
-  opacity: 1 !important;
-}
-
-.file-action-buttons .bookmark-button.bookmarked {
-  opacity: var(--opacity-active);
+.header .reload-button.reloading .icon {
+  animation: spin 0.6s ease-in-out;
 }
 
 /* --- Breadcrumb ------------------------------------------------------ */
 
-/* The document's name is also the control that drops the recent ones.
-   Nothing is painted at rest — it reads as the title it already was — and
-   the chevron only appears once the band is awake. */
+/* Where the document is and what it is called. The whole of it is also the
+   control that drops the recent ones. */
 .breadcrumb {
   position: relative;
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -208,38 +133,46 @@
 .breadcrumb-label {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
-  padding: 2px 6px;
+  height: var(--hit-size);
+  padding: 0 10px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
-  color: inherit;
+  color: var(--beam-muted);
   font-family: inherit;
-  font-size: var(--font-size-sm);
-  font-weight: 500;
+  font-size: var(--font-size-base);
   cursor: pointer;
   transition: background-color var(--transition-quiet) ease;
-
-  .icon {
-    flex-shrink: 0;
-    opacity: 0;
-    transition: opacity var(--transition-quiet) ease;
-  }
 }
 
-.header:hover .breadcrumb-label .icon,
-.breadcrumb-label.open .icon {
-  opacity: var(--opacity-rest);
+.breadcrumb-label > .icon {
+  opacity: 0.8;
 }
 
 .breadcrumb-label:hover,
 .breadcrumb-label.open {
-  background: var(--bg-secondary);
+  background: var(--beam-hover);
+}
 
-  .icon {
-    opacity: var(--opacity-woken);
-  }
+.breadcrumb-label .file-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--beam-ink);
+  font-weight: 600;
+}
+
+/* The folders give up their room before the name does. */
+.breadcrumb-prefix {
+  flex: 0 100 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .breadcrumb-backdrop {
@@ -248,43 +181,28 @@
   z-index: var(--z-dropdown);
 }
 
-/* It hangs from the name rather than floating near it: the top corners are
-   square because the header is what it is attached to, and the shadow falls
-   down the page it is over. No ring — something already floating needs no
-   outline. */
 .breadcrumb-menu {
   position: absolute;
-  top: 100%;
+  top: calc(100% + 6px);
   left: 0;
   z-index: calc(var(--z-dropdown) + 1);
-  min-width: 244px;
-  max-width: 420px;
+  box-sizing: border-box;
+  min-width: 320px;
+  max-width: 460px;
   max-height: 60vh;
   overflow-y: auto;
-  padding: 0 4px 6px;
-  background: var(--bg-color);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  box-shadow: var(--shadow-drop);
+  padding: 6px;
+  background: var(--beam-panel);
+  border: 1px solid var(--beam-edge);
+  border-radius: 16px;
+  box-shadow: var(--beam-pop-shadow);
 }
 
-/* The same word-on-a-hairline the panel's history uses. */
 .breadcrumb-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 10px 3px;
-  font-size: var(--font-size-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 1;
-}
-
-.breadcrumb-group::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border-color);
+  margin: 12px 12px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--beam-muted);
 }
 
 .breadcrumb-row-when {
@@ -292,32 +210,32 @@
   margin-left: auto;
   padding-left: 12px;
   font-size: var(--font-size-sm);
-  color: var(--text-secondary);
-  opacity: 1;
+  color: var(--beam-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .breadcrumb-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
+  gap: var(--icon-gap);
+  min-height: calc(40px + 14px * var(--icon-growth));
+  box-sizing: border-box;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
-  font-weight: 400;
-  color: var(--text-color);
+  font-size: var(--font-size-base);
+  color: var(--beam-body);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
 
   .icon {
     flex-shrink: 0;
-    opacity: var(--opacity-muted);
+    color: var(--beam-muted);
   }
 }
 
 .breadcrumb-row:hover {
-  background: var(--bg-secondary);
+  background: var(--beam-hover);
 }
 
 .breadcrumb-row-name {
@@ -327,30 +245,18 @@
 
 /* The way out of the short list and into the whole history. */
 .breadcrumb-row-all {
-  color: var(--text-secondary);
+  margin-top: 4px;
+  color: var(--beam-link);
+
+  .icon {
+    color: inherit;
+  }
 }
 
 .breadcrumb-empty {
-  padding: 12px 10px;
+  padding: 14px 12px;
   font-size: var(--font-size-md);
-  color: var(--text-secondary);
-  opacity: 1;
-}
-
-/* The trail from the root shortens from the left as the window narrows, so
-   what survives is always the part nearest the name. The header's right is
-   only 90px of glyphs and takes none of the document's width, so nothing
-   there has to fold into an overflow menu: this is what absorbs the shrink. */
-.breadcrumb-prefix {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  direction: rtl;
-  font-weight: 400;
-  color: var(--text-secondary);
-  opacity: 1;
+  color: var(--beam-muted);
 }
 
 /* =================================
@@ -358,36 +264,34 @@
    =================================
 
    It takes the breadcrumb's room rather than a row of its own, so a search
-   neither covers the top of the document nor pushes it down. Opaque, and with
-   the header's own ground: at a width where it meets the controls beside it,
-   it has to cover rather than blend into them. */
+   neither covers the top of the document nor pushes it down. */
 .header-find {
   display: flex;
   align-items: center;
   gap: 2px;
   flex: 1 1 auto;
   min-width: 0;
-  background: var(--bg-color);
 }
 
 .header-find-field {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex: 0 1 360px;
+  gap: 10px;
+  flex: 0 1 420px;
   min-width: 0;
-  height: var(--hit-size);
-  padding: 0 8px 0 10px;
+  height: calc(var(--hit-size) + 2px);
+  margin-inline: 4px;
+  padding: 0 8px 0 14px;
   box-sizing: border-box;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-color);
-  color: var(--text-secondary);
+  border: 2px solid var(--beam-edge);
+  border-radius: 13px;
+  background: var(--beam-panel);
+  color: var(--beam-muted);
   transition: border-color var(--transition-quiet) ease;
 }
 
 .header-find-field:focus-within {
-  border-color: var(--hover-border);
+  border-color: var(--beam-a);
 }
 
 .search-input {
@@ -396,13 +300,14 @@
   border: none;
   outline: none;
   background: transparent;
-  color: var(--text-color);
+  color: var(--beam-ink);
   font-family: inherit;
   font-size: var(--font-size-base);
 }
 
-.search-input::placeholder {
-  color: var(--text-secondary);
+.search-input::placeholder,
+.palette-input::placeholder {
+  color: var(--beam-muted);
   opacity: 1;
 }
 
@@ -411,15 +316,9 @@
   flex-shrink: 0;
   min-width: 9ch;
   text-align: end;
-  font-size: var(--font-size-sm);
-  color: var(--text-secondary);
+  font-size: var(--font-size-md);
+  color: var(--beam-muted);
   font-variant-numeric: tabular-nums;
-}
-
-/* The controls beside the field act on the search, not on what was typed, so
-   they are the header's own quiet buttons. */
-.header-find .nav-button {
-  flex-shrink: 0;
 }
 
 .header-find .nav-button:disabled {
@@ -430,20 +329,7 @@
 
 /* At narrow widths the document name must not be crushed by secondary actions.
    The File submenu owns all four actions, so this is a presentation change only. */
-.header-left .file-action-buttons[hidden] {
-  display: none;
-}
-
-.header-left .file-action-buttons {
-  flex: 0 1 auto;
-  overflow-x: auto;
-}
-
-.header-left .breadcrumb {
-  flex: 0 1 auto;
-}
-
-@media (max-width: 1060px) {
+@media (max-width: 1260px) {
   .header-left .file-action-buttons {
     display: none;
   }
@@ -452,11 +338,6 @@
 @media (max-width: 600px) {
   .header {
     padding-inline: 8px;
-  }
-
-  .header-left,
-  .header-right {
-    gap: 4px;
   }
 
   .header-right .reading-time {
@@ -486,19 +367,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(20px + 8px * var(--icon-growth));
-  height: calc(20px + 8px * var(--icon-growth));
+  width: calc(28px + 10px * var(--icon-growth));
+  height: calc(28px + 10px * var(--icon-growth));
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--beam-muted);
   cursor: pointer;
 }
 
 .field-clear:hover {
-  color: var(--text-color);
-  background: var(--hover-bg);
+  color: var(--beam-ink);
+  background: var(--beam-hover);
 }
 
 .field-clear:focus-visible {

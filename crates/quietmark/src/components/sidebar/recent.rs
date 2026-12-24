@@ -131,7 +131,7 @@ pub fn RecentFace() -> Element {
                                         },
                                         Icon {
                                             name: IconName::File,
-                                            size: 16,
+                                            size: 18,
                                             class: "left-sidebar-tree-icon",
                                         }
                                         span {

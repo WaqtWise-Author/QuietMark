@@ -1,57 +1,28 @@
-use super::super::form_controls::{
-    OptionCardItem, OptionCards, PreferenceItem, SliderInput, ThemePicker,
-};
-use crate::components::icon::IconName;
+use super::super::form_controls::{PreferenceItem, SliderInput, ThemePicker};
 use crate::config::{normalize_icon_size, Config};
 use crate::text::t;
-use crate::theme::{preview_theme, Theme};
 use dioxus::prelude::*;
 
-/// The theme the window uses.
+/// How large the interface is drawn, and which theme the page is read in.
 ///
-/// What the window does with the theme on the next startup, or in the next
-/// window, is asked once for everything in [`super::startup_tab`] rather than
-/// again here.
+/// Light or dark is not asked here: the button in the toolbar changes it, and
+/// the next start keeps it. The rest of the window is always Beam, so the
+/// themes below are about the document and nothing else.
 #[component]
-pub fn AppearanceTab(config: Signal<Config>) -> Element {
+pub fn AppearanceTab(
+    config: Signal<Config>,
+    /// The mode this window is in: the page theme shown first is its own.
+    #[props(default)]
+    dark_mode: bool,
+) -> Element {
     let theme = config.read().theme.clone();
     let defaults = Config::default().theme;
+    let mut for_dark = use_signal(|| dark_mode);
+    let choosing_dark = for_dark();
 
     rsx! {
         div {
             class: "preferences-pane",
-
-            h3 { class: "preference-section-title", {t!("preferences.appearance.mode.title").to_string()} }
-
-            PreferenceItem {
-                label: t!("preferences.appearance.mode.default_theme.label").to_string(),
-                description: t!("preferences.appearance.mode.default_theme.description").to_string(),
-                OptionCards {
-                    name: "theme-default".to_string(),
-                    options: vec![
-                        OptionCardItem {
-                            value: Theme::Light,
-                            icon: Some(IconName::Sun),
-                            title: t!("preferences.appearance.mode.default_theme.light").to_string(),
-                            description: None,
-                        },
-                        OptionCardItem {
-                            value: Theme::Dark,
-                            icon: Some(IconName::Moon),
-                            title: t!("preferences.appearance.mode.default_theme.dark").to_string(),
-                            description: None,
-                        },
-                    ],
-                    selected: theme.default_theme,
-                    on_change: move |new_theme| {
-                        crate::theme::clear_theme_preview();
-                        config.write().theme.default_theme = new_theme;
-                    },
-                    shipped: Some(defaults.default_theme),
-                }
-            }
-
-            h3 { class: "preference-section-title", {t!("preferences.appearance.interface.title").to_string()} }
 
             PreferenceItem {
                 label: t!("preferences.appearance.icon_size.label").to_string(),
@@ -72,35 +43,63 @@ pub fn AppearanceTab(config: Signal<Config>) -> Element {
                 }
             }
 
-            h3 { class: "preference-section-title", {t!("preferences.appearance.themes.title").to_string()} }
-
-            PreferenceItem {
-                label: t!("preferences.appearance.themes.light.label").to_string(),
-                description: t!("preferences.appearance.themes.light.description").to_string(),
-                ThemePicker {
-                    name: "theme-light".to_string(),
-                    dark_mode: false,
-                    selected: theme.light_theme,
-                    on_change: move |new_theme| {
-                        config.write().theme.light_theme = new_theme;
-                        preview_theme(new_theme);
-                    },
-                    shipped: Some(defaults.light_theme),
+            section {
+                class: "page-theme",
+                "aria-labelledby": "page-theme-title",
+                div {
+                    class: "page-theme-head",
+                    div {
+                        class: "page-theme-text",
+                        h3 { id: "page-theme-title", class: "preference-section-title", {t!("preferences.appearance.page_theme.title").to_string()} }
+                        p { class: "preference-description", {t!("preferences.appearance.page_theme.description").to_string()} }
+                    }
+                    div {
+                        class: "segmented",
+                        role: "tablist",
+                        "aria-labelledby": "page-theme-title",
+                        for (dark, label) in [
+                            (false, t!("preferences.appearance.page_theme.in_light").to_string()),
+                            (true, t!("preferences.appearance.page_theme.in_dark").to_string()),
+                        ] {
+                            button {
+                                r#type: "button",
+                                role: "tab",
+                                class: "segmented-option",
+                                class: if dark == choosing_dark { "active" },
+                                "aria-selected": dark == choosing_dark,
+                                "aria-controls": "page-theme-choices",
+                                onclick: move |_| for_dark.set(dark),
+                                "{label}"
+                            }
+                        }
+                    }
                 }
-            }
-
-            PreferenceItem {
-                label: t!("preferences.appearance.themes.dark.label").to_string(),
-                description: t!("preferences.appearance.themes.dark.description").to_string(),
-                ThemePicker {
-                    name: "theme-dark".to_string(),
-                    dark_mode: true,
-                    selected: theme.dark_theme,
-                    on_change: move |new_theme| {
-                        config.write().theme.dark_theme = new_theme;
-                        preview_theme(new_theme);
-                    },
-                    shipped: Some(defaults.dark_theme),
+                div {
+                    id: "page-theme-choices",
+                    role: "tabpanel",
+                    if choosing_dark {
+                        ThemePicker {
+                            key: "{choosing_dark}",
+                            name: "theme-dark".to_string(),
+                            dark_mode: true,
+                            selected: theme.dark_theme,
+                            on_change: move |new_theme| {
+                                config.write().theme.dark_theme = new_theme;
+                            },
+                            shipped: Some(defaults.dark_theme),
+                        }
+                    } else {
+                        ThemePicker {
+                            key: "{choosing_dark}",
+                            name: "theme-light".to_string(),
+                            dark_mode: false,
+                            selected: theme.light_theme,
+                            on_change: move |new_theme| {
+                                config.write().theme.light_theme = new_theme;
+                            },
+                            shipped: Some(defaults.light_theme),
+                        }
+                    }
                 }
             }
         }

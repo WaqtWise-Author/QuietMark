@@ -1,9 +1,4 @@
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-
-use super::behavior::{NewWindowBehavior, StartupBehavior};
-
-/// Neutral zoom level (100%), used as the default and as the fallback for
+/// Neutral zoom level (100%), what a first window opens at and the fallback for
 /// non-finite input.
 pub const DEFAULT_ZOOM_LEVEL: f64 = 1.0;
 
@@ -19,10 +14,6 @@ pub const MAX_SIDEBAR_ZOOM: f64 = 2.0;
 /// Increment applied by a single zoom in/out action. Normalization snaps to
 /// this same grid.
 pub const ZOOM_STEP: f64 = 0.1;
-
-fn default_zoom_level() -> f64 {
-    DEFAULT_ZOOM_LEVEL
-}
 
 /// Snap to the nearest 0.1 step and clamp into `[min, max]`.
 ///
@@ -43,30 +34,6 @@ pub fn normalize_content_zoom(zoom: f64) -> f64 {
 /// Normalize a sidebar panel zoom level.
 pub fn normalize_sidebar_zoom(zoom: f64) -> f64 {
     normalize_zoom(zoom, MIN_SIDEBAR_ZOOM, MAX_SIDEBAR_ZOOM)
-}
-
-/// Configuration for zoom-related settings
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ZoomConfig {
-    /// Default zoom level (1.0 = 100%)
-    #[serde(default = "default_zoom_level")]
-    pub default_zoom_level: f64,
-    /// Behavior on app startup: "default" or "last_closed"
-    pub on_startup: StartupBehavior,
-    /// Behavior when opening a new window: "default" or "last_focused"
-    pub on_new_window: NewWindowBehavior,
-}
-
-// Manual Default because f64's default is 0.0, but zoom default should be 1.0
-impl Default for ZoomConfig {
-    fn default() -> Self {
-        Self {
-            default_zoom_level: DEFAULT_ZOOM_LEVEL,
-            on_startup: StartupBehavior::default(),
-            on_new_window: NewWindowBehavior::default(),
-        }
-    }
 }
 
 #[cfg(test)]

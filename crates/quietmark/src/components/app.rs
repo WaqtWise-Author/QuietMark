@@ -32,6 +32,7 @@ use crate::assets::main_script_url;
 use crate::state::{AppState, Document, PersistedState};
 use crate::theme::Theme;
 
+use crate::components::window_bar::{drag_window, toggle_maximized, WindowBrand, WindowButtons};
 use capture_listener::setup_capture_listener;
 use drag_drop_overlay::DragDropOverlay;
 use drop_handlers::handle_dropped_files;
@@ -385,8 +386,20 @@ pub fn App(
                 });
             },
 
-            crate::components::tabs::TabBar {
+            div {
+                class: "window-bar title-bar",
                 hidden: distraction_free(),
+                // The open documents start where the page does, so the bar
+                // follows the panel's width while the panel stands beside it.
+                class: if left_pinned { "over-panel" },
+                style: "--panel-span: {state.sidebar.read().width}px;",
+                onmousedown: move |event| drag_window(&event),
+                ondoubleclick: move |_| toggle_maximized(),
+                WindowBrand {}
+                crate::components::tabs::TabBar {
+                    hidden: distraction_free(),
+                }
+                WindowButtons {}
             }
 
             div {
@@ -395,7 +408,7 @@ pub fn App(
                 role: "tabpanel",
                 "aria-labelledby": format!("document-tab-{}", state.tabs.read().active),
 
-            // The rail is here whenever the window can spare 40px for it. It
+            // The rail is here whenever the window can spare the room for it. It
             // is what switches the panel's faces and, because it is visible
             // and exists for the purpose, it is also what the pointer can
             // safely aim at to bring the panel back.

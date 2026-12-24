@@ -4,9 +4,11 @@ mod diagnostics;
 
 use crate::components::content::PreferencesView;
 use crate::config::CONFIG;
+use crate::events::THEME_MODE_CHANGED;
 use crate::hooks::viewer_window::use_theme_dispatch;
 use crate::theme::Theme;
 use crate::window::preferences::PreferencesSnapshot;
+use tokio::sync::broadcast::error::RecvError;
 
 /// Root of the preferences window.
 ///
@@ -21,14 +23,22 @@ pub fn PreferencesWindow(snapshot: PreferencesSnapshot, theme: Theme) -> Element
     let config = use_signal(|| CONFIG.read().clone());
     crate::hooks::icon_size::use_icon_size(Some(config));
     let mut current_theme = use_signal(|| crate::theme::fixed_theme(theme));
-    let mut last_default = use_signal(|| config.peek().theme.default_theme);
-    // Keep the opener's mode at launch. Preview an edited default immediately,
-    // without waiting for the debounced disk save and its broadcast.
-    use_effect(move || {
-        let mode = config.read().theme.default_theme;
-        if *last_default.peek() != mode {
-            last_default.set(mode);
-            current_theme.set(crate::theme::fixed_theme(mode));
+    let opener = snapshot.window_id;
+    // The mode belongs to the window this one was opened from, so it is
+    // followed for as long as both are open.
+    use_future(move || async move {
+        let mut changes = THEME_MODE_CHANGED.subscribe();
+        loop {
+            match changes.recv().await {
+                Ok((window, mode)) if window == opener => {
+                    let mode = crate::theme::fixed_theme(mode);
+                    if *current_theme.peek() != mode {
+                        current_theme.set(mode);
+                    }
+                }
+                Ok(_) | Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => break,
+            }
         }
     });
     use_theme_dispatch(current_theme);
@@ -36,7 +46,13 @@ pub fn PreferencesWindow(snapshot: PreferencesSnapshot, theme: Theme) -> Element
     rsx! {
         div {
             class: "preferences-window",
-            PreferencesView { snapshot, config }
+            div {
+                class: "window-bar",
+                onmousedown: move |event| crate::components::window_bar::drag_window(&event),
+                span { class: "window-bar-title", {crate::text::t!("preferences.window_title").to_string()} }
+                crate::components::window_bar::WindowButtons { maximizable: false }
+            }
+            PreferencesView { snapshot, config, current_theme }
         }
     }
 }

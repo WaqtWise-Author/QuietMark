@@ -77,9 +77,16 @@ pub fn Content() -> Element {
     // gutter have nothing to say beside it.
     let showing_welcome = use_memo(move || state.document.read().is_empty());
 
+    let page_theme = crate::theme::use_color_theme(state.current_theme);
+
     rsx! {
         div {
             class: "content-area",
+            // The page, once there is one: from here in, the reading theme's
+            // own colours apply instead of the interface's. The welcome
+            // screen is part of the interface, so it stays in Beam.
+            "data-page": if !showing_welcome() { Some("true") } else { None },
+            "data-theme": if !showing_welcome() { Some(page_theme().as_str()) } else { None },
 
         // The documents read before this one, at the edge of the page. Always
         // mounted, so that it can be *seen* to arrive and leave: a column that

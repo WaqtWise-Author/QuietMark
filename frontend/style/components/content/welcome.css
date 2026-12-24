@@ -16,7 +16,7 @@
 
 .welcome-content {
   width: 100%;
-  max-width: 720px;
+  max-width: 940px;
   display: flex;
   flex-direction: column;
   gap: 2rem;
@@ -35,7 +35,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: 14px;
 }
 
 .welcome-app-icon {
@@ -46,33 +46,35 @@
 
 .welcome-app-title {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--text-color);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--beam-ink);
 }
 
 /* The way in, said once: a key, not a box. */
 .welcome-hint {
   margin: 0;
   text-align: center;
-  font-size: var(--font-size-md);
-  color: var(--text-secondary);
-  opacity: 1;
+  font-size: 16px;
+  color: var(--beam-muted);
 }
 
 .welcome-key {
   margin: 0 2px;
-  padding: 1px 5px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  padding: 3px 9px;
+  border: 1px solid var(--beam-edge);
+  border-radius: 7px;
+  background: var(--beam-panel);
+  color: var(--beam-ink);
   font-family: inherit;
-  font-size: var(--font-size-xs);
+  font-size: 14px;
 }
 
-/* Whitespace separates the two columns; neither needs a rule or a surface. */
 .welcome-columns {
   display: flex;
-  gap: 2.5rem;
+  gap: 20px;
   align-items: flex-start;
 }
 
@@ -83,6 +85,16 @@
 .welcome-column {
   flex: 3 1 0;
   min-width: 0;
+  box-sizing: border-box;
+}
+
+/* The same card as the panel beside it, for the same kind of rows. */
+.welcome-column,
+.welcome-column-side > section {
+  padding: 16px 10px 12px;
+  border: 1px solid var(--beam-line);
+  border-radius: var(--radius-card);
+  background: var(--beam-panel);
 }
 
 .welcome-column-side {
@@ -90,28 +102,26 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 20px;
 }
 
 .welcome-heading {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 0.5rem;
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 1;
+  gap: 10px;
+  margin: 0 12px 10px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--beam-ink);
 }
 
 .welcome-group {
-  margin: 0.75rem 0 0.25rem;
-  padding: 0 10px;
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-  opacity: 1;
+  margin: 14px 0 4px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--beam-muted);
 }
 
 .welcome-group:first-of-type {
@@ -121,23 +131,25 @@
 .welcome-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
+  gap: 10px;
+  min-height: calc(40px + 14px * var(--icon-growth));
+  padding: 0 12px;
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
-  color: var(--text-color);
+  font-size: var(--font-size-base);
+  color: var(--beam-body);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
 
   .icon {
     flex-shrink: 0;
-    opacity: var(--opacity-muted);
+    color: var(--beam-muted);
   }
 }
 
 .welcome-row:hover {
-  background: var(--bg-secondary);
+  background: var(--beam-hover);
+  color: var(--beam-ink);
 }
 
 .welcome-row-name {
@@ -153,15 +165,14 @@
   flex: none;
   margin-left: auto;
   padding-left: 12px;
-  font-size: var(--font-size-xs);
-  color: var(--text-secondary);
-  opacity: 1;
+  font-size: var(--font-size-sm);
+  color: var(--beam-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .welcome-empty {
   margin: 0;
-  padding: 0 10px;
+  padding: 0 12px 6px;
   font-size: var(--font-size-md);
   line-height: 1.6;
   color: var(--text-secondary);

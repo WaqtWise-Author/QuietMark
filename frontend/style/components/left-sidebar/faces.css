@@ -18,48 +18,45 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 0 8px;
+  padding: 14px 12px 18px;
 }
 
 /* --- Root groups (Files) --------------------------------------------- */
 
-/* Places above, this window's temporaries below. Two groups of the same
-   surface meeting is the one boundary a line is still the only device for. */
+/* This window's folder above, the places kept below. */
 .left-sidebar-root-group-label {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px 12px 4px;
-  font-size: var(--font-size-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 1;
+  min-height: calc(40px + 14px * var(--icon-growth));
+  margin: 18px 0 2px;
+  padding: 0 4px 0 12px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--beam-ink);
 }
 
-.left-sidebar-root-group-label::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border-color);
-  order: 1;
+.left-sidebar-root-group-label:first-child,
+.left-sidebar-group:first-child {
+  margin-top: 0;
 }
 
 /* Moving the window to another folder. It sits on the label rather than on
    the row, because it acts on the group — "where this window is" — and not on
    the folder currently answering to that. */
 .left-sidebar-root-group-action {
-  order: 2;
+  margin-left: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(18px + 10px * var(--icon-growth));
-  height: calc(18px + 10px * var(--icon-growth));
+  width: calc(38px + 10px * var(--icon-growth));
+  height: calc(38px + 10px * var(--icon-growth));
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: inherit;
+  color: var(--beam-muted);
   cursor: pointer;
   opacity: var(--opacity-rest);
   transition:
@@ -73,43 +70,45 @@
 
 .left-sidebar-root-group-action:hover {
   opacity: 1;
-  background: var(--bg-row-active);
+  background: var(--beam-hover);
 }
 
 /* A group with nothing in it still says so, because the control that fills it
    lives on the label above. */
 .left-sidebar-root-empty {
-  padding: 4px 12px 4px 24px;
+  padding: 6px 12px 10px;
   font-size: var(--font-size-md);
   color: var(--text-secondary);
   opacity: 1;
 }
 
-/* A root is drawn by the tree's own row rules; all that is its own is where
-   it starts, a step out from the rows it heads. */
+/* A root is drawn by the tree's own row rules; all that is its own is its
+   weight, because it is what the rows under it are in. */
 .left-sidebar-root {
   padding-left: 8px;
+}
+
+.left-sidebar-root .left-sidebar-tree-label {
+  color: var(--beam-ink);
+  font-weight: 600;
 }
 
 /* A folder chosen through a dialog is a place, so this row bookmarks it. */
 .left-sidebar-add-root {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  height: calc(26px + 14px * var(--icon-growth));
+  padding: 0 12px 0 34px;
   box-sizing: border-box;
   border-radius: var(--radius-sm);
   font-size: var(--font-size-base);
-  color: var(--text-secondary);
+  color: var(--beam-link);
   opacity: 1;
   cursor: pointer;
-  transition: opacity var(--transition-quiet) ease;
+  transition: background-color var(--transition-quiet) ease;
 }
 
 .left-sidebar-add-root:hover {
-  opacity: 1;
-  background: var(--bg-secondary);
+  background: var(--beam-hover);
 }
 
 /* --- Recent ----------------------------------------------------------- */
@@ -118,26 +117,24 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px 12px 4px;
-  font-size: var(--font-size-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 1;
+  min-height: calc(40px + 14px * var(--icon-growth));
+  margin: 18px 0 2px;
+  padding: 0 4px 0 12px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--beam-ink);
   cursor: pointer;
 }
 
-.left-sidebar-group::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border-color);
-  order: 1;
-}
-
 .left-sidebar-group-count {
-  order: 2;
-  letter-spacing: 0.04em;
+  margin-left: auto;
+  padding-right: 8px;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--beam-muted);
 }
 
 .left-sidebar-group:hover {
@@ -166,7 +163,7 @@
   justify-content: flex-end;
   gap: 2px;
   padding-left: 6px;
-  width: calc(18px + 10px * var(--icon-growth));
+  width: calc(28px + 10px * var(--icon-growth));
 }
 
 .left-sidebar-tree-node-content:hover .left-sidebar-row-actions {
@@ -198,8 +195,8 @@
 .left-sidebar-row-action {
   align-items: center;
   justify-content: center;
-  width: calc(18px + 10px * var(--icon-growth));
-  height: calc(18px + 10px * var(--icon-growth));
+  width: calc(28px + 10px * var(--icon-growth));
+  height: calc(28px + 10px * var(--icon-growth));
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -214,7 +211,7 @@
 
 .left-sidebar-row-action:hover {
   opacity: 1;
-  background: var(--bg-row-active);
+  background: var(--beam-hover);
 }
 
 .left-sidebar-row-action.copied {
@@ -224,15 +221,15 @@
 
 /* The star sits in the same row of controls and answers to the same scale. */
 .left-sidebar-row-actions .bookmark-button {
-  width: calc(18px + 10px * var(--icon-growth));
-  height: calc(18px + 10px * var(--icon-growth));
+  width: calc(28px + 10px * var(--icon-growth));
+  height: calc(28px + 10px * var(--icon-growth));
   padding: 0;
   opacity: var(--opacity-muted);
 }
 
 .left-sidebar-row-actions .bookmark-button:hover {
   opacity: 1;
-  background: var(--bg-row-active);
+  background: var(--beam-hover);
 }
 
 .left-sidebar-row-actions .bookmark-button.bookmarked {
@@ -249,7 +246,7 @@
    than the name it belongs to and indented under it, with the link itself
    picked out by weight rather than by colour. */
 .left-sidebar-links-excerpt {
-  padding: 2px 12px 2px 32px;
+  padding: 4px 12px 6px 36px;
   font-size: var(--font-size-sm);
   line-height: 1.4;
   color: var(--text-secondary);
@@ -272,7 +269,7 @@
 .left-sidebar-links-excerpt mark {
   background: none;
   color: var(--text-color);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* Quiet at rest is not absent from the keyboard. Reveal the existing action

@@ -23,10 +23,7 @@ fn detect_system_mode() -> Option<dark_light::Mode> {
 }
 include!(concat!(env!("OUT_DIR"), "/theme_policy.rs"));
 
-// Palette preview and config events are unrelated native services for the SSR
-// controls. The selector and preferences markup/event handlers are production.
-pub fn preview_theme(_: ColorTheme) {}
-pub fn clear_theme_preview() {}
+// Config events are an unrelated native service for the SSR controls. The selector and preferences markup/event handlers are production.
 pub fn use_color_theme(theme: Signal<Theme>) -> Memo<ColorTheme> {
     use_memo(move || match fixed_theme(theme()) {
         Theme::Dark => ColorTheme::Dark,

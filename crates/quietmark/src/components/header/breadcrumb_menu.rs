@@ -75,11 +75,12 @@ pub fn Breadcrumb(label: String) -> Element {
                 // app menu's glyph in `components::header`.
                 "aria-label": t!("breadcrumb.label").to_string(),
                 onclick: move |_| is_open.toggle(),
-                if !prefix.is_empty() {
-                    span { class: "breadcrumb-prefix", "{prefix}" }
+                for (index, folder) in prefix.iter().enumerate() {
+                    span { key: "{index}", class: "breadcrumb-prefix", "{folder}" }
+                    Icon { name: IconName::ChevronRight, size: 16, class: "breadcrumb-separator" }
                 }
                 span { class: "file-name", "{label}" }
-                Icon { name: IconName::ChevronDown, size: 12 }
+                Icon { name: IconName::ChevronDown, size: 16 }
             }
 
             if is_open() {
@@ -116,7 +117,7 @@ pub fn Breadcrumb(label: String) -> Element {
                                         is_open.set(false);
                                     }
                                 },
-                                Icon { name: IconName::File, size: 14 }
+                                Icon { name: IconName::File, size: 18 }
                                 span {
                                     class: "breadcrumb-row-name",
                                     DocumentName { path: visit.path.clone() }
@@ -135,7 +136,7 @@ pub fn Breadcrumb(label: String) -> Element {
                             state.show_face(Face::Recent);
                             is_open.set(false);
                         },
-                        Icon { name: IconName::History, size: 14 }
+                        Icon { name: IconName::History, size: 18 }
                         span { class: "breadcrumb-row-name", {t!("breadcrumb.all_history").to_string()} }
                     }
                 }
@@ -144,11 +145,11 @@ pub fn Breadcrumb(label: String) -> Element {
     }
 }
 
-/// The folders from `root` down to `parent`, as `quietmark / docs /`.
+/// The folders from `root` down to `parent`, one name each.
 ///
 /// The root's own name leads, because knowing which of several roots the
 /// document came from is the question the trail actually answers.
-fn trail(root: &Path, parent: &Path) -> String {
+fn trail(root: &Path, parent: &Path) -> Vec<String> {
     let root_name = root
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
@@ -162,13 +163,7 @@ fn trail(root: &Path, parent: &Path) -> String {
         );
     }
 
-    // The trailing separator ends the string with neutral characters, and the
-    // element they land in is `direction: rtl` so that it truncates from the
-    // left. Bidi resolves trailing neutrals to the paragraph's direction,
-    // which put the separator at the visual *start* — "/ demo README.md". A
-    // left-to-right mark closes the run with a strong character, so the whole
-    // trail is one LTR run and reads in the order it was written.
-    format!("{} / \u{200e}", names.join(" / "))
+    names
 }
 
 #[cfg(test)]
@@ -180,16 +175,13 @@ mod tests {
     fn the_trail_starts_at_the_root_it_came_from() {
         let root = PathBuf::from("/home/reader/quietmark");
         let parent = PathBuf::from("/home/reader/quietmark/docs/design");
-        assert_eq!(
-            trail(&root, &parent),
-            "quietmark / docs / design / \u{200e}"
-        );
+        assert_eq!(trail(&root, &parent), ["quietmark", "docs", "design"]);
     }
 
     #[test]
     fn a_document_in_the_root_names_only_the_root() {
         let root = PathBuf::from("/home/reader/quietmark");
-        assert_eq!(trail(&root, &root), "quietmark / \u{200e}");
+        assert_eq!(trail(&root, &root), ["quietmark"]);
     }
 
     #[test]
@@ -198,6 +190,6 @@ mod tests {
         // defensive case rather than one the app reaches.
         let root = PathBuf::from("/home/reader/quietmark");
         let parent = PathBuf::from("/elsewhere");
-        assert_eq!(trail(&root, &parent), "quietmark / \u{200e}");
+        assert_eq!(trail(&root, &parent), ["quietmark"]);
     }
 }

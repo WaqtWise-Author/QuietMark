@@ -1,6 +1,6 @@
 import { BaseViewerController } from "./base-viewer-controller";
 import { loadHtml2Canvas } from "./libraries";
-import { themedElement } from "./theme";
+import { paintPageTheme } from "./theme";
 
 /**
  * Math window controller for displaying LaTeX expressions.
@@ -29,7 +29,7 @@ export class MathWindowController extends BaseViewerController {
    */
   async init(source: string, mathId: string, theme: string): Promise<void> {
     // Set initial theme
-    themedElement().setAttribute("data-theme", theme);
+    paintPageTheme(theme);
 
     // Initialize and render LaTeX
     await this.#renderMath(source, mathId);
@@ -45,7 +45,7 @@ export class MathWindowController extends BaseViewerController {
    * Set the theme and re-render the Math expression if needed.
    */
   setTheme(theme: string): void {
-    themedElement().setAttribute("data-theme", theme);
+    paintPageTheme(theme);
     // KaTeX automatically uses CSS variables from theme, no re-render needed
   }
 
@@ -189,7 +189,7 @@ export async function copyMathAsImage(): Promise<void> {
 
   try {
     // Get background color from current theme
-    const bgColor = getComputedStyle(document.body).getPropertyValue("--bg-color").trim();
+    const bgColor = getComputedStyle(pageElement()).getPropertyValue("--bg-color").trim();
 
     // Ensure fonts are loaded before rasterization so KaTeX renders correctly
     if (document.fonts) {
@@ -232,5 +232,5 @@ export async function copyMathAsImage(): Promise<void> {
 }
 
 // Sync data-theme attribute when Rust dispatches theme changes
-import { setupThemeSync } from "./theme";
+import { pageElement, setupThemeSync } from "./theme";
 setupThemeSync();

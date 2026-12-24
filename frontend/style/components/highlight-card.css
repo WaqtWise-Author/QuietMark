@@ -19,14 +19,14 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 280px;
+  width: 300px;
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
-  padding: 8px;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  padding: 10px;
+  background: var(--beam-panel);
+  border: 1px solid var(--beam-edge);
+  border-radius: 16px;
+  box-shadow: var(--beam-pop-shadow);
 }
 
 .highlight-card-bar {
@@ -44,11 +44,11 @@
   min-height: 72px;
   max-height: 40vh;
   box-sizing: border-box;
-  padding: 6px 8px;
+  padding: 9px 11px;
   resize: vertical;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  background: var(--bg-secondary);
+  background: var(--beam-sheet);
   color: var(--text-color);
   font: inherit;
   font-size: var(--font-size-md);

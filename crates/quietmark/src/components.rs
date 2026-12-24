@@ -25,3 +25,4 @@ pub mod tabs;
 pub mod theme_selector;
 pub mod user_highlights;
 pub mod viewer_window_shell;
+pub mod window_bar;

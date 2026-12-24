@@ -233,7 +233,7 @@ export async function copyImageToClipboard(): Promise<void> {
 
     // Fill with background color for transparent images
     const bgColor =
-      getComputedStyle(document.body).getPropertyValue("--bg-color").trim() || "#ffffff";
+      getComputedStyle(pageElement()).getPropertyValue("--bg-color").trim() || "#ffffff";
     ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -255,5 +255,5 @@ export async function copyImageToClipboard(): Promise<void> {
 }
 
 // Sync data-theme attribute when Rust dispatches theme changes
-import { setupThemeSync } from "./theme";
+import { pageElement, setupThemeSync } from "./theme";
 setupThemeSync();

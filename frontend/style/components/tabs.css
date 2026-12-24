@@ -1,12 +1,9 @@
+/* The open documents, in the window's own bar. */
 .tab-bar {
   display: flex;
   align-items: center;
-  gap: var(--icon-gap-sm);
-  flex: none;
-  padding: 6px 8px 0;
-  /* Continue the reader/header canvas up to the native title bar. */
-  background: var(--bg-color);
-  border-bottom: 1px solid var(--border-color);
+  gap: 4px;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -16,12 +13,15 @@
 
 .tab-list {
   display: flex;
-  align-items: stretch;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: none;
+}
+
+.tab-list::-webkit-scrollbar {
+  display: none;
 }
 
 .document-tab {
@@ -29,22 +29,28 @@
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  max-width: 280px;
+  height: calc(38px + 14px * var(--icon-growth));
+  max-width: 300px;
+  box-sizing: border-box;
+  padding-right: 6px;
   border: 1px solid transparent;
-  border-bottom: none;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+  color: var(--beam-muted);
   user-select: none;
 }
 
-.document-tab:not(.active):hover:not(:has(.tab-close:hover)) {
-  background: color-mix(in srgb, var(--text-color) 4%, var(--bg-color));
+.document-tab:not(.active):hover {
+  background: var(--beam-hover);
+  color: var(--beam-ink);
 }
+
+/* The document in front is on the page's own ground. */
 .document-tab.active {
-  background: var(--bg-color);
-  color: var(--text-color);
-  border-color: var(--border-color);
-  box-shadow: inset 0 2px var(--accent-color);
+  background: var(--beam-sheet);
+  border-color: var(--beam-line);
+  box-shadow: var(--beam-rim);
+  color: var(--beam-ink);
+  font-weight: 600;
 }
 
 .tab-select,
@@ -63,10 +69,10 @@
 
 .tab-select {
   min-width: 0;
-  min-height: var(--hit-size);
-  gap: var(--icon-gap);
-  padding: 4px 8px 4px 12px;
-  font-size: var(--font-size-md);
+  height: 100%;
+  gap: 10px;
+  padding: 0 8px 0 14px;
+  font-size: var(--font-size-base);
 }
 .tab-label {
   overflow: hidden;
@@ -76,10 +82,19 @@
 .tab-close,
 .tab-add {
   flex: none;
-  width: var(--hit-size);
-  height: var(--hit-size);
   justify-content: center;
-  border-radius: var(--radius-sm);
+}
+
+.tab-close {
+  width: calc(26px + 14px * var(--icon-growth));
+  height: calc(26px + 14px * var(--icon-growth));
+  border-radius: 8px;
+}
+
+.tab-add {
+  width: calc(38px + 14px * var(--icon-growth));
+  height: calc(38px + 14px * var(--icon-growth));
+  border-radius: var(--radius-md);
 }
 .tab-copy-number {
   flex: none;
@@ -87,25 +102,20 @@
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
 }
-/* Close is an ink-only action: never paint a second rectangle on the tab. */
-.tab-close {
-  color: var(--text-secondary);
-  transition: color var(--transition-quiet) ease;
-}
-.tab-close:hover:not(:disabled),
-.tab-close:focus-visible {
-  color: var(--error-color);
-}
-.tab-close:active:not(:disabled) {
-  color: var(--text-color);
-}
-.tab-add:hover {
-  background: var(--hover-bg);
-}
+.tab-close,
 .tab-add {
-  color: var(--text-color);
-  align-self: flex-start;
+  color: var(--beam-muted);
+  transition:
+    color var(--transition-quiet) ease,
+    background-color var(--transition-quiet) ease;
 }
+
+.tab-close:hover:not(:disabled),
+.tab-add:hover {
+  background: var(--beam-hover);
+  color: var(--beam-ink);
+}
+
 .tab-select:focus-visible,
 .tab-close:focus-visible,
 .tab-add:focus-visible,
@@ -131,7 +141,8 @@
   top: 2px;
   bottom: 2px;
   width: 3px;
-  background: var(--accent-color);
+  border-radius: 2px;
+  background: var(--beam-a);
   pointer-events: none;
 }
 .tab-drop-before::before {
@@ -149,15 +160,17 @@
 }
 .tab-menu-item {
   width: 100%;
-  min-height: var(--hit-size);
-  padding: 8px 12px;
+  min-height: calc(40px + 14px * var(--icon-growth));
+  padding: 0 12px;
   gap: var(--icon-gap);
   border-radius: var(--radius-sm);
   text-align: left;
-  font-size: var(--font-size-md);
+  color: var(--beam-body);
+  font-size: var(--font-size-base);
 }
 .tab-menu-item:hover:not(:disabled) {
-  background: var(--hover-bg);
+  background: var(--beam-hover);
+  color: var(--beam-ink);
 }
 .tab-menu-item:disabled {
   cursor: default;

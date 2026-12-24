@@ -6,7 +6,7 @@ import { currentTheme, isDarkTheme } from "./theme";
  * GitHub's documented shape for a light/dark image is a `<source>` carrying
  * `media="(prefers-color-scheme: dark)"`. That query answers for the system,
  * and QuietMark's theme is its own setting: a reader on a light desktop reading in
- * `dark_dimmed` would otherwise get the light artwork on the dark page, which
+ * a dark theme would otherwise get the light artwork on the dark page, which
  * is the one combination the author drew two images to avoid.
  *
  * So the query is answered here instead. Each `prefers-color-scheme` term is

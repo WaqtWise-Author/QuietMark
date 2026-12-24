@@ -1,0 +1,13 @@
+/* The interface's own faces, bundled so the app looks the same with no
+   network and nothing installed. Latin only: Arabic and every other script
+   fall through to the system's face, which is Segoe UI on Windows. The
+   document is not set in these — its face is the reader's own setting. */
+@import url("@fontsource-variable/red-hat-text/wght.css");
+@import url("@fontsource-variable/red-hat-display/wght.css");
+@import url("@fontsource-variable/red-hat-mono/wght.css");
+
+:root {
+  --font-ui: "Red Hat Text Variable", "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Red Hat Display Variable", "Segoe UI", Tahoma, sans-serif;
+  --font-mono: "Red Hat Mono Variable", ui-monospace, Consolas, "Courier New", monospace;
+}

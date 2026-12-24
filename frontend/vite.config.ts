@@ -5,7 +5,7 @@ import fs from "fs";
 import icons from "./icons.json" with { type: "json" };
 import { writeIfChanged } from "./build/write-if-changed.ts";
 import { buildReadingThemes } from "./build/reading-themes.ts";
-import { buildBalancedLight } from "./build/balanced-light.ts";
+import { buildBalanced } from "./build/balanced.ts";
 
 function iconSpritePlugin(): Plugin {
   return {
@@ -47,16 +47,16 @@ function iconSpritePlugin(): Plugin {
  * Re-scope Primer's theme token files onto QuietMark's `data-theme` attribute.
  *
  * Upstream each theme is keyed by the pair GitHub's own markup carries —
- * `[data-color-mode="dark"][data-dark-theme="dark_dimmed"]` and an `auto`
+ * `[data-color-mode="dark"][data-dark-theme="dark"]` and an `auto`
  * variant guarded by `prefers-color-scheme`. QuietMark resolves `auto` itself and
  * names the theme it wants outright, and a light theme has to be selectable
- * as the dark-mode theme (GitHub allows that too), which those selectors
+ * as the dark-mode theme, which those selectors
  * cannot express: `light.css` only ever matches `data-light-theme`. So the
  * first block of each file is lifted onto `[data-theme="<name>"]` and the
  * `prefers-color-scheme` duplicate is dropped.
  *
- * Every theme a user can choose is emitted, so the set the app offers is
- * decided by the Rust side alone.
+ * Only the themes a reader can choose are emitted; `src/theme.test.ts` checks
+ * them against the names the Rust side can ask for.
  */
 export function primerThemesPlugin(): Plugin {
   return {
@@ -82,52 +82,45 @@ export function writePrimerThemes(): string {
   return css;
 }
 
+/** Primer's own themes, by the name QuietMark gives them. */
+const PRIMER_THEMES = {
+  light: "light.css",
+  light_high_contrast: "light-high-contrast.css",
+  dark: "dark.css",
+  dark_high_contrast: "dark-high-contrast.css",
+} as const;
+
 function buildPrimerThemes(): string {
-  const blocks = fs
-    .readdirSync(themesDir)
-    .filter((file) => file.endsWith(".css"))
-    .map((file) => [path.basename(file, ".css").replace(/-/g, "_"), file] as const)
-    .filter(([name]) => !isForcedContrastPairing(name))
-    .sort()
-    .map(([name, file]) => {
-      const css = fs.readFileSync(path.join(themesDir, file), "utf-8");
-      // The attribute is named on `<html>`, so this one selector reaches the
-      // root — whose own tokens the page scrollbar and the canvas behind the
-      // document resolve against — and everything below inherits.
-      const selectors = [`[data-theme="${name}"]`];
-      // `light` doubles as the fallback for markup that names no theme. The
-      // `:not()` is what makes it a fallback: the attribute is on the root
-      // element, so a bare `:root` would match the very element a theme block
-      // is meant to paint, at the same specificity, and the blocks that sort
-      // after it would win over the theme actually named.
-      if (name === "light") selectors.unshift(":root:not([data-theme])");
-      return `${selectors.join(",\n")} {${firstBlockBody(css, file)}}`;
-    });
-
-  const reading = buildReadingThemes((base) => {
-    const file = `${base}.css`;
+  const primerBody = (name: keyof typeof PRIMER_THEMES): string => {
+    const file = PRIMER_THEMES[name];
     return firstBlockBody(fs.readFileSync(path.join(themesDir, file), "utf-8"), file);
+  };
+  const names = Object.keys(PRIMER_THEMES) as (keyof typeof PRIMER_THEMES)[];
+  const blocks = names.map((name) => {
+    // One selector reaches both places a theme is named: `<html>`, whose own
+    // tokens the page scrollbar and the canvas behind the document resolve
+    // against, and the page inside it, which may be read in another theme.
+    const selectors = [`[data-theme="${name}"]`];
+    // `light` doubles as the fallback for markup that names no theme. The
+    // `:not()` is what makes it a fallback: the attribute is on the root
+    // element, so a bare `:root` would match the very element a theme block
+    // is meant to paint, at the same specificity, and the blocks that sort
+    // after it would win over the theme actually named.
+    if (name === "light") selectors.unshift(":root:not([data-theme])");
+    return `${selectors.join(",\n")} {${primerBody(name)}}`;
   });
-  const primerBody = (file: string): string =>
-    firstBlockBody(fs.readFileSync(path.join(themesDir, file), "utf-8"), file);
-  const balanced = buildBalancedLight(
-    primerBody("light.css"),
-    primerBody("light-high-contrast.css"),
-  );
-  return blocks.join("\n\n") + "\n\n" + reading + "\n\n" + balanced + "\n";
-}
 
-/**
- * Whether a theme is one GitHub swaps in for another when the operating
- * system asks for more contrast (`dark_dimmed_high_contrast` and the
- * colour-vision pairings) rather than one a user picks. QuietMark never names one,
- * so its tokens would be dead weight in the bundle.
- */
-function isForcedContrastPairing(name: string): boolean {
   return (
-    name.endsWith("_high_contrast") &&
-    name !== "light_high_contrast" &&
-    name !== "dark_high_contrast"
+    [
+      ...blocks,
+      buildBalanced(
+        "light_balanced_contrast",
+        primerBody("light"),
+        primerBody("light_high_contrast"),
+      ),
+      buildBalanced("dark_balanced_contrast", primerBody("dark"), primerBody("dark_high_contrast")),
+      buildReadingThemes(primerBody),
+    ].join("\n\n") + "\n"
   );
 }
 

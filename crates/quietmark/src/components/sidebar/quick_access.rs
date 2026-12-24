@@ -214,7 +214,7 @@ fn StarredRow(
                 }
             },
 
-            Icon { name: IconName::File, size: 16, class: "left-sidebar-tree-icon" }
+            Icon { name: IconName::File, size: 18, class: "left-sidebar-tree-icon" }
 
             span {
                 class: "left-sidebar-tree-label",

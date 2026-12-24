@@ -7,6 +7,7 @@
 @import url("@primer/css/dist/markdown.css");
 
 /* Variables and utilities */
+@import url("./fonts.css");
 @import url("./variables.css");
 @import url("./scrollbar.css");
 @import url("./syntax.css");
@@ -23,6 +24,7 @@
 
 /* Layout */
 @import url("./components/app.css");
+@import url("./components/window-bar.css");
 @import url("./components/header.css");
 @import url("./components/tabs.css");
 @import url("./components/distraction-free.css");
@@ -68,9 +70,10 @@
 
 /* App-wide styling */
 body {
-  background-color: var(--bg-color);
-  color: var(--text-color);
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--beam-ground);
+  color: var(--beam-body);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-base);
   margin: 0;
   overflow: hidden;
   transition:

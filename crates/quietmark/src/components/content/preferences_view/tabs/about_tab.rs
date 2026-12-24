@@ -64,7 +64,7 @@ pub fn AboutTab() -> Element {
                                     file_operations::open_directory_in_finder(&config_dir_path);
                                 }
                             },
-                            span { class: "about-link-icon", Icon { name: IconName::FolderOpen, size: 18 } }
+                            span { class: "about-link-icon", Icon { name: IconName::FolderOpen, size: 20 } }
                             span { class: "about-link-text", {t!("preferences.about.open_in_finder").to_string()} }
                         }
                     }

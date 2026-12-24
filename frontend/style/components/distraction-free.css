@@ -13,9 +13,9 @@
   width: min(600px, calc(100% - 32px));
   height: var(--header-height);
   padding: 0 8px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-drop);
+  border: 1px solid var(--beam-edge);
+  border-radius: 16px;
+  box-shadow: var(--beam-pop-shadow);
 }
 
 .main-area.distraction-free > .header .app-menu-button,

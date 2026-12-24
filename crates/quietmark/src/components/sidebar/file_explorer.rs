@@ -131,7 +131,7 @@ pub fn FileExplorer() -> Element {
                         crate::bookmarks::toggle_bookmark(dir);
                     }
                 },
-                Icon { name: IconName::FolderPlus, size: 12 }
+                Icon { name: IconName::FolderPlus, size: 16 }
                 span { {t!("sidebar.explorer.add_folder").to_string()} }
             }
         }
@@ -183,7 +183,7 @@ fn RootGroup(
                     class: "left-sidebar-root-group-action",
                     title: t!("sidebar.explorer.change_folder").to_string(),
                     onclick: move |_| on_change.call(()),
-                    Icon { name: IconName::FolderOpen, size: 12 }
+                    Icon { name: IconName::FolderOpen, size: 16 }
                 }
             }
         }
@@ -329,7 +329,7 @@ fn RootSubtree(
                 },
                 Icon {
                     name: IconName::ChevronRight,
-                    size: 16,
+                    size: 18,
                     class: "left-sidebar-tree-chevron",
                 }
             }
@@ -338,7 +338,7 @@ fn RootSubtree(
                 class: "left-sidebar-tree-dir-link",
                 Icon {
                     name: if is_expanded { IconName::FolderOpen } else { IconName::Folder },
-                    size: 16,
+                    size: 18,
                     class: "left-sidebar-tree-icon",
                 }
                 span { class: "left-sidebar-tree-label", "{name}" }
@@ -547,7 +547,7 @@ fn FileTreeNode(
                         },
                         Icon {
                             name: IconName::ChevronRight,
-                            size: 16,
+                            size: 18,
                             class: "left-sidebar-tree-chevron",
                         }
                     }
@@ -565,7 +565,7 @@ fn FileTreeNode(
                         },
                         Icon {
                             name: if is_expanded { IconName::FolderOpen } else { IconName::Folder },
-                            size: 16,
+                            size: 18,
                             class: "left-sidebar-tree-icon",
                         }
                         span {
@@ -587,7 +587,7 @@ fn FileTreeNode(
                         },
                         Icon {
                             name: IconName::File,
-                            size: 16,
+                            size: 18,
                             class: "left-sidebar-tree-icon",
                         }
                         span {

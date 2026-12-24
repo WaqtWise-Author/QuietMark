@@ -1,5 +1,5 @@
 import { loadKatex, loadMermaid } from "./libraries";
-import { themedElement } from "./theme";
+import { paintPageTheme } from "./theme";
 import { diagramOptions } from "./mermaid-renderer";
 import { BaseViewerController } from "./base-viewer-controller";
 
@@ -36,7 +36,7 @@ class MermaidWindowController extends BaseViewerController {
   setTheme(theme: string): void {
     // The diagram names its colours as CSS variables, so the attribute alone
     // repaints it.
-    themedElement().setAttribute("data-theme", theme);
+    paintPageTheme(theme);
   }
 
   async #renderDiagram(source: string): Promise<void> {

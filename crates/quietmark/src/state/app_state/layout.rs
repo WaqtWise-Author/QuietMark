@@ -7,7 +7,7 @@
 use dioxus::prelude::*;
 
 use crate::config::{RecentTrace, CONFIG};
-use crate::hooks::layout_budget::{budget, Visible};
+use crate::hooks::layout_budget::{budget, Visible, CARD_GAP};
 use crate::state::AppState;
 
 impl AppState {
@@ -43,9 +43,13 @@ impl AppState {
             let config = CONFIG.read();
             (config.sidebar.min_content_width, self.sidebar.read().width)
         };
-        // CSS rail width grows from 40 to 56px with interface icons.
+        // CSS rail width grows from 64 to 80px with interface icons.
         let extra_rail = 16.0 * (CONFIG.read().theme.icon_scale() - 1.0);
-        budget(effective_width - extra_rail, min_content, panel_width)
+        budget(
+            effective_width - extra_rail,
+            min_content,
+            panel_width + CARD_GAP,
+        )
     }
 
     /// Whether the margin trace is drawn.

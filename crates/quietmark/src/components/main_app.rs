@@ -59,10 +59,10 @@ pub fn MainApp() -> Element {
 
     // Get initial configuration values
     let directory_pref = settings::get_directory_preference(is_first_window);
-    let theme_pref = settings::get_theme_preference(is_first_window);
-    let sidebar_pref = settings::get_sidebar_preference(is_first_window);
+    let theme_pref = settings::get_theme_preference();
+    let sidebar_pref = settings::get_sidebar_preference();
     let content_full_width = settings::get_content_full_width_preference();
-    let zoom_pref = settings::get_zoom_preference(is_first_window);
+    let zoom_pref = settings::get_zoom_preference();
 
     let temps: Vec<_> = match directory_override {
         Some(directory) => vec![directory],

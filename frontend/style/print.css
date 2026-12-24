@@ -17,7 +17,7 @@
      overlays — everything that is a sibling of the main area */
   .app-container > :not(.reader-workspace),
   .reader-workspace > :not(.main-area),
-  /* The header — everything in the main area except the document itself */
+  /* The toolbar — everything in the main area except the document itself */
   .main-area > :not(.content-area),
   .content-area > :not(.content),
   /* Floating helpers rendered outside the app container */
@@ -59,6 +59,12 @@
   .content {
     display: block !important;
     height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
     overflow: visible !important;
   }
 

@@ -129,7 +129,7 @@ pub fn HeaderFind() -> Element {
                             let _ = document::eval(JS_CLEAR).await;
                         });
                     },
-                    Icon { name: IconName::Close, size: 12 }
+                    Icon { name: IconName::Close, size: 16 }
                 }
 
                 span {

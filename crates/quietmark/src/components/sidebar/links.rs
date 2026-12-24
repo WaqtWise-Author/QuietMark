@@ -150,7 +150,7 @@ fn SourceRow(source: Source, is_keyboard_focused: bool) -> Element {
                     );
                 }
             },
-            Icon { name: IconName::File, size: 16, class: "left-sidebar-tree-icon" }
+            Icon { name: IconName::File, size: 18, class: "left-sidebar-tree-icon" }
             span {
                 class: "left-sidebar-tree-label",
                 DocumentName { path: path.clone() }

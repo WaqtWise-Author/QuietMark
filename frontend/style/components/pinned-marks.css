@@ -21,10 +21,10 @@
   left: 0;
   margin-top: 4px;
   padding: 6px;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color);
+  background: var(--beam-panel);
+  border: 1px solid var(--beam-edge);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--beam-card-shadow);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -77,14 +77,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(24px + 16px * var(--icon-growth));
-  height: calc(24px + 16px * var(--icon-growth));
+  width: calc(32px + 16px * var(--icon-growth));
+  height: calc(32px + 16px * var(--icon-growth));
   padding: 0;
   border: none;
   border-radius: var(--radius-md);
   background: transparent;
   cursor: pointer;
-  color: var(--text-primary);
+  color: var(--beam-muted);
   opacity: var(--opacity-secondary);
   transition:
     background-color var(--transition-fast),

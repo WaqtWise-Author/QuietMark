@@ -1,15 +1,16 @@
 use crate::assets::icon_sprite;
 use crate::text::t;
-use crate::theme::{resolve_color_theme, Theme};
+use crate::theme::{interface_theme, resolve_color_theme, Theme};
 
 pub fn build_custom_index(theme: Theme) -> String {
-    let resolved = resolve_color_theme(theme).as_str();
+    let interface = interface_theme(theme).as_str();
+    let page = resolve_color_theme(theme).as_str();
     let scale = crate::config::CONFIG.read().theme.icon_scale();
     let sprite = icon_sprite();
     let lang = "en";
     indoc::formatdoc! {r#"
     <!DOCTYPE html>
-    <html lang="{lang}" data-theme="{resolved}" style="--icon-scale: {scale}">
+    <html lang="{lang}" data-theme="{interface}" data-page-theme="{page}" style="--icon-scale: {scale}">
         <head>
             <meta charset="utf-8">
             <title>Quiet Mark</title>
@@ -26,13 +27,14 @@ pub fn build_custom_index(theme: Theme) -> String {
 }
 
 fn build_viewer_window_index(title: &str, body_class: &str, theme: Theme) -> String {
-    let resolved = resolve_color_theme(theme).as_str();
+    let interface = interface_theme(theme).as_str();
+    let page = resolve_color_theme(theme).as_str();
     let scale = crate::config::CONFIG.read().theme.icon_scale();
     let sprite = icon_sprite();
     let lang = "en";
     indoc::formatdoc! {r#"
     <!DOCTYPE html>
-    <html lang="{lang}" data-theme="{resolved}" style="--icon-scale: {scale}">
+    <html lang="{lang}" data-theme="{interface}" data-page-theme="{page}" style="--icon-scale: {scale}">
         <head>
             <meta charset="utf-8">
             <title>{title} - Quiet Mark</title>

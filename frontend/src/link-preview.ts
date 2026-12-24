@@ -21,6 +21,7 @@ import { renderMathElsewhere } from "./math-renderer";
 import { renderDiagramsElsewhere } from "./mermaid-renderer";
 import { renderCoordinator } from "./render-coordinator";
 import { placePopover } from "./popover";
+import { currentTheme } from "./theme";
 
 /** Links are pointed at frequently, so previews use a short delay. */
 export const HOVER_DELAY_MS = 350;
@@ -345,6 +346,8 @@ function show(anchor: HTMLElement, { title, excerpt, open }: Shown): void {
     popover.className = POPOVER;
     popover.id = POPOVER_ID;
     popover.setAttribute("role", "tooltip");
+    // An excerpt of a document, so it is read in the document's theme.
+    popover.dataset.page = "";
     document.body.appendChild(popover);
     // An HTML embed's frame takes its height only after the card was placed,
     // so a card that grows is placed again rather than left off the window.
@@ -355,6 +358,7 @@ function show(anchor: HTMLElement, { title, excerpt, open }: Shown): void {
       }).observe(card);
     }
   }
+  popover.setAttribute("data-theme", currentTheme());
   const followThen = (action: () => void) => () => {
     hide();
     action();

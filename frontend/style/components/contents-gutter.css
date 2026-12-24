@@ -1,10 +1,9 @@
 /* =================================
-   Contents gutter
+   Contents line
    =================================
 
-   The document's headings as a ruler down its edge. Tick length is heading
-   depth, so the shape of the document reads at a glance; the current position
-   is the densest tick rather than a coloured one. */
+   The document's headings as dots on one line down the page's right edge,
+   filled as far as the section being read. */
 
 .content-area {
   display: flex;
@@ -13,312 +12,260 @@
   min-height: 0;
   /* The contents float above the document from here. */
   position: relative;
+  /* This is where the page's own theme begins: what stands in here resolves
+     its colours against it, and inherits its ink rather than the
+     interface's. */
+  background: var(--bg-color);
+  color: var(--text-color);
+  /* Where the line's middle stands from the right edge of its hit area. */
+  --line-axis: 12px;
 }
 
-/* In the page's own margin, opposite the trace. Out of the flow for the same
-   reason the trace is: the page is centred in the whole of the reading area
-   and the columns beside it take what that leaves over, so that neither of
-   them moves the text by coming or going. How far it travels from the right
-   edge to reach the page is measured in `reading-position.ts`, because the
-   column it is a map of is centred in whatever is left of the window. */
+/* Out of the flow, over the margin the page keeps for it (below). */
 .contents-gutter {
   position: absolute;
-  /* Placed rather than moved. A transform would put a translucent box on a
-     layer of its own over the scrolling page, and what that layer had drawn
-     was left behind on the page when either of them moved; `right` keeps the
-     column in the page's own paint. It can be written straight in because the
-     measurement does not read the column's position — see
-     `reading-position.ts` — so where it is put cannot feed back into where it
-     is put next. */
-  right: var(--gutter-offset, 0px);
   top: 0;
-  width: 32px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  /* Level with the middle of what is being read, on the same measurement the
-     trace is set by: the two columns are a pair, and a pair that did not
-     start level would read as one of them having slipped. */
-  justify-content: center;
-  height: var(--margin-extent, auto);
-  overflow: hidden;
-  box-sizing: border-box;
-  /* The box is the page's height; the ticks are not. Only they answer to the
-     pointer, or the contents would come out for a pointer crossing an empty
-     column on its way somewhere else. */
+  bottom: 0;
+  right: 18px;
+  width: 64px;
+  /* The box is the page's height; only the line in it answers to the
+     pointer. */
   pointer-events: none;
-  /* Nothing translucent about the column itself: its marks carry their own
-     densities (below), so that the page underneath is never seen through a
-     transparency group of the ruler's. What is left here is the fade in and
-     out of existence, where the column is either painted or not at all. */
   transition: opacity var(--transition-normal) ease;
 }
 
-/* What the pointer can rest in, and the whole of what it can rest in: the
-   ticks are contiguous down it, so moving from one to the next never leaves
-   the column and never flickers the list beside it. */
 .contents-gutter-run {
+  position: absolute;
+  inset: min(60px, 7%) 0 min(90px, 11%);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  width: 100%;
-  max-height: 100%;
+  align-items: stretch;
   pointer-events: auto;
 }
 
-/* The page keeps the ruler's column back: its own 32px and the 56px every
-   marginal column stands off the text by (`MARGIN_GAP` in
-   `reading-position.ts`).
+/* The page keeps the line's column back: the line, the numbers beside it and
+   the air between them and the text.
 
-   The trace opposite takes only the margin the page happened to leave, and
-   the ruler cannot: a page is centred in what is left of the window, so the
-   margin it leaves is nothing at all until the window is wide enough for the
-   page to stop growing — a thousand pixels of window in which the map of the
-   document would have been written over the last word of every line, or, if
-   it gave way instead, not drawn at all. The reader can lose a note in the
-   margin at a narrow window; the map is what `contents.toggle` opens by name
-   and what the ticks are a ruler for.
-
-   Only while there is a ruler to keep it for: `data-ruler` says so, and it is
-   set where the ruler is looked for rather than where it is asked for — see
+   Only while there is a line to keep it for: `data-ruler` says so, and it is
+   set where the line is looked for rather than where it is asked for — see
    `reading-position.ts` — because a document with no headings and nothing
    pinned draws none. */
 .content-area[data-ruler] .markdown-viewer {
-  padding-right: 88px;
+  padding-right: 108px;
 }
 
-/* Not drawn until it has been measured, so that it fades in beside the text
-   rather than appearing at the window's edge and walking there. */
-.content-area:not([data-gutter-ready]) .contents-gutter {
-  opacity: 0;
-  transition: none;
-}
-
-/* No margin left to be a map in. The page keeps one back, so this is what is
-   left when the window is narrow enough that keeping it back was not enough.
-   Measured in `reading-position.ts`; the ruler gives way, and
-   `contents.toggle` still opens the same list by name. */
+/* No margin left to stand in. The page keeps one back, so this is what is
+   left when the window is narrow enough, or the page magnified enough, that
+   keeping it back was not enough. Measured in `reading-position.ts`; the line
+   gives way, and `contents.toggle` still opens the same list by name. */
 .content-area[data-gutter-crowded] .contents-gutter {
   opacity: 0;
 }
 
-/* A column that is not drawn is not there to be touched either. Said on the
-   run rather than on the column, because `pointer-events: auto` on a
-   descendant answers for itself whatever an ancestor says: without this the
-   ticks stay hit-testable where the column is invisible, over the scrollbar
-   they sit beside, and the contents come out for a pointer that was reaching
-   for the bar. */
-.content-area[data-gutter-crowded] .contents-gutter-run,
-.content-area:not([data-gutter-ready]) .contents-gutter-run {
+/* A column that is not drawn is not there to be touched either. */
+.content-area[data-gutter-crowded] .contents-gutter-run {
   pointer-events: none;
 }
 
-/* The column is faint at rest and wakes when the pointer is in it — in the
-   page's margin it is close enough to the text to be read as part of it. Said
-   mark by mark rather than as one `opacity` on the column: a translucent
-   group over a scrolling page is what left the marks it had already drawn
-   behind on the page, and the marks keep their own densities anyway. */
-.contents-gutter:hover .contents-gutter-tick::before {
-  opacity: 0.5;
+.contents-line-track,
+.contents-line-fill {
+  position: absolute;
+  right: calc(var(--line-axis) - 2px);
+  top: 0;
+  width: 4px;
+  border-radius: 4px;
+  pointer-events: none;
 }
 
-/* A row of constant height, whatever the mark inside it weighs. The mark is
-   the `::before`, so a tick that thickens because the reader reached it does
-   not make the column taller — a column that re-centred itself at every
-   heading would shift the whole map sideways under the pointer, and leave the
-   engine repainting a layer that had already moved. */
+.contents-line-track {
+  bottom: 0;
+  background: var(--line-track);
+}
+
+/* As far as the dot of the section being read; `reading-position.ts` measures
+   where that is. Scaled rather than resized, so following the reader costs no
+   layout. */
+.contents-line-fill {
+  height: 100%;
+  background: linear-gradient(180deg, var(--beam-a), var(--beam-b));
+  background-size: 100% var(--line-fill, 0px);
+  background-repeat: no-repeat;
+  box-shadow: var(--beam-tile-shadow);
+  clip-path: inset(0 -24px calc(100% - var(--line-fill, 0px)) round 4px);
+  transition: clip-path var(--transition-slow) ease;
+}
+
+/* A heading's share of the line. All of them are the same height, so the dots
+   are evenly spaced and every one of them is as easy to hit as the next. */
 .contents-gutter-tick {
-  flex-shrink: 0;
-  height: 6px;
-  display: flex;
-  align-items: center;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
   padding: 0;
   border: none;
   background: transparent;
   cursor: pointer;
 }
 
-/* The mark, drawn in a box that never changes size. Thickness is the border
-   giving way, not the box growing: a box that shrank left its old, thicker
-   self painted on the column until something else made the engine repaint
-   that strip — which is what put three current ticks in a column that has
-   one. */
-.contents-gutter-tick::before {
-  content: "";
-  width: 100%;
-  height: 6px;
+.contents-gutter-node {
+  position: absolute;
+  top: 50%;
+  right: var(--line-axis);
+  width: 10px;
+  height: 10px;
   box-sizing: border-box;
-  border-top: 2px solid transparent;
-  border-bottom: 2px solid transparent;
-  border-radius: 3px;
-  background: var(--text-color);
-  background-clip: padding-box;
-  opacity: 0.15;
-  /* The weight is not animated. It is the answer to "where am I", which the
-     reader crosses a heading to change, and an engine asked to interpolate a
-     border on a mark that small leaves the old one drawn where it was. */
+  transform: translate(50%, -50%);
+  border: 2px solid var(--text-secondary);
+  border-radius: var(--radius-full);
+  background: var(--bg-color);
   transition:
     background-color var(--transition-quiet) ease,
-    opacity var(--transition-quiet) ease;
+    border-color var(--transition-quiet) ease;
 }
 
-.contents-gutter-tick[data-level="1"] {
-  width: 24px;
-}
-
-.contents-gutter-tick[data-level="2"] {
-  width: 17px;
-}
-
-.contents-gutter-tick[data-level="3"] {
-  width: 12px;
-}
-
-.contents-gutter-tick[data-level="4"],
-.contents-gutter-tick[data-level="5"],
-.contents-gutter-tick[data-level="6"] {
+/* Depth is the dot's size: a chapter, its sections, and what is under them. */
+.contents-gutter-tick:is([data-level="4"], [data-level="5"], [data-level="6"])
+  .contents-gutter-node {
   width: 8px;
+  height: 8px;
 }
 
-/* Weight, and nothing else in the column has any. Three questions, three
-   devices, none of them shared: the width is how deep the heading is, the
-   colour is a search's, and the thickness is where the reader is. Density
-   said this before and said it too quietly — between two 2px lines a step in
-   opacity is a step between two faint greys. */
-.contents-gutter-tick[data-current]::before {
-  border-top-width: 0;
-  border-bottom-width: 0;
-  opacity: 0.3;
+/* Behind the reader: a dot cut out of the filled line. */
+.contents-gutter-tick:has(~ .contents-gutter-tick[data-current]) .contents-gutter-node {
+  border-color: var(--bg-color);
+  background: var(--link-color);
 }
 
-.contents-gutter:hover .contents-gutter-tick[data-current]::before {
-  opacity: 1;
+.contents-gutter-tick[data-current] {
+  z-index: 1;
 }
 
-.contents-gutter-tick:hover::before {
-  opacity: 1;
+.contents-gutter-tick[data-current] .contents-gutter-node {
+  width: 18px;
+  height: 18px;
+  border: 5px solid var(--beam-b);
+  background: var(--beam-on);
+  box-shadow: var(--beam-tile-shadow);
 }
 
-/* A heading a search found something under. The ruler is already a map of the
+.contents-gutter-tick:hover .contents-gutter-node {
+  border-color: var(--link-color);
+}
+
+/* The number the author gave the section, beside its dot. */
+.contents-gutter-number {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--line-axis) + 20px);
+  transform: translateY(-50%);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.contents-gutter-tick:hover .contents-gutter-number {
+  color: var(--text-color);
+}
+
+.contents-gutter-tick[data-current] .contents-gutter-number {
+  color: var(--heading-color);
+  font-weight: 700;
+}
+
+/* Too many headings for a number each: chapters keep theirs and their full
+   dot, and everything under them is a point on the line. */
+.contents-gutter.dense
+  .contents-gutter-tick:not([data-current], [data-level="1"], [data-level="2"]) {
+  .contents-gutter-number {
+    display: none;
+  }
+
+  .contents-gutter-node {
+    width: 6px;
+    height: 6px;
+    border-width: 1px;
+  }
+}
+
+/* A heading a search found something under. The line is already a map of the
    document, so this is where a search says *where* its hits are — in the
-   colour the pinned search carries, which is the one colour left in the
-   interface and the only one that means anything. */
-/* Colour, and only colour. The mark keeps the width its heading's depth gives
-   it and the thickness every other tick has: a mark that also took length was
-   saying something about depth that was not true, and one that also took
-   weight was answering a question the reader's own mark is the answer to. It
-   is the one thing in this column with a colour, which is device enough. */
-.contents-gutter-tick[data-hit]::before {
-  /* The longhand, and it has to be: `background` is a shorthand, and setting
-     it here would reset `background-clip` with everything else it resets —
-     the paint would spread into the transparent borders that are the mark's
-     thinness, and every marked tick would be drawn at the weight that means
-     "you are here". */
-  background-color: var(--hit-colour);
-  opacity: 0.45;
+   colour the pinned search carries. Colour, and only colour: the size is the
+   heading's depth or the reader's place, and stays so. */
+.contents-gutter-tick[data-hit] .contents-gutter-node {
+  background: var(--hit-colour);
 }
 
-.contents-gutter:hover .contents-gutter-tick[data-hit]::before {
-  opacity: 1;
+.contents-gutter-tick[data-hit]:not([data-current]) .contents-gutter-node {
+  border-color: var(--hit-colour);
 }
 
 /* ---------------------------------------------------------------------- *
- * The names, for as long as the pointer is in the column.
+ * The names, for as long as the pointer is on the line.
  * ---------------------------------------------------------------------- */
 
-/* The band the list stands in, built the way the ruler's own column is: a box
-   the height of the extent both are measured against, with the thing itself
-   centred in it. Nothing is drawn here — it is where the list is put.
-
-   The ticks are centred in that extent, and a list placed from the top of the
-   page began above them by however much the two differed. The pointer that
-   opens the list is resting on a tick, so a list that starts higher can only
-   be reached diagonally, and the ruler is the only thing holding it open: it
-   closed on the way to itself. Sharing the ruler's centre is what makes the
-   journey a straight line to the left, and the two columns are adjacent —
-   the ruler's 32px is exactly what `right` steps over — so the pointer is
-   over the list from the first pixel it is off the ticks.
-
-   Centring the list against a box of a definite height, rather than by
-   putting a height on the list and letting two auto margins divide what is
-   left: an out-of-flow box sized to its own content is the thing engines
-   disagree about, and this list has to be right on the WebKit it ships
-   against. */
+/* The band the list stands in: as tall as the reading area, with the list
+   centred in it. Nothing is drawn here — it is where the list is put, right
+   beside the hit area of the line that opens it. */
 .contents-toc-stand {
   position: absolute;
   top: 0;
-  height: var(--margin-extent, 100%);
-  /* Beside the ruler that opened it, wherever the page's margin has put that
-     — not at the window's edge, which is half a screen from the column the
-     pointer is resting in. */
-  right: calc(32px + var(--gutter-offset, 0px));
+  bottom: 0;
+  right: 92px;
+  width: 320px;
   /* Never more than half of what the list floats over, because it is a list
-     about the page and not a second page. Said here rather than on the list,
-     which measures its own half against this box. */
-  max-width: min(440px, 50%);
+     about the page and not a second page. */
+  max-width: 50%;
   display: flex;
   align-items: center;
   z-index: var(--z-dropdown);
-  /* The band is the list's place, not a surface. A column of page as wide as
-     the list would otherwise stop answering to the reader for the whole
-     height of the window; `pointer-events` is the list's own, below, and
-     `:hover` reaches this box through it. */
+  /* The band is the list's place, not a surface: the page under it goes on
+     answering to the reader. */
   pointer-events: none;
 }
 
 /* Floating over the document, never pushing it: a line the reader is on does
-   not move because the contents came out. The shadow falls to the left, over
-   the page it is above — the ticks on its right are not underneath it. */
+   not move because the contents came out. */
 .contents-toc {
-  /* The padding is part of the height the band allows it, or a list filling
-     the band stands 34px taller than the box it is centred in and hangs out
-     of both ends of it. */
   box-sizing: border-box;
   width: 100%;
-  /* Wide enough for a heading to be read rather than guessed at, whatever the
-     band's half of the page comes to. */
-  min-width: 260px;
-  /* The band, and nothing else: it is already the extent the ruler measures
-     itself against and it already sits inside the header, so a list that
-     fills it cannot reach either edge of the window. Filling it is also what
-     keeps every tick reachable — the rows are 28px against the ticks' 8px, so
-     the list is never the shorter column of the two. */
-  max-height: 100%;
+  min-width: 240px;
+  max-height: calc(100% - 32px);
   overflow-y: auto;
-  /* A name too long for the panel is cut, not scrolled to. `overflow-y: auto`
-     alone makes this axis `auto` as well, which is where the sideways bar
-     came from. */
   overflow-x: hidden;
-  padding: 16px 20px 18px;
-  border-radius: var(--radius-lg);
-  background: var(--bg-color);
-  box-shadow: -8px 0 16px -4px rgb(1 4 9 / 25%);
+  padding: 16px 10px 12px;
+  border: 1px solid var(--beam-edge);
+  border-radius: 20px;
+  background: var(--beam-panel);
+  box-shadow: var(--beam-pop-shadow);
+  color: var(--beam-body);
   opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--transition-quiet) ease;
+  visibility: hidden;
+  pointer-events: auto;
+  /* The list is centred and the line runs the whole height, so the way from
+     one to the other can cross a corner of the page. It waits that long
+     before it goes. */
+  transition:
+    opacity var(--transition-quiet) ease 0.25s,
+    visibility 0s linear 0.45s;
 }
 
 /* The rail's rule, on the other edge: a moment's rest opens it, and crossing
-   the column on the way somewhere else does not.
-
-   The band is hovered through the list it holds — it has no pointer of its
-   own — so the second selector says what `.contents-toc:hover` said before
-   the list was put in a box: the pointer is on the list, keep it. It cannot
-   start the list, because a list at rest takes no pointer either. */
+   the line on the way somewhere else does not. */
 .contents-gutter:hover ~ .contents-toc-stand .contents-toc,
 .contents-toc-stand:hover .contents-toc {
   opacity: 1;
-  pointer-events: auto;
+  visibility: visible;
   transition-delay: 0.12s;
 }
 
 /* Asked for by name rather than found with the pointer: it stays until it is
-   dismissed, and it does not wait to appear — the reader is already looking
-   at where it will be. */
+   dismissed, and it does not wait to appear. */
 .contents-toc.open {
   opacity: 1;
-  pointer-events: auto;
+  visibility: visible;
   transition-delay: 0s;
 }
 
@@ -328,101 +275,99 @@
    also filled the row would take that mark away as it passed over it. */
 .contents-toc-row.keyboard-focused {
   color: var(--text-color);
-  box-shadow: inset 2px 0 0 color-mix(in srgb, currentcolor 55%, transparent);
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+  box-shadow: inset 3px 0 0 var(--beam-b);
 }
 
 .contents-toc-empty {
-  padding: 4px 10px 2px;
+  padding: 4px 12px 6px;
   font-size: var(--font-size-base);
   color: var(--text-secondary);
-  opacity: 1;
 }
 
 .contents-toc-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: 10px;
   width: 100%;
-  /* Or the padding is added to the width and every row is 16px wider than the
-     panel that holds them. */
   box-sizing: border-box;
-  padding: 5px 10px;
-  min-height: 28px;
+  padding: 8px 12px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 11px;
   background: transparent;
-  /* Written in the secondary ink rather than the document's own at half
-     strength: at 11px a colour thinned by opacity is legible on a dark ground
-     and not on a light one, and this list is read, not glanced at. */
-  color: var(--text-secondary);
+  color: var(--text-color);
   font-family: inherit;
   font-size: var(--font-size-base);
-  line-height: 1.4;
+  line-height: 1.35;
   text-align: left;
   cursor: pointer;
-  transition:
-    background-color var(--transition-quiet) ease,
-    color var(--transition-quiet) ease;
+  transition: background-color var(--transition-quiet) ease;
 }
 
-.contents-toc-row[data-level="2"] {
+.contents-toc-row[data-level="3"]:not(:has(.contents-toc-number)) {
   padding-left: 26px;
 }
 
-.contents-toc-row[data-level="3"] {
+.contents-toc-row:is([data-level="4"], [data-level="5"], [data-level="6"]):not(
+    :has(.contents-toc-number)
+  ) {
   padding-left: 40px;
-}
-
-.contents-toc-row[data-level="4"],
-.contents-toc-row[data-level="5"],
-.contents-toc-row[data-level="6"] {
-  padding-left: 54px;
 }
 
 /* The same two devices the panel's rows use: the ground steps, the name
    thickens. */
 .contents-toc-row[data-current] {
   background: var(--bg-row-active);
-  color: var(--text-color);
-  font-weight: 500;
+  color: var(--beam-ink);
+  font-weight: 600;
 }
 
-.contents-toc-row:hover {
-  background: var(--bg-row-hover);
-  color: var(--text-color);
+.contents-toc-row:hover:not([data-current]) {
+  background: var(--beam-hover);
 }
 
-/* The name takes the room and gives it up first, so the dot beside it is
-   never the thing pushed out of the row. */
+.contents-toc-number {
+  flex: none;
+  min-width: 26px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.contents-toc-row[data-current] .contents-toc-number {
+  color: var(--link-color);
+  font-weight: 700;
+}
+
+/* A heading is read here, so it is given a second line rather than cut. */
 .contents-toc-name {
   flex: 0 1 auto;
   min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
-/* The same hit, named. The dot is at the end of the row, where the tick it
-   answers to is. */
-.contents-toc-row[data-hit] {
-  color: var(--text-color);
+.contents-toc-row:is(.contents-toc-pin, .contents-toc-highlight) {
+  align-items: center;
+
+  .contents-toc-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* One dot per mark under the heading, side by side with air between them:
    two colours read as two only when they are two shapes. */
 .contents-toc-hits {
   flex: none;
+  align-self: center;
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
 .contents-toc-hits i {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--radius-full);
 }
 
@@ -430,32 +375,18 @@
    The marks a search pinned
    =================================
 
-   Listed above the headings, because the ticks beside them already carry
+   Listed above the headings, because the dots beside them already carry
    their colour: the mark and the way to change it are one place. */
-/* A word on a hairline — the same device the panel heads its groups with, so
-   two lists of the same kind are headed the same way. It is also the boundary
-   between the marks and the headings, so no second rule is needed. */
 .contents-toc-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 18px 10px 8px;
-  font-size: var(--font-size-sm);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 1;
+  margin: 20px 12px 8px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--beam-ink);
 }
 
 .contents-toc-label:first-child {
   margin-top: 0;
-}
-
-.contents-toc-label::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border-color);
 }
 
 /* What the popover is placed against. The row cannot be it: a popover inside
@@ -528,18 +459,16 @@
   color: var(--text-secondary);
 }
 
-/* With no headings there is no ruler to rest on, so the marks put one mark in
+/* With no headings there is no line to rest on, so the marks put one mark in
    the column for the pointer to find. */
 .contents-gutter-marks {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  place-items: center;
+  align-self: flex-end;
+  width: 32px;
+  height: 32px;
+  margin-block: auto;
   color: var(--text-secondary);
-  opacity: var(--opacity-rest);
-}
-
-.contents-gutter-tick,
-.contents-toc-row {
-  position: relative;
 }
 
 /* =================================
@@ -595,32 +524,33 @@
   color: var(--text-secondary);
 }
 
-/* Full-screen Contents reuse the existing ruler and list. Only the ruler's
-   small hit area is present at rest; neither control reserves document width. */
-.main-area.distraction-free .content-area .contents-gutter {
-  right: 0;
-  height: 100%;
+/* Full-screen Contents reuse the existing line and list. Nothing of the line
+   is drawn until the pointer comes to that edge, and it reserves none of the
+   document's width. */
+.main-area.distraction-free .contents-gutter {
   opacity: 0;
   transition: opacity var(--transition-quiet) ease;
   z-index: var(--z-dropdown);
 }
 
-.main-area.distraction-free .contents-gutter .contents-gutter-run {
-  position: relative;
-  min-height: 32px;
-  pointer-events: auto;
+.main-area.distraction-free .contents-gutter-run {
+  /* What brings the line out is the strip below, not its ticks and numbers:
+     those reach over the document's own text. */
+  pointer-events: none;
 }
 
+/* The strip along the window's edge, the line's whole height and wider than
+   the line on both sides, so reaching for it needs no aim. */
 .contents-gutter-toggle {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0 -18px 0 30px;
+  z-index: 2;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   cursor: pointer;
+  pointer-events: auto;
 }
 
 .contents-gutter-toggle:focus-visible {
@@ -628,31 +558,22 @@
   outline-offset: -2px;
 }
 
-.main-area.distraction-free .content-area .contents-gutter:hover,
-.main-area.distraction-free .content-area .contents-gutter:focus-within,
-.main-area.distraction-free
-  .content-area
-  .contents-gutter:has(.contents-gutter-toggle[aria-expanded="true"]) {
+.main-area.distraction-free .contents-gutter:hover,
+.main-area.distraction-free .contents-gutter:has(.contents-gutter-toggle:focus-visible),
+.main-area.distraction-free .contents-gutter:has(.contents-gutter-toggle[aria-expanded="true"]) {
   opacity: 1;
 }
 
-.main-area.distraction-free .contents-toc-stand {
-  right: 32px;
-  height: 100%;
-  width: min(440px, calc(100% - 48px));
-  max-width: none;
+/* The page's full-screen margins are the reader's own setting, and can be too
+   narrow for the numbers: then the dots are shown without them. */
+.main-area.distraction-free [data-gutter-crowded] .contents-gutter-number {
+  display: none;
 }
 
-.main-area.distraction-free .contents-toc {
-  min-width: 0;
-  max-height: calc(100% - 32px);
-}
-
-/* Hover reveals the ticks only. A click (or the existing Contents shortcut)
+/* Hover reveals the line only. A click (or the existing Contents shortcut)
    owns the list's open state, so leaving the pointer never closes it. */
 .main-area.distraction-free .contents-toc:not(.open) {
-  visibility: hidden;
   opacity: 0;
-  pointer-events: none;
+  visibility: hidden;
   transition-delay: 0s;
 }

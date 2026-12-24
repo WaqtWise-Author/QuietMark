@@ -1,15 +1,11 @@
 use super::ResetLine;
-use crate::text::t;
 use dioxus::prelude::*;
 
-/// Slider input component with numeric input and optional action button.
+/// Slider input component with numeric input.
 ///
-/// - `current_value`: When Some, shows "Use Current" button (for default settings).
-/// - `default_value`: When Some, shows "Use Default" button (for current settings).
-/// - When both are None, no button is shown.
-/// - `shipped`: the value QuietMark ships with, which the slider offers a way back
-///   to whenever it is not on it. Formatted here rather than by the caller,
-///   from the same unit and decimals the field is read in.
+/// `shipped` is the value QuietMark ships with, which the slider offers a way
+/// back to whenever it is not on it. Formatted here rather than by the caller,
+/// from the same unit and decimals the field is read in.
 #[component]
 pub fn SliderInput(
     value: f64,
@@ -18,8 +14,6 @@ pub fn SliderInput(
     step: f64,
     unit: String,
     on_change: EventHandler<f64>,
-    current_value: Option<f64>,
-    default_value: Option<f64>,
     shipped: Option<f64>,
     /// Accessible name for both the range and its precise numeric alternative.
     label: Option<String>,
@@ -96,19 +90,6 @@ pub fn SliderInput(
                     onblur: handle_number_blur,
                 }
                 span { "{unit}" }
-            }
-            if let Some(current) = current_value {
-                button {
-                    class: "use-current-button",
-                    onclick: move |_| on_change.call(current),
-                    {t!("preferences.controls.use_current").to_string()}
-                }
-            } else if let Some(default) = default_value {
-                button {
-                    class: "use-current-button",
-                    onclick: move |_| on_change.call(default),
-                    {t!("preferences.controls.use_default").to_string()}
-                }
             }
         }
         ResetLine {

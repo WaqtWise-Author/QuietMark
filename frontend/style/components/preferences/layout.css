@@ -16,10 +16,12 @@
   position: fixed;
   inset: 0;
   display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--bg-color);
-  color: var(--text-color);
+  background: var(--beam-glow), var(--beam-ground);
+  color: var(--beam-body);
+  --window-bar-height: calc(50px + 10px * var(--icon-growth));
 }
 
 .preferences-page {
@@ -28,7 +30,6 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
-  background: var(--bg-color);
   overflow-x: auto;
 
   /* How wide the settings column is allowed to get. A description is prose,
@@ -37,7 +38,7 @@
      slack on one side. One number for every pane, including the binding
      tables: a column that changed width when you switched sections would
      move the whole page for no reason. */
-  --preferences-measure: 760px;
+  --preferences-measure: 860px;
 }
 
 .preferences-page-body {
@@ -49,14 +50,13 @@
 
 /* Navigation sidebar for full-page layout */
 .preferences-nav {
-  width: 180px;
+  width: 220px;
+  box-sizing: border-box;
   flex-shrink: 0;
-  padding: 24px 12px;
-  border-right: 1px solid var(--border-color);
-  background: transparent;
+  padding: 8px 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   /* Its own scroll: seven sections outgrow a short window, and the pane
      beside it must not be dragged along by the navigation. */
   overflow-y: auto;
@@ -65,15 +65,17 @@
 .nav-tab {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: calc(44px + 14px * var(--icon-growth));
+  padding: 0 14px;
   border: none;
   background: transparent;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
+  border-radius: var(--radius-md);
+  font-size: 15.5px;
   font-weight: 400;
   font-family: inherit;
-  color: var(--text-secondary);
+  color: var(--beam-body);
   cursor: pointer;
   transition: all var(--transition-fast) ease;
   text-align: left;
@@ -81,34 +83,34 @@
 }
 
 .nav-tab:hover {
-  color: var(--text-color);
-  background: var(--hover-bg);
+  color: var(--beam-ink);
+  background: var(--beam-hover);
 }
 
-/* The selected section is the one thing on this page that has to be legible
-   from across the window, so it is the one place the navigation takes a
-   surface rather than a shade of grey. */
-.nav-tab.active {
-  color: var(--accent-fg);
-  background: var(--accent-bg);
-  font-weight: 500;
-}
-
+/* The section being shown stands on the ground of the sheet beside it. */
+.nav-tab.active,
 .nav-tab.active:hover {
-  background: var(--accent-bg);
+  color: var(--beam-ink);
+  background: var(--beam-sheet);
+  box-shadow:
+    var(--beam-rim),
+    0 1px 6px rgb(60 50 160 / 12%);
+  font-weight: 600;
+}
+
+/* In the dark the sheet is nearly the ground, and would mark nothing. */
+[data-theme="dark_beam"] .nav-tab.active,
+[data-theme="dark_beam"] .nav-tab.active:hover {
+  background: var(--beam-active);
 }
 
 .nav-tab .icon {
   flex-shrink: 0;
-  opacity: var(--opacity-muted);
-}
-
-.nav-tab:hover .icon {
-  opacity: var(--opacity-hover);
+  color: var(--beam-muted);
 }
 
 .nav-tab.active .icon {
-  opacity: 1;
+  color: var(--beam-link);
 }
 
 .nav-spacer {
@@ -120,8 +122,12 @@
   flex: 1;
   min-width: 0;
   overflow-y: auto;
-  padding: 0 clamp(16px, 5vw, 48px) 32px;
+  padding: 0 clamp(16px, 4vw, 36px) 36px;
   min-height: 0;
+  border: 1px solid var(--beam-line);
+  border-width: 1px 0 0 1px;
+  border-radius: 18px 0 0;
+  background: var(--beam-sheet);
 }
 
 /* The pane's own name, which is all the header carries: an edit is applied as
@@ -134,9 +140,9 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  padding: 20px 0 12px;
+  padding: 22px 0 12px;
   margin: 0 auto 4px;
-  background: var(--bg-color);
+  background: var(--beam-sheet);
   /* Centred on the same measure as the pane below it, or the title would
      hang off the left of the settings it names. */
   width: 100%;
@@ -145,9 +151,11 @@
 
 .preferences-pane-title {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--text-color);
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--beam-ink);
 }
 
 /* On compact or high-DPI viewports the original two columns become a
@@ -163,8 +171,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     padding: 8px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border-color);
   }
 
   .preferences-nav .nav-tab {
@@ -178,6 +184,8 @@
   }
 
   .preferences-settings {
+    border-left: 0;
+    border-radius: 0;
     padding-inline: 16px;
   }
 

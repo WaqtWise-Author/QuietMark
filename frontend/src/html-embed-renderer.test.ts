@@ -219,7 +219,7 @@ describe("renderHtmlEmbeds", () => {
   test("a dark theme is painted as Zenn's dark", async () => {
     const body = page(embed(`<p>x</p>`));
 
-    renderHtmlEmbeds(body, () => "dark_dimmed");
+    renderHtmlEmbeds(body, () => "dark_beam");
     await viewportQueue.flush();
 
     expect(body.querySelector("iframe")?.getAttribute("srcdoc")).toContain('data-theme="dark"');

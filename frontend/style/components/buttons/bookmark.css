@@ -12,8 +12,8 @@
   color: var(--text-secondary);
   cursor: pointer;
   padding: 3px;
-  width: calc(22px + 14px * var(--icon-growth));
-  height: calc(22px + 14px * var(--icon-growth));
+  width: calc(28px + 14px * var(--icon-growth));
+  height: calc(28px + 14px * var(--icon-growth));
   flex-shrink: 0;
   opacity: 1;
   transition:
@@ -30,7 +30,7 @@
 /* Bookmarked state - filled star */
 .bookmark-button.bookmarked {
   opacity: var(--opacity-hover);
-  color: var(--accent-bg);
+  color: var(--beam-link);
 }
 
 .bookmark-button.bookmarked:hover {

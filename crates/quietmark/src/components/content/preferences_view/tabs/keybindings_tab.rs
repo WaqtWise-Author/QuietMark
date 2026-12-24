@@ -302,7 +302,7 @@ fn ActionRow(
                                     class: "key-badge-remove",
                                     title: t!("preferences.keybindings.action_list.remove_key", key = bound.key.clone()).to_string(),
                                     onclick: move |_| config.write().keybindings.unbind(&id, &key),
-                                    Icon { name: IconName::Close, size: 10 }
+                                    Icon { name: IconName::Close, size: 16 }
                                 }
                             }
                         }
@@ -316,7 +316,7 @@ fn ActionRow(
                         class: "action-row-add",
                         title: t!("preferences.keybindings.action_list.add_key").to_string(),
                         onclick: move |_| adding.set(true),
-                        Icon { name: IconName::Add, size: 12 }
+                        Icon { name: IconName::Add, size: 16 }
                     }
                 }
             }
@@ -537,7 +537,7 @@ fn BindingSection(
                                     onclick: move |_| toggle_sort(SortColumn::Key),
                                     {t!("preferences.keybindings.bindings.key").to_string()}
                                     if let Some(icon) = sort_icon(SortColumn::Key) {
-                                        Icon { name: icon, size: 12 }
+                                        Icon { name: icon, size: 16 }
                                     }
                                 }
                                 th {
@@ -545,7 +545,7 @@ fn BindingSection(
                                     onclick: move |_| toggle_sort(SortColumn::Action),
                                     {t!("preferences.keybindings.bindings.action").to_string()}
                                     if let Some(icon) = sort_icon(SortColumn::Action) {
-                                        Icon { name: icon, size: 12 }
+                                        Icon { name: icon, size: 16 }
                                     }
                                 }
                             }

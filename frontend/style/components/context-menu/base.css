@@ -15,21 +15,23 @@
 /* Menu container */
 .context-menu {
   position: fixed;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  background: var(--beam-panel);
+  border: 1px solid var(--beam-edge);
+  border-radius: 16px;
+  box-shadow: var(--beam-pop-shadow);
   min-width: 200px;
   z-index: var(--z-context-menu);
-  padding: 4px;
+  padding: 6px;
 }
 
 /* Menu items */
 .context-menu-item {
-  padding: 8px 12px;
+  min-height: calc(40px + 14px * var(--icon-growth));
+  box-sizing: border-box;
+  padding: 0 12px;
   cursor: pointer;
   border-radius: var(--radius-sm);
-  font-size: var(--font-size-md);
+  font-size: var(--font-size-base);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -37,7 +39,8 @@
 }
 
 .context-menu-item:hover {
-  background: color-mix(in srgb, var(--accent-bg) 8%, transparent);
+  background: var(--beam-hover);
+  color: var(--beam-ink);
 }
 
 .context-menu-item.disabled {
@@ -55,12 +58,12 @@
   left: 100%;
   top: 0;
   margin-left: 4px;
-  background: var(--bg-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  background: var(--beam-panel);
+  border: 1px solid var(--beam-edge);
+  border-radius: 16px;
+  box-shadow: var(--beam-pop-shadow);
   min-width: 200px;
-  padding: 4px;
+  padding: 6px;
   z-index: var(--z-context-submenu);
 }
 
@@ -103,7 +106,7 @@
 /* Menu icon */
 .context-menu-icon {
   margin-right: 8px;
-  opacity: 0.7;
+  color: var(--beam-muted);
   flex-shrink: 0;
 }
 
@@ -116,17 +119,15 @@
 /* Keyboard shortcut hint */
 .context-menu-shortcut {
   margin-left: 24px;
-  color: var(--text-secondary);
-  opacity: 1;
+  color: var(--beam-muted);
   font-size: var(--font-size-sm);
-  font-family: system-ui, -apple-system, sans-serif;
 }
 
 /* Separator between menu sections */
 .context-menu-separator {
   height: 1px;
-  background: var(--border-color);
-  margin: 4px 8px;
+  background: var(--beam-line);
+  margin: 6px 10px;
 }
 
 /* Shared native-button styling. The submenu wrapper owns positioning, the
@@ -140,13 +141,14 @@ button.context-menu-item {
   box-sizing: border-box;
   border: 0;
   background: transparent;
-  color: var(--text-color);
+  color: var(--beam-body);
   font-family: inherit;
   text-align: left;
 }
 
 button.context-menu-item:hover {
-  background: color-mix(in srgb, var(--accent-bg) 8%, transparent);
+  background: var(--beam-hover);
+  color: var(--beam-ink);
 }
 
 button.context-menu-item:disabled {

@@ -102,17 +102,6 @@ fn reload_parts(config: &mut Config) {
     for error in config.reload_parts() {
         tracing::warn!(%error, "Keeping the preferences or shortcuts already in use for this file");
     }
-    if config.theme.default_theme == Theme::Auto {
-        let baseline = config.clone();
-        let mut migrated = baseline.clone();
-        migrated.theme.default_theme = crate::theme::fixed_theme(Theme::Auto);
-        for error in migrated.save_changes(&baseline, config) {
-            tracing::warn!(%error, "Could not persist the fixed theme migration");
-            CONFIG_SAVE_ERROR.send_replace(Some(error.to_string()));
-        }
-        // Retain the fixed choice for this session even if disk is read-only.
-        config.theme.default_theme = migrated.theme.default_theme;
-    }
 }
 
 #[cfg(test)]

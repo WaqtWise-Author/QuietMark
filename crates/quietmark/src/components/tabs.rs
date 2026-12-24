@@ -45,6 +45,10 @@ pub fn TabBar(hidden: bool) -> Element {
         div {
             class: "tab-bar",
             hidden,
+            // The tabs' own presses select and drag a tab; only what is left
+            // of the bar moves the window.
+            onmousedown: move |event| event.stop_propagation(),
+            ondoubleclick: move |event| event.stop_propagation(),
             "aria-label": t!("tabs.open_documents").to_string(),
             div {
                 class: "tab-list",
@@ -138,7 +142,7 @@ pub fn TabBar(hidden: bool) -> Element {
                                         state.close_tab(id);
                                         focus_active_tab(state);
                                     },
-                                    Icon { name: IconName::Close, size: 12 }
+                                    Icon { name: IconName::Close, size: 16 }
                                 }
                             }
                         }

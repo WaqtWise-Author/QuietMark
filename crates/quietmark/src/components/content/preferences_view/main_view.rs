@@ -2,7 +2,6 @@ use super::current_zoom::use_current_content_zoom;
 use super::tabs::{
     about_tab::AboutTab, appearance_tab::AppearanceTab, keybindings_tab::KeybindingsTab,
     markdown_tab::MarkdownTab, panel_tab::PanelTab, reading_tab::ReadingTab,
-    startup_tab::StartupTab,
 };
 use crate::components::icon::{Icon, IconName};
 use crate::config::{Config, CONFIG, CONFIG_CHANGED_BROADCAST, CONFIG_SAVE_ERROR};
@@ -21,19 +20,17 @@ pub enum PreferencesTab {
     Markdown,
     Reading,
     Panel,
-    Startup,
     Keybindings,
     About,
 }
 
 impl PreferencesTab {
     /// The panes in the order the navigation lists them.
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 5] = [
         Self::Appearance,
         Self::Markdown,
         Self::Reading,
         Self::Panel,
-        Self::Startup,
         Self::Keybindings,
     ];
 
@@ -43,7 +40,6 @@ impl PreferencesTab {
             Self::Markdown => t!("preferences.tabs.markdown"),
             Self::Reading => t!("preferences.tabs.reading"),
             Self::Panel => t!("preferences.tabs.panel"),
-            Self::Startup => t!("preferences.tabs.startup"),
             Self::Keybindings => t!("preferences.tabs.keybindings"),
             Self::About => t!("preferences.tabs.about"),
         }
@@ -56,7 +52,6 @@ impl PreferencesTab {
             Self::Markdown => IconName::Markdown,
             Self::Reading => IconName::Book,
             Self::Panel => IconName::Sidebar,
-            Self::Startup => IconName::Power,
             Self::Keybindings => IconName::Command,
             Self::About => IconName::InfoCircle,
         }
@@ -192,7 +187,12 @@ fn use_auto_save(mut config: Signal<Config>) {
 }
 
 #[component]
-pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) -> Element {
+pub fn PreferencesView(
+    snapshot: PreferencesSnapshot,
+    config: Signal<Config>,
+    /// The mode this window is in, which decides whose page theme is offered.
+    current_theme: Signal<crate::theme::Theme>,
+) -> Element {
     let mut active_tab = use_signal(|| *LAST_PREFERENCES_TAB.read());
 
     // Current content zoom follows the reader while this window stays open.
@@ -200,6 +200,8 @@ pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) ->
     let sidebar_zoom = use_signal(|| snapshot.sidebar_zoom_level);
     let content_zoom = use_signal(|| snapshot.content_zoom_level);
     use_current_content_zoom(snapshot.window_id, content_zoom);
+
+    let page_theme = crate::theme::use_color_theme(current_theme);
 
     use_auto_save(config);
     let mut save_error = use_signal(|| CONFIG_SAVE_ERROR.borrow().clone());
@@ -213,11 +215,6 @@ pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) ->
             }
         }
     });
-
-    // A theme picked here is worn by the window while the page is open, so a
-    // dark theme can be judged from light mode. It is dropped with the page,
-    // which is what lets the mode decide again.
-    use_drop(crate::theme::clear_theme_preview);
 
     let current_tab = active_tab();
     let mut select = move |tab: PreferencesTab| {
@@ -244,7 +241,7 @@ pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) ->
                             role: "tab",
                             "aria-selected": current_tab == tab,
                             onclick: move |_| select(tab),
-                            Icon { name: tab.icon(), size: 18 }
+                            Icon { name: tab.icon(), size: 20 }
                             span { "{tab.title()}" }
                         }
                     }
@@ -257,7 +254,7 @@ pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) ->
                         role: "tab",
                         "aria-selected": current_tab == PreferencesTab::About,
                         onclick: move |_| select(PreferencesTab::About),
-                        Icon { name: PreferencesTab::About.icon(), size: 18 }
+                        Icon { name: PreferencesTab::About.icon(), size: 20 }
                         span { "{PreferencesTab::About.title()}" }
                     }
                 }
@@ -282,7 +279,10 @@ pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) ->
 
                     match current_tab {
                         PreferencesTab::Appearance => rsx! {
-                            AppearanceTab { config }
+                            AppearanceTab {
+                                config,
+                                dark_mode: crate::theme::interface_theme(current_theme()).is_dark(),
+                            }
                         },
                         PreferencesTab::Markdown => rsx! {
                             MarkdownTab { config }
@@ -292,18 +292,15 @@ pub fn PreferencesView(snapshot: PreferencesSnapshot, config: Signal<Config>) ->
                                 config,
                                 window_id: snapshot.window_id,
                                 current_zoom: content_zoom,
+                                page_theme: page_theme(),
                             }
                         },
                         PreferencesTab::Panel => rsx! {
                             PanelTab {
                                 config,
                                 window_id: snapshot.window_id,
-                                current_width: snapshot.sidebar_width,
                                 current_zoom: sidebar_zoom,
                             }
-                        },
-                        PreferencesTab::Startup => rsx! {
-                            StartupTab { config }
                         },
                         PreferencesTab::Keybindings => rsx! {
                             KeybindingsTab { config }

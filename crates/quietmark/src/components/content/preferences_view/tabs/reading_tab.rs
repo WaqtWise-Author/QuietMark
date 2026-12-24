@@ -4,9 +4,9 @@ use super::super::form_controls::{
 use crate::config::{
     normalize_content_zoom, normalize_font_size, normalize_full_screen_margin,
     normalize_line_height, normalize_measure, Config, FontFamilyChoice, RecentTrace,
-    LINE_HEIGHT_STEP, MAX_CONTENT_ZOOM, MAX_FONT_SIZE, MAX_FULL_SCREEN_MARGIN, MAX_LINE_HEIGHT,
-    MAX_MEASURE, MIN_CONTENT_WIDTH_RANGE, MIN_CONTENT_ZOOM, MIN_FONT_SIZE, MIN_FULL_SCREEN_MARGIN,
-    MIN_LINE_HEIGHT, MIN_MEASURE, ZOOM_STEP,
+    DEFAULT_ZOOM_LEVEL, LINE_HEIGHT_STEP, MAX_CONTENT_ZOOM, MAX_FONT_SIZE, MAX_FULL_SCREEN_MARGIN,
+    MAX_LINE_HEIGHT, MAX_MEASURE, MIN_CONTENT_WIDTH_RANGE, MIN_CONTENT_ZOOM, MIN_FONT_SIZE,
+    MIN_FULL_SCREEN_MARGIN, MIN_LINE_HEIGHT, MIN_MEASURE, ZOOM_STEP,
 };
 use crate::events::SET_CONTENT_ZOOM_IN_WINDOW;
 use crate::text::t;
@@ -53,8 +53,10 @@ pub fn ReadingTab(
     window_id: WindowId,
     /// That window's zoom level, which this pane both shows and sets.
     mut current_zoom: Signal<f64>,
+    /// The theme pages are read in, which the sample is set on.
+    #[props(default)]
+    page_theme: crate::theme::ColorTheme,
 ) -> Element {
-    let zoom_cfg = config.read().zoom.clone();
     let sidebar_cfg = config.read().sidebar.clone();
     let typography_cfg = config.read().typography.clone();
     let reading_cfg = config.read().reading.clone();
@@ -81,33 +83,15 @@ pub fn ReadingTab(
                         current_zoom.set(normalized);
                         let _ = SET_CONTENT_ZOOM_IN_WINDOW.send((window_id, normalized));
                     },
-                    default_value: Some(zoom_cfg.default_zoom_level),
+                    shipped: Some(DEFAULT_ZOOM_LEVEL),
                 }
             }
 
-            h3 { class: "preference-section-title", {t!("preferences.reading.defaults.title").to_string()} }
+            h3 { class: "preference-section-title", {t!("preferences.reading.layout.title").to_string()} }
 
             PreferenceItem {
-                label: t!("preferences.reading.defaults.zoom.label").to_string(),
-                description: t!("preferences.reading.defaults.zoom.description").to_string(),
-                SliderInput {
-                    value: zoom_cfg.default_zoom_level,
-                    min: MIN_CONTENT_ZOOM,
-                    max: MAX_CONTENT_ZOOM,
-                    step: ZOOM_STEP,
-                    unit: "x".to_string(),
-                    decimals: 1,
-                    on_change: move |new_zoom| {
-                        config.write().zoom.default_zoom_level = new_zoom;
-                    },
-                    current_value: Some(current_zoom()),
-                    shipped: Some(defaults.zoom.default_zoom_level),
-                }
-            }
-
-            PreferenceItem {
-                label: t!("preferences.reading.defaults.min_content_width.label").to_string(),
-                description: t!("preferences.reading.defaults.min_content_width.description").to_string(),
+                label: t!("preferences.reading.layout.min_content_width.label").to_string(),
+                description: t!("preferences.reading.layout.min_content_width.description").to_string(),
                 SliderInput {
                     value: sidebar_cfg.min_content_width,
                     min: *MIN_CONTENT_WIDTH_RANGE.start(),
@@ -332,6 +316,8 @@ pub fn ReadingTab(
 
             div {
                 class: "typography-sample",
+                "data-page": "true",
+                "data-theme": page_theme.as_str(),
                 style: "{typography_cfg.css_declarations()}",
                 div {
                     class: "markdown-body",

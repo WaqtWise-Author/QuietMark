@@ -32,17 +32,7 @@ const MARGIN_EXTENT = "--margin-extent";
 const TRACE_OFFSET = "--trace-offset";
 
 /**
- * How far the contents ruler has to move to reach the document.
- *
- * The same errand as [`TRACE_OFFSET`], on the other side: the ruler is laid
- * out at the right edge of the reading area and moved left into the page's
- * own margin, so that the two columns stand the same distance from the text
- * they are about.
- */
-const GUTTER_OFFSET = "--gutter-offset";
-
-/**
- * How much air is left between a marginal column and the text it is about.
+ * How much air is left between the margin trace and the text it is about.
  *
  * Kept here rather than as padding on the column, so that widening the gap
  * moves the whole column instead of eating the room its names are set in.
@@ -52,18 +42,21 @@ export const MARGIN_GAP = 56;
 /** The attribute that says the page has taken the margin the trace sits in. */
 const TRACE_CROWDED = "data-trace-crowded";
 
-/** The same, for the margin the contents ruler sits in. */
+/** The same, for the margin the contents line stands in. */
 const GUTTER_CROWDED = "data-gutter-crowded";
 
-/** The attribute that says the page is keeping the ruler's column back. */
+/** The attribute that says the page is keeping the line's column back. */
 const RULER = "data-ruler";
 
+/** How far down the contents line is filled: to the dot of the section read. */
+const LINE_FILL = "--line-fill";
+
 /**
- * Where a column set in the page's margin goes, and whether there is a margin
- * left to put it in.
+ * Where the margin trace goes, and whether there is a margin left to put it
+ * in.
  *
- * `room` is the distance between the column where it is laid out — at one
- * edge of the reading area — and the page. The column is moved that far,
+ * `room` is the distance between the column where it is laid out — at the
+ * left edge of the reading area — and the page. The column is moved that far,
  * less the gap it keeps from the text.
  *
  * The layout budget reserves each column's width against the document's
@@ -280,30 +273,17 @@ function update(): void {
       area.dataset.traceReady = "";
     }
 
-    // The ruler's own margin, which is the trace's read from the other side:
-    // it is laid out against the right edge and travels left. Measured
-    // against the area and the column's width rather than against where the
-    // column currently is, because that is what the offset moves: reading it
-    // back would make each measurement an answer to the last one.
     const gutter = area.querySelector<HTMLElement>(".contents-gutter");
-    // Whether the page keeps the ruler's column back. Answered by looking for
-    // the ruler rather than by asking whether the width allows one: a
-    // document with no headings and nothing pinned has no map to draw, and
-    // the page would have given up the column to nothing.
+    // Whether the page keeps the line's column back. Answered by looking for
+    // the line rather than by asking whether the width allows one: a document
+    // with no headings and nothing pinned has no map to draw, and the page
+    // would have given up the column to nothing.
     area.toggleAttribute(RULER, gutter !== null);
-    if (gutter && page) {
-      const shelf = area.clientWidth - gutter.offsetWidth;
-      const { offset, crowded } = marginColumn(shelf - (page.right - areaLeft));
-      area.style.setProperty(GUTTER_OFFSET, `${offset}px`);
-      area.toggleAttribute(GUTTER_CROWDED, crowded);
-      area.dataset.gutterReady = "";
-    } else {
-      // What the ruler left behind, when the width folds it away or the
-      // document has no headings: the contents are still opened by name, and
-      // they are placed against the column that is no longer there.
-      area.style.setProperty(GUTTER_OFFSET, "0px");
-      area.toggleAttribute(GUTTER_CROWDED, false);
-    }
+    // It stands at the reading area's own right edge and does not move, so
+    // the only question is whether the page has come under it.
+    const covered =
+      gutter !== null && page !== undefined && page.right - areaLeft > gutter.offsetLeft;
+    area.toggleAttribute(GUTTER_CROWDED, covered);
   }
 
   // The ticks and the names they stand for are two views of one list, so the
@@ -339,6 +319,10 @@ function update(): void {
   for (const mark of marks) {
     if (mark.dataset.heading === currentId) {
       mark.setAttribute(CURRENT, "");
+      if (mark.classList.contains("contents-gutter-tick")) {
+        const line = mark.parentElement;
+        line?.style.setProperty(LINE_FILL, `${mark.offsetTop + mark.offsetHeight / 2}px`);
+      }
     } else {
       mark.removeAttribute(CURRENT);
     }
@@ -369,7 +353,19 @@ export function refreshReadingPosition(): void {
   requestAnimationFrame(update);
 }
 
+/**
+ * The contents line stands over the page's margin rather than in the page, so
+ * a wheel turned over it would scroll nothing. It scrolls the document.
+ */
+function scrollThroughLine(event: WheelEvent): void {
+  if (event.ctrlKey || !(event.target instanceof Element)) return;
+  if (event.target.closest(".contents-gutter")) {
+    scroller()?.scrollBy({ top: event.deltaY });
+  }
+}
+
 export function setupReadingPosition(): void {
+  document.addEventListener("wheel", scrollThroughLine, { passive: true });
   window.addEventListener("resize", refreshReadingPosition, { passive: true });
   refreshReadingPosition();
 }

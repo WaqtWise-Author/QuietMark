@@ -1,112 +1,183 @@
-/* Theme cards. The swatch carries `data-theme`, so the theme's own token
-   block paints it — what the card shows is the palette it selects. */
+/* The page themes. A card's picture carries `data-theme`, so the theme's own
+   token block paints it — what the card shows is the page it selects. */
+.page-theme-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin: 28px 0 18px;
+}
+
+.page-theme-text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.page-theme-text .preference-section-title {
+  margin: 0 0 4px;
+}
+
 .theme-cards {
-  /* A grid rather than a wrapping flex row: `auto-fill` keeps the empty
-     tracks of the last row, so the cards left over there stay the width of
-     every other card instead of stretching to fill it. */
+  /* A grid rather than a wrapping flex row, so a last row that is not full
+     keeps its cards the width of every other. */
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 18px;
+}
+
+.theme-cards + .theme-cards {
+  margin-top: 18px;
 }
 
 .theme-card {
+  position: relative;
+  align-items: stretch;
   gap: 10px;
-  padding: 12px;
-}
-
-.theme-cards-toggle {
-  margin-top: 12px;
   padding: 0;
-  border: none;
+  border: 0;
+  border-radius: 16px;
   background: none;
-  color: var(--link-color);
-  font-size: var(--font-size-md);
-  cursor: pointer;
+  text-align: left;
 }
 
-.theme-cards-toggle:hover {
-  text-decoration: underline;
+.theme-card:hover {
+  background: none;
 }
 
-.theme-card .option-card-title {
-  font-size: var(--font-size-md);
-  font-weight: 500;
-}
-
-.theme-card-description {
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
+.theme-card.selected {
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .theme-preview {
-  display: block;
-  width: 100%;
-  height: 58px;
-  overflow: hidden;
-  border: 1px solid var(--borderColor-default);
-  border-radius: var(--radius-md);
-  background: var(--bgColor-default);
-}
-
-.theme-preview-chrome {
-  display: block;
-  height: 14px;
-  background: var(--bgColor-inset);
-  border-bottom: 1px solid var(--borderColor-default);
-}
-
-.theme-preview-body {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px;
+  align-items: flex-start;
+  gap: 8px;
+  height: 112px;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 16px;
+  background: var(--bgColor-default);
+  color: var(--heading-color);
+  transition: box-shadow var(--transition-fast) ease;
+}
+
+.theme-card:hover .theme-preview {
+  box-shadow: 0 0 0 2px var(--beam-edge);
+}
+
+.theme-card.selected .theme-preview {
+  box-shadow:
+    0 0 0 2px var(--beam-sheet),
+    0 0 0 4px var(--beam-b);
+}
+
+.theme-preview-letters {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .theme-preview-line {
   display: block;
-  width: 82%;
-  height: 4px;
-  border-radius: 2px;
+  width: 78%;
+  height: 5px;
+  border-radius: 3px;
   background: var(--fgColor-default);
+  opacity: 0.75;
 }
 
 .theme-preview-line--muted {
-  width: 58%;
+  width: 56%;
   background: var(--fgColor-muted);
 }
 
 .theme-preview-hues {
   display: flex;
-  gap: 5px;
-  margin-top: 1px;
+  gap: 6px;
+  margin-top: auto;
 }
 
 .theme-preview-hue {
   display: block;
-  width: 9px;
-  height: 9px;
+  width: 12px;
+  height: 12px;
   border-radius: var(--radius-full);
 }
 
 .theme-preview-hue--accent {
-  background: var(--bgColor-accent-emphasis);
+  background: var(--fgColor-accent);
 }
 
-.theme-preview-hue--success {
-  background: var(--bgColor-success-emphasis);
+.theme-preview-hue--second {
+  background: var(--color-prettylights-syntax-keyword);
 }
 
-.theme-preview-hue--attention {
-  background: var(--bgColor-attention-emphasis);
+.theme-preview-hue--third {
+  background: var(--fgColor-success);
 }
 
-.theme-preview-hue--danger {
-  background: var(--bgColor-danger-emphasis);
+.theme-preview-hue--fourth {
+  background: var(--fgColor-attention);
 }
 
-.theme-preview-hue--done {
-  background: var(--bgColor-done-emphasis);
+/* Selection is said twice, by the ring and by the mark, so that neither has
+   to be told apart by colour. */
+.theme-card-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  background: var(--beam-b);
+  color: var(--beam-on);
+}
+
+.theme-card.selected .theme-card-check {
+  display: grid;
+}
+
+.theme-card .option-card-title {
+  padding-inline: 2px;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+}
+
+.theme-card.selected .option-card-title {
+  font-weight: 700;
+}
+
+.theme-card-description {
+  padding-inline: 2px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.theme-cards-toggle {
+  margin-top: 18px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link-color);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.theme-cards-toggle:hover {
+  text-decoration: underline;
 }
 
 /* Option Card with Icon (icon mode - automatically applied when icon is present) */
@@ -130,4 +201,10 @@
 
 .option-card--icon.selected .option-card-title {
   color: var(--accent-color);
+}
+
+/* The badge keeps its size, so its mark does too. */
+.theme-card-check .icon {
+  width: 16px;
+  height: 16px;
 }

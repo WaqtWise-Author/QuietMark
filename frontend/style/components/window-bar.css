@@ -1,0 +1,136 @@
+/* =================================
+   Window bar
+   =================================
+
+   The window has no system title bar: this one carries the name, the open
+   documents and the window's own buttons on one line, standing directly on
+   the ground the cards below it stand on. `app-region` is what makes the
+   empty part of it the system's to drag, snap and maximize; everything that
+   answers a press of its own is taken back out of that. */
+
+.window-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: var(--window-bar-height);
+  box-sizing: border-box;
+  padding-left: 20px;
+  color: var(--beam-ink);
+  user-select: none;
+  app-region: drag;
+}
+
+.window-bar[hidden] {
+  display: none;
+}
+
+.window-bar button,
+.window-bar .tab-list,
+.window-bar .viewer-window-controls,
+.window-top-edge {
+  app-region: no-drag;
+}
+
+/* What opens over the bar is over it for the pointer too. */
+.context-menu-backdrop,
+.breadcrumb-backdrop,
+.palette-backdrop,
+.shortcut-help-overlay,
+.highlight-card-backdrop {
+  app-region: no-drag;
+}
+
+.window-bar-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.window-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 20px;
+  pointer-events: none;
+}
+
+/* The first document stands over the page: past the rail, the panel and the
+   ground between them, less this bar's own padding. */
+.title-bar.over-panel .window-brand {
+  flex: 0 1 calc(var(--rail-width) + var(--panel-span) + var(--card-gap) * 3 - 20px);
+  min-width: 150px;
+  margin-right: 0;
+}
+
+.window-brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.window-brand-name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.window-buttons {
+  flex: none;
+  display: flex;
+  align-self: stretch;
+  margin-left: auto;
+  padding-left: 12px;
+}
+
+.window-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--beam-muted);
+  cursor: default;
+  transition:
+    background-color var(--transition-quiet) ease,
+    color var(--transition-quiet) ease;
+}
+
+/* The window's buttons are the system's by habit: they keep the size every
+   other window on the desktop gives them, whatever the icon size setting. */
+.window-button .icon {
+  width: var(--icon-base-size);
+  height: var(--icon-base-size);
+}
+
+.window-button:hover {
+  background: var(--beam-hover);
+  color: var(--beam-ink);
+}
+
+.window-button-close:hover {
+  background: #d92d3a;
+  color: #ffffff;
+}
+
+.window-button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+
+/* The page covers the top edge of the frame, so the strip that resizes the
+   window from there is drawn by hand. */
+.window-top-edge {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 5px;
+  z-index: var(--z-window-edge);
+  cursor: ns-resize;
+}

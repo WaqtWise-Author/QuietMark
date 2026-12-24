@@ -12,5 +12,5 @@
    letter of a path is a row nobody can read. */
 .fuzzy-match {
   color: var(--link-color);
-  font-weight: 600;
+  font-weight: 700;
 }

@@ -1,4 +1,4 @@
-//! Current document zoom; saved default preferences are owned by configuration.
+//! Current document zoom; the last one used is what the next window starts at.
 use dioxus::prelude::*;
 
 use crate::config::{normalize_content_zoom, DEFAULT_ZOOM_LEVEL, ZOOM_STEP};

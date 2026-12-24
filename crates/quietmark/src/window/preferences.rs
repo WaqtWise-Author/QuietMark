@@ -160,7 +160,6 @@ pub(crate) fn use_remember_size() {
 pub struct PreferencesSnapshot {
     /// The window these settings act on, so changes can be sent back to it.
     pub window_id: WindowId,
-    pub sidebar_width: f64,
     pub sidebar_zoom_level: f64,
     pub content_zoom_level: f64,
 }
@@ -195,9 +194,7 @@ pub fn open_or_focus_preferences_window(snapshot: PreferencesSnapshot, theme: Th
         });
         let mut builder = WindowBuilder::new()
             .with_title(t!("preferences.window_title"))
-            .with_theme(Some(super::native_palette_theme(
-                crate::theme::resolve_color_theme(theme),
-            )))
+            .with_theme(Some(super::native_theme(theme)))
             .with_inner_size(LogicalSize::new(fitted.width, fitted.height))
             .with_min_inner_size(LogicalSize::new(
                 MIN_WIDTH.min(fitted.width),
@@ -220,7 +217,9 @@ pub fn open_or_focus_preferences_window(snapshot: PreferencesSnapshot, theme: Th
         }
         let config = with_asset_protocol(Config::new())
             .with_menu(None)
-            .with_window(super::icon::apply_app_icon(builder))
+            .with_window(super::icon::apply_app_icon(super::chrome::borderless(
+                builder,
+            )))
             .with_on_window(move |window, _| {
                 if let Some(m) = monitor.as_ref() {
                     let (position, size) = work_area(

@@ -55,7 +55,7 @@ pub fn ContextMenuItem(
             if let Some(icon) = icon {
                 Icon {
                     name: icon,
-                    size: 14,
+                    size: 18,
                     class: "context-menu-icon",
                 }
             }
@@ -186,7 +186,7 @@ pub fn ContextMenuSubmenu(
                 if let Some(icon) = icon {
                     Icon {
                         name: icon,
-                        size: 14,
+                        size: 18,
                         class: "context-menu-icon",
                     }
                 }

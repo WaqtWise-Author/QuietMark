@@ -15,8 +15,8 @@
   padding: 10px 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  background: var(--bg-secondary);
-  color: var(--text-color);
+  background: var(--beam-panel);
+  color: var(--beam-ink);
   font-size: var(--font-size-base);
   font-family: var(--font-mono);
 }
@@ -28,9 +28,10 @@
 
 .typography-sample {
   padding: 16px 20px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--beam-edge);
+  border-radius: 16px;
   background: var(--content-bg);
+  color: var(--text-color);
 
   /* Held to the measure as the page is, though a measure wider than the pane
      is capped by it; the open document shows those. */

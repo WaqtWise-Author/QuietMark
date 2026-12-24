@@ -1,14 +1,15 @@
 //! Fixed light/dark modes and a one-time migration of legacy Auto preferences.
-//! Palette preview and configured light/dark colour slots remain independent.
+//! The mode picks the interface's palette, Beam light or Beam dark; the
+//! document's own palette is configured separately for each mode.
 
 use dioxus::prelude::*;
-use std::sync::{LazyLock, OnceLock};
+use std::sync::OnceLock;
 
 pub use crate::config::{ColorTheme, Theme};
 
 /// A [`Theme`] with `Auto` already resolved: light mode or dark mode.
 ///
-/// Which of GitHub's themes each mode paints is a separate choice, made in
+/// Which theme the page is read in is a separate choice, made for each mode in
 /// the configuration and applied by [`resolve_color_theme`].
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum ResolvedTheme {
@@ -36,11 +37,20 @@ pub fn resolve_theme(theme: Theme) -> ResolvedTheme {
     }
 }
 
-/// The palette a fixed mode paints. A legacy `Auto` value is frozen once.
+/// The palette the interface wears in a fixed mode. Only the page can be read
+/// in another theme; everything around it is always Beam.
+pub fn interface_theme(theme: Theme) -> ColorTheme {
+    match resolve_theme(theme) {
+        ResolvedTheme::Light => ColorTheme::LightBeam,
+        ResolvedTheme::Dark => ColorTheme::DarkBeam,
+    }
+}
+
+/// The palette the page is read in, in a fixed mode. A legacy `Auto` value is
+/// frozen once.
 ///
 /// The two slots are unconstrained — a light theme is a valid choice for dark
-/// mode, as it is on GitHub — so nothing here assumes the answer matches the
-/// mode it came from.
+/// mode — so nothing here assumes the answer matches the mode it came from.
 pub fn resolve_color_theme(theme: Theme) -> ColorTheme {
     color_theme_for(resolve_theme(theme))
 }
@@ -53,42 +63,26 @@ fn color_theme_for(mode: ResolvedTheme) -> ColorTheme {
     }
 }
 
-/// A theme being tried out from the preferences.
+/// Paint a window: Beam for the interface, the reading theme for the page.
 ///
-/// Picking a theme there is a choice about what the app looks like, and a
-/// swatch can only say so much, so the window wears the theme while the
-/// reader considers it. It outranks the mode — the point is to see a dark
-/// theme from light mode — and it lives as long as the unsaved edit that
-/// chose it: [`clear_theme_preview`] when the mode is changed or when the
-/// preferences page is left.
-static PREVIEW_THEME: LazyLock<GlobalSignal<Option<ColorTheme>>> =
-    LazyLock::new(|| Signal::global(|| None));
-
-/// Wear `theme` until the preview is cleared.
-pub fn preview_theme(theme: ColorTheme) {
-    *PREVIEW_THEME.write() = Some(theme);
-}
-
-/// Go back to the theme the configuration asks for.
-pub fn clear_theme_preview() {
-    if PREVIEW_THEME.read().is_some() {
-        *PREVIEW_THEME.write() = None;
-    }
-}
-
-/// Paint the window even when it has no Markdown renderer or theme listener.
-/// Viewer scripts receive the event after the shared CSS tokens have updated.
-pub(crate) fn theme_update_script(theme: ColorTheme) -> String {
-    let name = theme.as_str();
+/// The root carries both, so a page that has not been drawn yet finds the
+/// reading theme there; every `[data-page]` element already drawn takes it at
+/// once. The event names the reading theme, because what listens to it is
+/// what the page is made of: diagrams, embeds, pictures.
+pub(crate) fn theme_update_script(interface: ColorTheme, page: ColorTheme) -> String {
+    let interface = interface.as_str();
+    let page = page.as_str();
     format!(
-        "document.documentElement.setAttribute('data-theme', '{name}'); \
-         document.dispatchEvent(new CustomEvent('quietmark:theme-changed', {{ detail: '{name}' }}));"
+        "document.documentElement.setAttribute('data-theme', '{interface}'); \
+         document.documentElement.setAttribute('data-page-theme', '{page}'); \
+         document.querySelectorAll('[data-page]').forEach(element => element.setAttribute('data-theme', '{page}')); \
+         document.dispatchEvent(new CustomEvent('quietmark:theme-changed', {{ detail: '{page}' }}));"
     )
 }
 
-/// The theme to paint right now, as a signal.
+/// The reading theme to paint the page in right now, as a signal.
 ///
-/// A preview, the window's fixed mode, or a configured palette can change it.
+/// The window's fixed mode or a configured palette can change it.
 /// Configuration lives behind a lock, so saves are observed via a broadcast.
 pub fn use_color_theme(current_theme: Signal<Theme>) -> Memo<ColorTheme> {
     let mut config_revision = use_signal(|| 0u32);
@@ -101,9 +95,6 @@ pub fn use_color_theme(current_theme: Signal<Theme>) -> Memo<ColorTheme> {
     });
 
     use_memo(move || {
-        if let Some(preview) = *PREVIEW_THEME.read() {
-            return preview;
-        }
         // Read so that a save re-runs the memo; the value itself says nothing.
         config_revision();
         color_theme_for(resolve_theme(current_theme()))
@@ -148,6 +139,20 @@ fn detect_system_mode() -> Option<dark_light::Mode> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_interface_is_beam_in_both_modes() {
+        assert_eq!(interface_theme(Theme::Light), ColorTheme::LightBeam);
+        assert_eq!(interface_theme(Theme::Dark), ColorTheme::DarkBeam);
+    }
+
+    #[test]
+    fn the_page_theme_is_painted_apart_from_the_interface() {
+        let script = theme_update_script(ColorTheme::DarkBeam, ColorTheme::Dark);
+        assert!(script.contains("setAttribute('data-theme', 'dark_beam')"));
+        assert!(script.contains("setAttribute('data-page-theme', 'dark')"));
+        assert!(script.contains("detail: 'dark'"));
+    }
 
     #[test]
     fn explicit_preferences_do_not_consult_the_system() {

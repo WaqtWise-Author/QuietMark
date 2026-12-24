@@ -1,44 +1,34 @@
-use super::behavior::{NewWindowBehavior, StartupBehavior};
 use crate::color_theme::ColorTheme;
-use quietmark_types::Theme;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// Configuration for theme-related settings
 ///
-/// `lightTheme` and `darkTheme` carry their own defaults because a
-/// configuration written before they existed omits them, and because the dark
-/// slot defaults to something other than [`ColorTheme::default`].
+/// Whether the app is in light or dark mode is not here: it is state, carried
+/// from the last window. What is chosen here is how the page is painted in
+/// each. `darkTheme` carries its own default because the dark slot defaults to
+/// something other than [`ColorTheme::default`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ThemeConfig {
-    /// Default theme preference
-    pub default_theme: Theme,
-    /// Which colour palette to paint in light mode
+    /// Which theme the page is painted with in light mode
     #[serde(default)]
     pub light_theme: ColorTheme,
-    /// Which colour palette to paint in dark mode
+    /// Which theme the page is painted with in dark mode
     #[serde(default = "dark_theme_default")]
     pub dark_theme: ColorTheme,
     /// Icon enlargement above the original size: 0 is original, 100 is double.
     #[serde(default)]
     #[schemars(range(min = 0, max = 100))]
     pub icon_size: f64,
-    /// Behavior on app startup: "default" or "last_closed"
-    pub on_startup: StartupBehavior,
-    /// Behavior when opening a new window: "default" or "last_focused"
-    pub on_new_window: NewWindowBehavior,
 }
 
 impl Default for ThemeConfig {
     fn default() -> Self {
         Self {
-            default_theme: Theme::Light,
-            light_theme: ColorTheme::Light,
+            light_theme: ColorTheme::LightBeam,
             dark_theme: dark_theme_default(),
             icon_size: 0.0,
-            on_startup: StartupBehavior::default(),
-            on_new_window: NewWindowBehavior::default(),
         }
     }
 }
@@ -60,7 +50,7 @@ impl ThemeConfig {
 }
 
 fn dark_theme_default() -> ColorTheme {
-    ColorTheme::Dark
+    ColorTheme::DarkBeam
 }
 
 #[cfg(test)]
@@ -73,8 +63,8 @@ mod tests {
             r#"{"defaultTheme":"dark","onStartup":"default","onNewWindow":"default"}"#,
         )
         .unwrap();
-        assert_eq!(config.light_theme, ColorTheme::Light);
-        assert_eq!(config.dark_theme, ColorTheme::Dark);
+        assert_eq!(config.light_theme, ColorTheme::LightBeam);
+        assert_eq!(config.dark_theme, ColorTheme::DarkBeam);
         assert_eq!(config.icon_size, 0.0);
     }
 

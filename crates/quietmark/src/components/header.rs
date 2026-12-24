@@ -77,7 +77,7 @@ pub fn Header() -> Element {
                     "aria-label": t!("header.menu").to_string(),
                     "aria-expanded": *is_menu_open.read(),
                     onclick: move |_| is_menu_open.toggle(),
-                    Icon { name: IconName::Menu2 }
+                    Icon { name: IconName::Menu2, size: 21 }
                 }
 
                 if finding {
@@ -158,7 +158,7 @@ pub fn Header() -> Element {
                     title: t!("header.search_in_page").to_string(),
                     // The field focuses itself as it mounts.
                     onclick: move |_| state.toggle_search(),
-                    Icon { name: IconName::Search }
+                    Icon { name: IconName::Search, size: 21 }
                 }
 
                 button {
@@ -166,7 +166,7 @@ pub fn Header() -> Element {
                     title: t!("header.distraction_free_full_screen").to_string(),
                     "aria-label": t!("header.distraction_free_full_screen").to_string(),
                     onclick: move |_| state.toggle_distraction_free_full_screen(),
-                    Icon { name: IconName::AppWindow }
+                    Icon { name: IconName::Maximize, size: 21 }
                 }
 
                 }

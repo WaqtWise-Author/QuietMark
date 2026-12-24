@@ -16,8 +16,8 @@ pub(super) struct PreferencesSize {
 impl Default for PreferencesSize {
     fn default() -> Self {
         Self {
-            width: 880,
-            height: 640,
+            width: 1140,
+            height: 720,
         }
     }
 }
@@ -70,8 +70,8 @@ mod tests {
         assert_eq!(
             default,
             PreferencesSize {
-                width: 880,
-                height: 640
+                width: 1140,
+                height: 720
             }
         );
         let saved = PreferencesSize {

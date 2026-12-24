@@ -49,7 +49,7 @@
   justify-content: center;
   align-items: flex-end;
   text-align: right;
-  gap: 7px;
+  gap: 9px;
   box-sizing: border-box;
   /* The trace fades, and only fades. Neither `width` nor `transform` is in
      this list. The width is the document's margin, which the document has to
@@ -87,16 +87,13 @@
   pointer-events: none;
 }
 
-/* Smaller and fainter than the names it heads, and lettered rather than set:
-   it is the one word here that is not a document. */
+/* Heavier than the names it heads: it is the one word here that is not a
+   document. */
 .margin-trace-label {
   margin-bottom: 2px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 1;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-color);
 }
 
 .margin-trace-row {
@@ -106,7 +103,7 @@
   color: var(--text-secondary);
   font-family: inherit;
   /* Smaller than anything in the document, because it is beside one. */
-  font-size: 10.5px;
+  font-size: 13px;
   text-align: right;
   white-space: nowrap;
   cursor: pointer;

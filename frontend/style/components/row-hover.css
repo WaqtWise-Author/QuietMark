@@ -12,9 +12,10 @@
   box-sizing: border-box;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  background: var(--bg-color);
-  box-shadow: var(--shadow-drop);
-  color: var(--text-color);
+  background: var(--beam-panel);
+  border: 1px solid var(--beam-edge);
+  box-shadow: var(--beam-card-shadow);
+  color: var(--beam-ink);
   font-size: var(--font-size-sm);
   line-height: 1.45;
   /* One line: it is the row's own name, said in full rather than said

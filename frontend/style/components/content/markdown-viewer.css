@@ -29,7 +29,7 @@
       vertical-align: middle;
       background-color: var(--bgColor-muted);
       border: solid 1px var(--borderColor-muted);
-      border-radius: var(--radius-md);
+      border-radius: 6px;
       box-shadow: inset 0 -1px 0 var(--borderColor-muted);
     }
 
@@ -92,7 +92,7 @@
       text-align: center;
       /* Override the Markdown stylesheet pre rules (12px/1em): Pele sets the
          labels in the size of the block it draws in */
-      font-size: var(--font-size-base);
+      font-size: 14px;
     }
   }
 }
@@ -122,6 +122,27 @@
   );
   font-size: var(--reading-font-size, 16px);
   line-height: var(--reading-line-height, 1.5);
+}
+
+/* Headings take the theme's own ink for them. */
+.markdown-viewer .markdown-body :is(h1, h2, h3, h4, h5, strong),
+.typography-sample .markdown-body :is(h1, h2, h3, h4, h5, strong) {
+  color: var(--heading-color);
+}
+
+/* A code block in Beam is a card like the interface's own. */
+[data-page][data-theme$="_beam"] .markdown-body pre {
+  border: 1px solid var(--beam-line);
+  border-radius: 14px;
+}
+
+[data-page][data-theme$="_beam"] .markdown-body table {
+  border-collapse: collapse;
+}
+
+[data-page][data-theme$="_beam"] .markdown-body :not(pre) > code {
+  border-radius: 6px;
+  color: var(--beam-ink);
 }
 
 /* Primer draws a bottom border under H1 and H2 by default. Keep its default

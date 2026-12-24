@@ -17,8 +17,14 @@
 //! Cmd+B stays folded, because that was a statement of intent rather than a
 //! consequence of the width.
 
-/// The rail's width. Always the last thing to go.
-pub const RAIL_WIDTH: f64 = 40.0;
+/// The rail's card, and the ground on either side of the page: the window's
+/// own margin before the rail, the gap after it, and the margin after the
+/// page. Always the last thing to go.
+pub const RAIL_WIDTH: f64 = 64.0 + 3.0 * CARD_GAP;
+
+/// The ground left between one card and the next. The caller adds it to the
+/// panel's width, which is the card alone.
+pub const CARD_GAP: f64 = 12.0;
 
 /// The contents gutter's width.
 pub const GUTTER_WIDTH: f64 = 32.0;
@@ -82,33 +88,33 @@ mod tests {
     }
 
     // The specification's table, from both sides of every threshold:
-    // 1076 / 938 / 712 / 680 for a 640px document.
+    // 1136 / 998 / 772 / 740 for a 640px document.
 
     #[test]
     fn the_trace_goes_first() {
-        assert!(at(1076.0, 640.0).trace);
-        assert!(!at(1075.0, 640.0).trace);
-        assert!(at(1075.0, 640.0).panel);
+        assert!(at(1136.0, 640.0).trace);
+        assert!(!at(1135.0, 640.0).trace);
+        assert!(at(1135.0, 640.0).panel);
     }
 
     #[test]
     fn then_the_panel() {
-        assert!(at(938.0, 640.0).panel);
-        assert!(!at(937.0, 640.0).panel);
-        assert!(at(937.0, 640.0).gutter);
+        assert!(at(998.0, 640.0).panel);
+        assert!(!at(997.0, 640.0).panel);
+        assert!(at(997.0, 640.0).gutter);
     }
 
     #[test]
     fn then_the_gutter() {
-        assert!(at(712.0, 640.0).gutter);
-        assert!(!at(711.0, 640.0).gutter);
-        assert!(at(711.0, 640.0).rail);
+        assert!(at(772.0, 640.0).gutter);
+        assert!(!at(771.0, 640.0).gutter);
+        assert!(at(771.0, 640.0).rail);
     }
 
     #[test]
     fn and_the_rail_last() {
-        assert!(at(680.0, 640.0).rail);
-        assert!(!at(679.0, 640.0).rail);
+        assert!(at(740.0, 640.0).rail);
+        assert!(!at(739.0, 640.0).rail);
     }
 
     #[test]
@@ -125,27 +131,27 @@ mod tests {
         );
     }
 
-    // The same table with the setting raised: 1236 / 1098 / 872 / 840.
+    // The same table with the setting raised: 1296 / 1158 / 932 / 900.
 
     #[test]
     fn a_wider_document_folds_things_sooner() {
-        assert!(at(1236.0, 800.0).trace);
-        assert!(!at(1235.0, 800.0).trace);
-        assert!(at(1098.0, 800.0).panel);
-        assert!(!at(1097.0, 800.0).panel);
-        assert!(at(872.0, 800.0).gutter);
-        assert!(!at(871.0, 800.0).gutter);
-        assert!(at(840.0, 800.0).rail);
-        assert!(!at(839.0, 800.0).rail);
+        assert!(at(1296.0, 800.0).trace);
+        assert!(!at(1295.0, 800.0).trace);
+        assert!(at(1158.0, 800.0).panel);
+        assert!(!at(1157.0, 800.0).panel);
+        assert!(at(932.0, 800.0).gutter);
+        assert!(!at(931.0, 800.0).gutter);
+        assert!(at(900.0, 800.0).rail);
+        assert!(!at(899.0, 800.0).rail);
     }
 
     #[test]
     fn a_wider_panel_folds_at_a_wider_window() {
         // The panel's own width is part of its threshold, so dragging it
         // wider moves the point at which it gives way.
-        assert!(budget(938.0, 640.0, 226.0).panel);
-        assert!(!budget(938.0, 640.0, 280.0).panel);
-        assert!(budget(992.0, 640.0, 280.0).panel);
+        assert!(budget(998.0, 640.0, 226.0).panel);
+        assert!(!budget(998.0, 640.0, 280.0).panel);
+        assert!(budget(1052.0, 640.0, 280.0).panel);
     }
 
     #[test]

@@ -257,8 +257,7 @@ function handleKeydown(e: KeyboardEvent): void {
     window.QuietMark?.contentCursor?.show?.();
   }
   const overlayOpen =
-    key === "Escape" &&
-    document.querySelector(".context-menu, .breadcrumb-menu, .theme-selector-dropdown") !== null;
+    key === "Escape" && document.querySelector(".context-menu, .breadcrumb-menu") !== null;
   currentCallback({
     key,
     modifiers,

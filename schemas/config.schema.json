@@ -9,12 +9,6 @@
       "$ref": "#/$defs/SchemaUrl",
       "default": "urn:quietmark:config:0.1.0"
     },
-    "directory": {
-      "$ref": "#/$defs/DirectoryConfig",
-      "default": {
-        "onStartup": "default"
-      }
-    },
     "markdown": {
       "description": "How Markdown is rendered.",
       "$ref": "#/$defs/RenderOptions",
@@ -35,37 +29,20 @@
     "theme": {
       "$ref": "#/$defs/ThemeConfig",
       "default": {
-        "defaultTheme": "light",
-        "lightTheme": "light",
-        "darkTheme": "dark",
-        "iconSize": 0.0,
-        "onStartup": "default",
-        "onNewWindow": "default"
+        "lightTheme": "light_beam",
+        "darkTheme": "dark_beam",
+        "iconSize": 0.0
       }
     },
     "sidebar": {
       "$ref": "#/$defs/SidebarConfig",
       "default": {
-        "defaultPinned": false,
-        "defaultWidth": 280.0,
-        "defaultShowAllFiles": false,
-        "defaultZoomLevel": 1.0,
         "minContentWidth": 640.0,
         "recentTrace": "hidden_when_sidebar",
         "recentTraceCount": 6,
         "onOpen": "keep_open",
         "peekOnHover": true,
-        "pinOn": "click",
-        "onStartup": "default",
-        "onNewWindow": "default"
-      }
-    },
-    "zoom": {
-      "$ref": "#/$defs/ZoomConfig",
-      "default": {
-        "defaultZoomLevel": 1.0,
-        "onStartup": "default",
-        "onNewWindow": "default"
+        "pinOn": "click"
       }
     },
     "typography": {
@@ -102,33 +79,6 @@
     "SchemaUrl": {
       "description": "Where editors find the JSON Schema of this file.",
       "type": "string"
-    },
-    "DirectoryConfig": {
-      "description": "Where the file tree is rooted when the app starts.\n\nThere is no `onNewWindow` here: which folders a new window starts with is\ndecided by the command that opened it — Cmd+N carries the places alone,\nCmd+Shift+N duplicates this window's temporary roots as well — rather\nthan by a setting that has to guess between them.",
-      "type": "object",
-      "properties": {
-        "onStartup": {
-          "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior",
-          "default": "default"
-        }
-      },
-      "additionalProperties": false
-    },
-    "StartupBehavior": {
-      "description": "Behavior when application starts",
-      "oneOf": [
-        {
-          "description": "Use the default setting",
-          "type": "string",
-          "const": "default"
-        },
-        {
-          "description": "Use the setting from the last closed window",
-          "type": "string",
-          "const": "last_closed"
-        }
-      ]
     },
     "RenderOptions": {
       "type": "object",
@@ -212,23 +162,18 @@
       ]
     },
     "ThemeConfig": {
-      "description": "Configuration for theme-related settings\n\n`lightTheme` and `darkTheme` carry their own defaults because a\nconfiguration written before they existed omits them, and because the dark\nslot defaults to something other than [`ColorTheme::default`].",
+      "description": "Configuration for theme-related settings\n\nWhether the app is in light or dark mode is not here: it is state, carried\nfrom the last window. What is chosen here is how the page is painted in\neach. `darkTheme` carries its own default because the dark slot defaults to\nsomething other than [`ColorTheme::default`].",
       "type": "object",
       "properties": {
-        "defaultTheme": {
-          "description": "Default theme preference",
-          "$ref": "#/$defs/Theme",
-          "default": "light"
-        },
         "lightTheme": {
-          "description": "Which colour palette to paint in light mode",
+          "description": "Which theme the page is painted with in light mode",
           "$ref": "#/$defs/ColorTheme",
-          "default": "light"
+          "default": "light_beam"
         },
         "darkTheme": {
-          "description": "Which colour palette to paint in dark mode",
+          "description": "Which theme the page is painted with in dark mode",
           "$ref": "#/$defs/ColorTheme",
-          "default": "dark"
+          "default": "dark_beam"
         },
         "iconSize": {
           "description": "Icon enlargement above the original size: 0 is original, 100 is double.",
@@ -237,92 +182,28 @@
           "minimum": 0,
           "maximum": 100,
           "default": 0.0
-        },
-        "onStartup": {
-          "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior",
-          "default": "default"
-        },
-        "onNewWindow": {
-          "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior",
-          "default": "default"
         }
       },
       "additionalProperties": false
     },
-    "Theme": {
-      "description": "The user's theme preference.\n\n`Auto` follows the operating system; resolving it to light or dark is the\nhost's job. The desktop migrates legacy Auto to a fixed mode.",
-      "type": "string",
-      "enum": [
-        "auto",
-        "light",
-        "dark"
-      ]
-    },
     "ColorTheme": {
-      "description": "An original GitHub theme or an QuietMark reading-palette adaptation.\n\nEach name has a matching token block in the generated frontend stylesheet.\nOriginal GitHub identifiers are preserved. Reading adaptations keep the\nsame light/dark prefix so native controls, images and child views agree.\n\nGitHub also ships a high-contrast pairing for the dimmed and colour-vision\nthemes, applied when the operating system asks for increased contrast.\nThose are not offered as choices, here or on GitHub.",
+      "description": "A theme for the document page.\n\nThe interface around the page is always Beam, in light or dark mode; these\ncolour only the page. Each name has a matching token block in the generated\nfrontend stylesheet, and carries its light/dark prefix so native controls,\nimages and child views agree on which one it is.\n\nThe palettes QuietMark used to offer and no longer does are kept as aliases\nof the default of the same mode: a configuration naming one still loads,\nwith everything else in it intact.",
       "type": "string",
       "enum": [
+        "light_beam",
         "light",
         "light_balanced_contrast",
         "light_high_contrast",
-        "light_colorblind",
-        "light_tritanopia",
+        "dark_beam",
         "dark",
-        "dark_dimmed",
-        "dark_high_contrast",
-        "dark_colorblind",
-        "dark_tritanopia",
-        "light_solarized",
-        "light_gruvbox",
-        "light_rose_pine_dawn",
-        "light_catppuccin_latte",
-        "dark_nord",
-        "dark_gruvbox"
-      ]
-    },
-    "NewWindowBehavior": {
-      "description": "Behavior when opening a new window",
-      "oneOf": [
-        {
-          "description": "Use the default setting",
-          "type": "string",
-          "const": "default"
-        },
-        {
-          "description": "Use the setting from the last focused window",
-          "type": "string",
-          "const": "last_focused"
-        }
+        "dark_balanced_contrast",
+        "dark_high_contrast"
       ]
     },
     "SidebarConfig": {
       "description": "Configuration for sidebar-related settings",
       "type": "object",
       "properties": {
-        "defaultPinned": {
-          "description": "Whether sidebar is pinned to the layout by default",
-          "type": "boolean",
-          "default": false
-        },
-        "defaultWidth": {
-          "description": "Default sidebar width in pixels",
-          "type": "number",
-          "format": "double",
-          "default": 280.0
-        },
-        "defaultShowAllFiles": {
-          "description": "Whether to show all files (including non-markdown) by default",
-          "type": "boolean",
-          "default": false
-        },
-        "defaultZoomLevel": {
-          "description": "Default zoom level for sidebar content",
-          "type": "number",
-          "format": "double",
-          "default": 1.0
-        },
         "minContentWidth": {
           "description": "The width the document keeps while anything else can give way instead.\n\nEvery threshold in the layout is this number plus the width of what\nis still drawn beside the document, so raising it folds the trace,\nthe panel, the gutter and the rail at correspondingly wider windows.",
           "type": "number",
@@ -355,16 +236,6 @@
           "description": "Which click on the rail holds the panel beside the document.",
           "$ref": "#/$defs/PinPanelOn",
           "default": "click"
-        },
-        "onStartup": {
-          "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior",
-          "default": "default"
-        },
-        "onNewWindow": {
-          "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior",
-          "default": "default"
         }
       },
       "additionalProperties": false
@@ -418,29 +289,6 @@
           "const": "double_click"
         }
       ]
-    },
-    "ZoomConfig": {
-      "description": "Configuration for zoom-related settings",
-      "type": "object",
-      "properties": {
-        "defaultZoomLevel": {
-          "description": "Default zoom level (1.0 = 100%)",
-          "type": "number",
-          "format": "double",
-          "default": 1.0
-        },
-        "onStartup": {
-          "description": "Behavior on app startup: \"default\" or \"last_closed\"",
-          "$ref": "#/$defs/StartupBehavior",
-          "default": "default"
-        },
-        "onNewWindow": {
-          "description": "Behavior when opening a new window: \"default\" or \"last_focused\"",
-          "$ref": "#/$defs/NewWindowBehavior",
-          "default": "default"
-        }
-      },
-      "additionalProperties": false
     },
     "TypographyConfig": {
       "description": "How the text of a document is presented: how long its lines run, how far\napart they are, in what face and size, and whether heading dividers show.",

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test, expect } from "vitest";
 
-import { isDarkTheme } from "./theme";
+import { currentTheme, isDarkTheme, pageElement, paintPageTheme } from "./theme";
 
 const repository = path.resolve(import.meta.dirname, "../..");
 
@@ -33,14 +33,20 @@ function themesTheStylesheetPaints(): string[] {
 
 describe("theme names", () => {
   // The two sides are derived independently — the enum by hand, the
-  // stylesheet from whatever @primer/primitives ships — and nothing fails
-  // when they drift. What the user would see is an app painted in no colours
+  // stylesheet from the list in `vite.config.ts` — and nothing fails when
+  // they drift. What the user would see is an app painted in no colours
   // at all, so the drift is caught here instead.
   test("every theme the app can ask for has tokens in the stylesheet", () => {
     const painted = themesTheStylesheetPaints();
     for (const theme of themesTheAppCanAskFor()) {
       expect(painted, `no token block for "${theme}"`).toContain(theme);
     }
+  });
+
+  test("no theme is shipped that cannot be chosen", () => {
+    expect([...new Set(themesTheStylesheetPaints())].sort()).toEqual(
+      themesTheAppCanAskFor().sort(),
+    );
   });
 
   // The theme is named on the root element, so a fallback written as a bare
@@ -56,10 +62,33 @@ describe("theme names", () => {
   });
 
   test("darkness is read off the name", () => {
-    expect(isDarkTheme("dark_dimmed")).toBe(true);
+    expect(isDarkTheme("dark_beam")).toBe(true);
     expect(isDarkTheme("light_high_contrast")).toBe(false);
-    expect(isDarkTheme("dark_nord")).toBe(true);
-    expect(isDarkTheme("dark_gruvbox")).toBe(true);
-    expect(isDarkTheme("light_solarized")).toBe(false);
+    expect(isDarkTheme("dark_balanced_contrast")).toBe(true);
+    expect(isDarkTheme("light_beam")).toBe(false);
+  });
+});
+
+describe("the page's theme", () => {
+  test("is named beside the interface's, and only pages wear it", () => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", "dark_beam");
+    document.body.innerHTML = `<div class="content-area" data-page="true"></div><div class="chrome"></div>`;
+
+    paintPageTheme("light");
+
+    expect(root.getAttribute("data-theme")).toBe("dark_beam");
+    expect(currentTheme()).toBe("light");
+    expect(pageElement().className).toBe("content-area");
+    expect(pageElement().getAttribute("data-theme")).toBe("light");
+    expect(document.querySelector(".chrome")?.hasAttribute("data-theme")).toBe(false);
+
+    root.removeAttribute("data-page-theme");
+    expect(currentTheme(), "an interface theme stands in when no page theme is named").toBe(
+      "dark_beam",
+    );
+    root.removeAttribute("data-theme");
+    document.body.replaceChildren();
+    expect(pageElement()).toBe(document.body);
   });
 });

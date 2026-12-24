@@ -110,15 +110,11 @@ impl AppState {
     /// "Current Settings" section needs from this window is handed over as a
     /// snapshot, since the preferences window has no `AppState` of its own.
     pub fn open_preferences(&mut self) {
-        let (sidebar_width, sidebar_zoom_level) = {
-            let sidebar = self.sidebar.read();
-            (sidebar.width, sidebar.zoom_level)
-        };
+        let sidebar_zoom_level = self.sidebar.read().zoom_level;
         let window = dioxus::desktop::window();
         crate::window::preferences::open_or_focus_preferences_window(
             crate::window::preferences::PreferencesSnapshot {
                 window_id: window.id(),
-                sidebar_width,
                 sidebar_zoom_level,
                 content_zoom_level: *self.zoom_level.read(),
             },

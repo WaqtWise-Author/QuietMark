@@ -4,15 +4,33 @@
   height: 100vh;
   overflow: hidden;
   position: relative;
+  /* The ground everything stands on, with the light coming from the end of
+     the window's bar. */
+  background: var(--beam-glow), var(--beam-ground);
+}
+
+.app-container.distraction-free {
+  background: none;
 }
 
 .reader-workspace {
   display: flex;
   flex: 1;
+  gap: var(--card-gap);
   min-width: 0;
   min-height: 0;
+  padding: 0 var(--card-gap) var(--card-gap);
   position: relative;
-  overflow: hidden;
+}
+
+/* The rail, the panel and the page: three cards on one ground. */
+.left-rail,
+.left-sidebar,
+.main-area {
+  border: 1px solid var(--beam-line);
+  border-radius: var(--radius-card);
+  background: var(--beam-panel);
+  box-shadow: var(--beam-rim), var(--beam-card-shadow);
 }
 
 .main-area {
@@ -23,6 +41,18 @@
   flex-direction: column;
   overflow: hidden;
   position: relative; /* The ground the overlays are placed against */
+  background: var(--beam-sheet);
+}
+
+/* Full screen is the document and nothing around it. */
+.app-container.distraction-free .reader-workspace {
+  padding: 0;
+}
+
+.main-area.distraction-free {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* Drag and drop visual feedback */
@@ -35,17 +65,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.6);
+  background-color: var(--beam-scrim);
   backdrop-filter: blur(2px);
   pointer-events: none;
   z-index: var(--z-modal-backdrop);
   animation: fadeIn var(--transition-normal) ease-out;
-}
-
-/* Every dark theme, not just `dark`: the wash has to darken whatever the
-   theme paints behind it. */
-[data-theme^="dark"] .drag-drop-overlay {
-  background-color: rgba(0, 0, 0, 0.5);
 }
 
 .drag-drop-content {
@@ -55,12 +79,16 @@
   gap: 1rem;
   max-width: 400px;
   opacity: 0;
+  padding: 40px 56px;
+  border: 2px dashed var(--beam-a);
+  border-radius: 22px;
+  background: var(--beam-panel);
+  box-shadow: var(--beam-pop-shadow);
   animation: fadeInUp var(--transition-slow) ease-out 0.1s forwards;
 }
 
 .drag-drop-icon {
-  opacity: 0.3;
-  color: var(--text-secondary);
+  color: var(--beam-link);
   user-select: none;
 }
 
@@ -75,8 +103,7 @@
 .drag-drop-text {
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--text-color);
-  opacity: 0.9;
+  color: var(--beam-ink);
   white-space: nowrap;
 }
 
@@ -97,7 +124,7 @@
 .sidebar-overlay-wrapper {
   position: absolute;
   top: 0;
-  bottom: 0;
+  bottom: var(--card-gap);
   z-index: var(--z-dropdown);
   pointer-events: none;
 }
@@ -106,7 +133,7 @@
   pointer-events: auto;
 }
 
-/* A peeking panel starts where the rail ends. The rail is what opened it and
+/* A peeking panel stands where the pinned one would. The rail is what opened it and
    what switches its faces, so covering it would take away the controls the
    moment they were used; the offset is 0 only when the window is too narrow
    for a rail to be drawn at all.
@@ -114,19 +141,20 @@
    The clip is what makes it come out *from behind the rail*: the panel slides
    inside this box, so the rail's edge is the edge it appears from rather than
    a strip it sweeps across. Only the left side is clipped — the right is left
-   open by the width of the shadow, which has to fall on the document. */
+   open by the width of the shadow, which has to fall on the document. The
+   bottom is open for the same reason. */
 .sidebar-overlay-wrapper.left {
-  left: 0;
-  clip-path: inset(0 -24px 0 0);
+  left: var(--card-gap);
+  clip-path: inset(-80px -120px -80px -1px);
 }
 
 .sidebar-overlay-wrapper.left.beside-rail {
-  left: var(--rail-width);
+  left: calc(var(--rail-width) + var(--card-gap) * 2);
 }
 
 /* Slide animation for overlay sidebars. */
 .sidebar-overlay-wrapper.left .left-sidebar {
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% - 2px));
 }
 
 .sidebar-overlay-wrapper.left.visible .left-sidebar {
@@ -153,8 +181,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(3px);
+  background: var(--beam-scrim);
   animation: fadeIn var(--transition-normal) ease-out;
 }
 
@@ -166,10 +193,10 @@
   width: min(1800px, 100%);
   max-height: min(920px, 100%);
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  background: var(--bg-color);
-  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--beam-edge);
+  border-radius: 22px;
+  background: var(--beam-panel);
+  box-shadow: var(--beam-pop-shadow);
   display: flex;
   flex-direction: column;
   animation: fadeInUp var(--transition-normal) ease-out;
@@ -186,7 +213,7 @@
   isolation: isolate;
   flex: 1;
   min-height: 0;
-  padding: 10px;
+  padding: 18px;
 }
 
 .shortcut-help-columns {
@@ -219,7 +246,7 @@
 }
 
 .shortcut-help-row:hover .shortcut-help-cell {
-  background: var(--hover-bg);
+  background: var(--beam-hover);
 }
 
 .shortcut-help-cell {
@@ -241,14 +268,11 @@
 }
 
 .shortcut-help-key {
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-  font-size: 12px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  border-radius: 5px;
-  padding: 0 4px;
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--beam-line);
+  background: var(--beam-sheet);
+  border-radius: 7px;
+  padding: 2px 8px;
   display: inline-block;
   width: auto;
   max-width: 100%;
@@ -260,7 +284,7 @@
 
 .shortcut-help-action {
   display: block;
-  font-size: 13px;
+  font-size: var(--font-size-md);
   color: var(--text-secondary);
   white-space: normal;
   overflow: visible;

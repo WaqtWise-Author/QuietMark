@@ -1,4 +1,5 @@
 pub mod child;
+mod chrome;
 pub mod icon;
 pub mod index;
 pub mod main;
@@ -61,13 +62,11 @@ pub use main::{
     CreateMainWindowConfigParams,
 };
 
-/// Native caption follows the actual reading palette, including previews.
+/// Native chrome follows the interface's mode, not the page's reading theme.
 /// Windows still owns caption metrics, accent and accessibility policy.
-pub(crate) fn native_palette_theme(
-    palette: crate::theme::ColorTheme,
-) -> dioxus::desktop::tao::window::Theme {
+pub(crate) fn native_theme(mode: crate::theme::Theme) -> dioxus::desktop::tao::window::Theme {
     use dioxus::desktop::tao::window::Theme;
-    if palette.is_dark() {
+    if crate::theme::interface_theme(mode).is_dark() {
         Theme::Dark
     } else {
         Theme::Light

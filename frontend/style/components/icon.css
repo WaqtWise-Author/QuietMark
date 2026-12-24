@@ -1,9 +1,9 @@
 .icon {
-  width: calc(var(--icon-base-size, 14px) * var(--icon-scale));
-  height: calc(var(--icon-base-size, 14px) * var(--icon-scale));
+  width: calc(var(--icon-base-size, 20px) * var(--icon-scale));
+  height: calc(var(--icon-base-size, 20px) * var(--icon-scale));
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
   display: inline-block;

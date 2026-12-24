@@ -175,7 +175,7 @@ fn MermaidCopyImageButton() -> Element {
             title: t!("viewer_window.mermaid.copy").to_string(),
             disabled: is_copying,
             onclick: handle_click,
-            Icon { name: icon, size: 18 }
+            Icon { name: icon, size: 20 }
         }
     }
 }

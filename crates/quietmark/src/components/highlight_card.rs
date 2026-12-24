@@ -186,7 +186,7 @@ fn HighlightCard(card: OpenCard) -> Element {
                             close();
                         }
                     },
-                    Icon { name: IconName::Trash, size: 16 }
+                    Icon { name: IconName::Trash, size: 18 }
                 }
             }
 

@@ -32,7 +32,7 @@ function colour(
 /** The actual midpoint of the two installed Primer palettes. Keeping this at
  * build time avoids a second hand-maintained list of text, border and syntax
  * colours. Original endpoint blocks are never changed. */
-export function buildBalancedLight(defaultBody: string, highContrastBody: string): string {
+export function buildBalanced(name: string, defaultBody: string, highContrastBody: string): string {
   const regular = declarations(defaultBody),
     high = declarations(highContrastBody);
   const overrides: string[] = [];
@@ -45,5 +45,5 @@ export function buildBalancedLight(defaultBody: string, highContrastBody: string
       overrides.push(`  ${key}: color-mix(in srgb, ${from} 50%, ${to} 50%);`);
     }
   }
-  return `[data-theme="light_balanced_contrast"] {${defaultBody}\n${overrides.join("\n")}\n}`;
+  return `[data-theme="${name}"] {${defaultBody}\n${overrides.join("\n")}\n}`;
 }

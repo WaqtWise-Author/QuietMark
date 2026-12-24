@@ -431,7 +431,7 @@ pub fn Palette() -> Element {
 
                 div {
                     class: "palette-field",
-                    Icon { name: IconName::Search, size: 14 }
+                    Icon { name: IconName::Search, size: 18 }
                     PaletteField {
                         query,
                         placeholder: t!("palette.placeholder").to_string(),
@@ -472,7 +472,7 @@ pub fn Palette() -> Element {
                         state.show_face(crate::state::Face::Recent);
                         close();
                     },
-                    Icon { name: IconName::History, size: 14 }
+                    Icon { name: IconName::History, size: 18 }
                     span { class: "palette-row-name", {t!("palette.all_history").to_string()} }
                 }
             }
@@ -533,7 +533,7 @@ pub fn PaletteField(query: Signal<String>, placeholder: String) -> Element {
                     ).await;
                 });
             },
-            Icon { name: IconName::Close, size: 12 }
+            Icon { name: IconName::Close, size: 16 }
         }
     }
 }
@@ -603,7 +603,7 @@ pub fn PaletteRows(
                         class: "palette-row",
                         class: if index == current { "keyboard-focused" },
                         onclick: move |_| on_pick.call(index),
-                        Icon { name: row.icon(), size: 14 }
+                        Icon { name: row.icon(), size: 18 }
                         span {
                             class: "palette-row-name",
                             Matched {
@@ -647,7 +647,7 @@ fn PalettePath(
             class: if current { "keyboard-focused" },
             title: "{path.display()}",
             onclick: move |_| on_pick.call(()),
-            Icon { name: icon, size: 14 }
+            Icon { name: icon, size: 18 }
             span {
                 class: "palette-row-name",
                 DocumentName { path: path.clone(), query: query.clone() }

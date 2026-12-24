@@ -17,13 +17,14 @@
 /* Highlight styles for matches in content */
 .markdown-body .search-highlight {
   background-color: var(--search-highlight);
-  border-radius: var(--radius-xs);
+  border-radius: 2px;
   padding: 0 2px;
 }
 
 .markdown-body .search-highlight-active {
-  background-color: var(--search-highlight);
-  border-radius: var(--radius-xs);
+  background-color: var(--search-active-bg);
+  color: var(--search-active-ink);
+  border-radius: 2px;
   padding: 1px 3px;
   outline: 2px solid var(--search-active-outline);
   animation: search-active-outline 140ms ease-out;
@@ -40,7 +41,7 @@
 
 /* Pinned search highlights (5 colors, no yellow) */
 .markdown-body .pinned-highlight {
-  border-radius: var(--radius-xs);
+  border-radius: 2px;
   padding: 0 1px;
 }
 
@@ -136,6 +137,14 @@
   border-radius: var(--radius-full);
   background-color: var(--user-highlight-mark, var(--mark-green));
   vertical-align: super;
+}
+
+/* Beam marks an author's own `<mark>` in its violet. */
+[data-page][data-theme$="_beam"] .markdown-body mark:not([class]) {
+  padding: 2px 4px;
+  border-radius: 5px;
+  background-color: var(--beam-mark);
+  color: var(--beam-ink);
 }
 
 /* A highlight's note, while the pointer is on the highlight. */

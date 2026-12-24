@@ -1,13 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { buildBalancedLight } from "./balanced-light";
+import { buildBalanced } from "./balanced";
 
-describe("balanced light palette", () => {
+describe("balanced contrast palettes", () => {
   test("keeps white and geometry, while mixing text and both endpoint aliases", () => {
     const normal =
       "--bg: #ffffff; --text: #1f2328; --border: var(--text); --syntax: var(--ink); --ink: #aabbcc; --width: 1px;";
     const high =
       "--bg: #ffffff; --text: #010409; --border: #454c54; --syntax: var(--ink); --ink: #112233; --width: 2px;";
-    const css = buildBalancedLight(normal, high);
+    const css = buildBalanced("light_balanced_contrast", normal, high);
+    expect(css).toContain('[data-theme="light_balanced_contrast"]');
     expect(css).toContain("--bg: #ffffff;");
     expect(css).toContain("--width: 1px;");
     expect(css).not.toContain("--width: 2px");
@@ -18,7 +19,8 @@ describe("balanced light palette", () => {
   });
 
   test("handles alpha colours and declines unresolved or cyclic aliases", () => {
-    const css = buildBalancedLight(
+    const css = buildBalanced(
+      "dark_balanced_contrast",
       "--border: #d1d9e0b3; --cycle: var(--cycle); --missing: var(--absent);",
       "--border: #454c54; --cycle: #000000; --missing: #000000;",
     );

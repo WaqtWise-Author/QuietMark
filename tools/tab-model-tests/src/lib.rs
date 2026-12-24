@@ -113,11 +113,11 @@ mod preferences_navigation {
     use crate::{components::icon::IconName, text::t};
     include!(concat!(env!("OUT_DIR"), "/preferences_navigation.rs"));
     #[test]
-    fn no_window_preferences_pane() {
-        assert_eq!(PreferencesTab::ALL.len(), 6);
+    fn no_window_or_startup_preferences_pane() {
+        assert_eq!(PreferencesTab::ALL.len(), 5);
         assert!(PreferencesTab::ALL
             .iter()
-            .all(|tab| tab.title() != "Window"));
+            .all(|tab| tab.title() != "Window" && tab.title() != "Startup"));
     }
 }
 // Only the native window event transport is stubbed for the Preferences render.

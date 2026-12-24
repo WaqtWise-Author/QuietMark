@@ -2,18 +2,18 @@ use crate::text::t;
 use dioxus::prelude::*;
 
 use super::ResetLine;
+use crate::components::icon::{Icon, IconName};
 use crate::config::ColorTheme;
 
 /// A radio group of themes, each card showing the palette it selects.
 ///
 /// The swatch is not a picture of the theme, it is the theme: the card carries
 /// `data-theme`, so the same token block that would paint the whole app paints
-/// these few boxes instead. A reader can therefore tell dimmed from default,
-/// or see what a colour-vision theme does, without applying it first.
+/// these few boxes instead. A reader can therefore tell balanced from high
+/// contrast without applying either.
 ///
 /// Only the themes matching this slot are shown at first. Picking a light
-/// theme for dark mode is allowed — GitHub allows it too — but it is a rare
-/// thing to want; start with the palettes that match the slot.
+/// theme for dark mode is allowed, but it is a rare thing to want; start with the palettes that match the slot.
 #[component]
 pub fn ThemePicker(
     name: String,
@@ -93,7 +93,6 @@ fn ThemeCard(
             input {
                 r#type: "radio",
                 aria_label: theme_label(theme),
-                aria_describedby: theme.description().map(|_| format!("theme-description-{name}-{}", theme.as_str())),
                 name: "{name}",
                 checked: theme == selected,
                 onchange: move |_| on_change.call(theme),
@@ -101,28 +100,23 @@ fn ThemeCard(
             span {
                 class: "theme-preview",
                 "data-theme": theme.as_str(),
-                span { class: "theme-preview-chrome" }
+                "aria-hidden": "true",
+                span { class: "theme-preview-letters", "Aa" }
+                span { class: "theme-preview-line" }
+                // The semantic hues on the ground code is set on, which is
+                // where the themes actually differ.
                 span {
-                    class: "theme-preview-body",
-                    span { class: "theme-preview-line" }
-                    span { class: "theme-preview-line theme-preview-line--muted" }
-                    // The semantic hues, which is where the themes actually
-                    // differ: the colour-vision ones recolour success and
-                    // danger, and high contrast deepens every one of them.
-                    span {
-                        class: "theme-preview-hues",
-                        span { class: "theme-preview-hue theme-preview-hue--accent" }
-                        span { class: "theme-preview-hue theme-preview-hue--success" }
-                        span { class: "theme-preview-hue theme-preview-hue--attention" }
-                        span { class: "theme-preview-hue theme-preview-hue--danger" }
-                        span { class: "theme-preview-hue theme-preview-hue--done" }
-                    }
+                    class: "theme-preview-hues",
+                    span { class: "theme-preview-hue theme-preview-hue--accent" }
+                    span { class: "theme-preview-hue theme-preview-hue--second" }
+                    span { class: "theme-preview-hue theme-preview-hue--third" }
+                    span { class: "theme-preview-hue theme-preview-hue--fourth" }
                 }
             }
-            span { class: "option-card-title", "{theme_label(theme)}" }
-            if let Some(description) = theme.description() {
-                span { id: "theme-description-{name}-{theme.as_str()}", class: "theme-card-description", "{description}" }
+            if theme == selected {
+                span { class: "theme-card-check", Icon { name: IconName::Check, size: 18 } }
             }
+            span { class: "option-card-title", "{theme_label(theme)}" }
         }
     }
 }
@@ -131,22 +125,14 @@ fn ThemeCard(
 /// English because the CLI and the schema read it too.
 fn theme_label(theme: ColorTheme) -> String {
     match theme {
+        ColorTheme::LightBeam => t!("preferences.themes.light_beam"),
         ColorTheme::Light => t!("preferences.themes.light"),
+        ColorTheme::LightBalancedContrast => t!("preferences.themes.light_balanced_contrast"),
         ColorTheme::LightHighContrast => t!("preferences.themes.light_high_contrast"),
-        ColorTheme::LightColorblind => t!("preferences.themes.light_colorblind"),
-        ColorTheme::LightTritanopia => t!("preferences.themes.light_tritanopia"),
+        ColorTheme::DarkBeam => t!("preferences.themes.dark_beam"),
         ColorTheme::Dark => t!("preferences.themes.dark"),
-        ColorTheme::DarkDimmed => t!("preferences.themes.dark_dimmed"),
+        ColorTheme::DarkBalancedContrast => t!("preferences.themes.dark_balanced_contrast"),
         ColorTheme::DarkHighContrast => t!("preferences.themes.dark_high_contrast"),
-        ColorTheme::DarkColorblind => t!("preferences.themes.dark_colorblind"),
-        ColorTheme::DarkTritanopia => t!("preferences.themes.dark_tritanopia"),
-        ColorTheme::LightBalancedContrast
-        | ColorTheme::LightSolarized
-        | ColorTheme::LightGruvbox
-        | ColorTheme::LightRosePineDawn
-        | ColorTheme::LightCatppuccinLatte
-        | ColorTheme::DarkNord
-        | ColorTheme::DarkGruvbox => theme.label().into(),
     }
     .to_string()
 }

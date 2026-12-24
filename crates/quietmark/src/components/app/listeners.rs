@@ -2,7 +2,10 @@ use dioxus::desktop::window;
 use dioxus::document;
 use dioxus::prelude::*;
 
-use crate::events::{CONTENT_ZOOM_CHANGED, SET_CONTENT_ZOOM_IN_WINDOW, SET_SIDEBAR_ZOOM_IN_WINDOW};
+use crate::events::{
+    CONTENT_ZOOM_CHANGED, SET_CONTENT_ZOOM_IN_WINDOW, SET_SIDEBAR_ZOOM_IN_WINDOW,
+    THEME_MODE_CHANGED,
+};
 use crate::pinned_search::{PinnedSearch, PINNED_SEARCHES};
 use crate::state::AppState;
 
@@ -15,6 +18,11 @@ pub(super) fn setup_window_listeners(mut state: AppState) {
     use_effect(move || {
         let zoom = *state.zoom_level.read();
         let _ = CONTENT_ZOOM_CHANGED.send((current_window_id, zoom));
+    });
+
+    use_effect(move || {
+        let mode = *state.current_theme.read();
+        let _ = THEME_MODE_CHANGED.send((current_window_id, mode));
     });
 
     // A saved preference has to reach the windows already open. The

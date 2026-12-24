@@ -1,11 +1,11 @@
 import { setHtmlEmbedTheme } from "./html-embed-renderer";
 import { applyPictureTheme } from "./picture-theme";
-import { type Theme, currentTheme, isDarkTheme, themedElement } from "./theme";
+import { type Theme, currentTheme, isDarkTheme, paintPageTheme } from "./theme";
 import * as viewportQueue from "./viewport-queue";
 
-/** Switch the theme. */
+/** Switch the theme the document is read in. */
 export function setCurrentTheme(theme: Theme): void {
-  themedElement().setAttribute("data-theme", theme);
+  paintPageTheme(theme);
   // The stylesheet repaints on the attribute alone, diagrams included: they
   // name their colours as CSS variables. Theme-aware pictures do not, because
   // their media query answers for the system rather than for the theme the

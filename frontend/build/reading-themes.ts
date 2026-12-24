@@ -24,9 +24,8 @@ export function contrast(a: string, b: string): number {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-/** Preserve the source hue, increasing ink contrast only as far as needed.
- * A terminal palette's dim comment/accent can be unreadable in small UI labels.
- * These are QuietMark adaptations, rather than pixel-identical ports. */
+/** Preserve the source hue, increasing ink contrast only as far as needed, so
+ * a colour chosen for a glow still reads as a small label. */
 function readable(ink: string, backgrounds: string[], dark: boolean, minimum = 4.5): string {
   const target = dark ? "#ffffff" : "#000000";
   for (let amount = 0; amount <= 100; amount++) {
@@ -36,8 +35,10 @@ function readable(ink: string, backgrounds: string[], dark: boolean, minimum = 4
   throw new Error(`Cannot adapt ${ink} to contrast ${minimum}`);
 }
 
-/** Canonical custom tokens. Primer supplies unused structural/fallback roles;
- * this adapter owns surfaces, text, controls, semantic hues and code colours. */
+/** Beam's tokens. Primer supplies unused structural/fallback roles; this
+ * adapter owns surfaces, text, controls, semantic hues and code colours, and
+ * the palette's own `tokens` have the last word — the `--beam-*` ones are what
+ * the interface is drawn from. */
 export function readingThemeTokens(p: (typeof palettes)[number]): Record<string, string> {
   const dark = p.name.startsWith("dark");
   const hover = mix(p.canvas, p.text, 0.06);
@@ -127,7 +128,7 @@ export function readingThemeTokens(p: (typeof palettes)[number]): Record<string,
   };
   for (const [role, color] of Object.entries(syntax))
     tokens[`color-prettylights-syntax-${role}`] = color;
-  return tokens;
+  return Object.assign(tokens, p.tokens);
 }
 
 export function buildReadingThemes(primerBody: (base: "light" | "dark") => string): string {

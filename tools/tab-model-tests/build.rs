@@ -170,9 +170,14 @@ fn theme_contracts(root: &std::path::Path) {
     for item in source.items {
         let keep = match &item {
             Item::Enum(item) => item.ident == "ResolvedTheme",
-            Item::Fn(item) => ["fixed_theme", "resolve_theme", "theme_update_script"]
-                .iter()
-                .any(|name| item.sig.ident == name),
+            Item::Fn(item) => [
+                "fixed_theme",
+                "interface_theme",
+                "resolve_theme",
+                "theme_update_script",
+            ]
+            .iter()
+            .any(|name| item.sig.ident == name),
             _ => false,
         };
         if keep {
@@ -180,7 +185,7 @@ fn theme_contracts(root: &std::path::Path) {
             selected += 1;
         }
     }
-    assert_eq!(selected, 4);
+    assert_eq!(selected, 5);
     fs::write(
         PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("theme_policy.rs"),
         format_generated(&output),
@@ -236,7 +241,7 @@ fn reader_contracts(root: &std::path::Path) {
     let zoom = fs::read_to_string(&zoom_path).unwrap();
     let zoom = zoom
         .replace(
-            "//! Current document zoom; saved default preferences are owned by configuration.\n",
+            "//! Current document zoom; the last one used is what the next window starts at.\n",
             "",
         )
         .replace("use crate::state::AppState;", "");

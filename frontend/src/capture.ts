@@ -9,6 +9,7 @@
 import { loadHtml2Canvas, type Html2CanvasLibrary } from "./libraries";
 import { scrollContainer } from "./scroll-destination";
 import { readSourceRange } from "./source-range";
+import { pageElement } from "./theme";
 import * as viewportQueue from "./viewport-queue";
 
 /** One picture, as `crates/quietmark-lsp`'s `CaptureResult` carries it. */
@@ -123,7 +124,7 @@ async function draw(
   const rect = element.getBoundingClientRect();
   const scroller = scrollContainer();
   const canvas = await html2canvas(element, {
-    backgroundColor: getComputedStyle(document.body).backgroundColor || null,
+    backgroundColor: getComputedStyle(pageElement()).backgroundColor || null,
     scale: scaleFor(rect.width, rect.height, window.devicePixelRatio || 1),
     logging: false,
     useCORS: true,

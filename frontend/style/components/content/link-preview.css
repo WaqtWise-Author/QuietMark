@@ -11,8 +11,8 @@
   max-width: min(520px, var(--popover-room-x, calc(100vw - 16px)));
   max-height: var(--popover-room-y, 50vh);
   overflow: auto;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border: 1px solid var(--beam-edge);
+  border-radius: 16px;
   background: var(--bg-color);
   box-shadow: var(--shadow-lg);
   color: var(--text-color);
@@ -44,7 +44,7 @@
 .link-preview-head {
   position: sticky;
   top: 0;
-  padding: 8px 14px 6px;
+  padding: 10px 16px 9px;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-color);
 }
@@ -58,9 +58,9 @@
   background: none;
   color: var(--text-secondary);
   font: inherit;
-  font-size: var(--font-size-xs);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-sm);
   font-weight: 600;
-  letter-spacing: 0.02em;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -77,7 +77,7 @@ button.link-preview-title:hover {
 /* The excerpt keeps its Markdown styling, and the page's text size, but not
    the page's ground. */
 .link-preview-body.markdown-body {
-  padding: 10px 14px 12px;
+  padding: 12px 16px 14px;
   background: transparent;
 }
 
@@ -110,13 +110,12 @@ button.link-preview-title:hover {
 .link-preview-more {
   display: block;
   width: 100%;
-  padding: 6px 14px 8px;
+  padding: 10px 16px 11px;
   border: 0;
   border-top: 1px solid var(--border-color);
   background: none;
   color: var(--accent-color);
-  font: inherit;
-  font-size: var(--font-size-xs);
+  font: 500 var(--font-size-sm) var(--font-ui);
   text-align: left;
   cursor: pointer;
 }

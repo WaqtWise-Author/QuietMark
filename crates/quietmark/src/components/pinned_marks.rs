@@ -144,9 +144,9 @@ fn ColorPalettePopover(
                 "data-qm-tooltip": if is_disabled { t!("contents.pinned.enable").to_string() } else { t!("contents.pinned.disable").to_string() },
                 onclick: move |_| on_toggle.call(()),
                 if is_disabled {
-                    Icon { name: IconName::EyeOff, size: 18 }
+                    Icon { name: IconName::EyeOff, size: 20 }
                 } else {
-                    Icon { name: IconName::Eye, size: 18 }
+                    Icon { name: IconName::Eye, size: 20 }
                 }
             }
 
@@ -155,7 +155,7 @@ fn ColorPalettePopover(
                 class: "color-palette-action color-palette-remove",
                 title: t!("contents.pinned.remove").to_string(),
                 onclick: move |_| on_remove.call(()),
-                Icon { name: IconName::Trash, size: 18 }
+                Icon { name: IconName::Trash, size: 20 }
             }
         }
     }

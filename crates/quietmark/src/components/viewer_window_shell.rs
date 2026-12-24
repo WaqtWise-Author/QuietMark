@@ -18,13 +18,24 @@ pub fn ViewerWindowShell(
         div {
             class: "viewer-window-container",
             div {
-                class: "viewer-window-header",
+                class: "window-bar viewer-window-header",
+                onmousedown: move |event| crate::components::window_bar::drag_window(&event),
+                ondoubleclick: move |_| crate::components::window_bar::toggle_maximized(),
                 div { class: "viewer-window-title", "{title}" }
-                div { class: "viewer-window-controls", {controls} }
+                div {
+                    class: "viewer-window-controls",
+                    onmousedown: move |event| event.stop_propagation(),
+                    ondoubleclick: move |event| event.stop_propagation(),
+                    {controls}
+                }
+                crate::components::window_bar::WindowButtons {}
             }
             div {
                 id: "{kind}-window-canvas",
                 class: "viewer-window-canvas",
+                // Drawn from the document, so in the document's own theme,
+                // which `theme.ts` finds on the root and paints here.
+                "data-page": "true",
                 {children}
             }
             div { class: "viewer-window-status", "{status}" }
@@ -60,11 +71,11 @@ mod tests {
             html,
             concat!(
                 r#"<div class="viewer-window-container">"#,
-                r#"<div class="viewer-window-header">"#,
+                r#"<div class="window-bar viewer-window-header">"#,
                 r#"<div class="viewer-window-title">E = mc^2</div>"#,
                 r#"<div class="viewer-window-controls"><button>copy</button></div>"#,
                 r#"</div>"#,
-                r#"<div id="math-window-canvas" class="viewer-window-canvas">"#,
+                r#"<div id="math-window-canvas" class="viewer-window-canvas" data-page="true">"#,
                 r#"<div class="math-wrapper"></div>"#,
                 r#"</div>"#,
                 r#"<div class="viewer-window-status">100%</div>"#,

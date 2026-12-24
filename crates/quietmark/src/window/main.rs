@@ -27,15 +27,13 @@ use super::settings;
 /// This config can be further customized with .with_menu(), .with_custom_event_handler(), etc.
 pub fn create_main_window_config(params: &CreateMainWindowConfigParams) -> Config {
     with_asset_protocol(Config::new())
-        .with_window(icon::apply_app_icon(
+        .with_window(icon::apply_app_icon(super::chrome::borderless(
             WindowBuilder::new()
                 .with_title("Quiet Mark")
-                .with_theme(Some(super::native_palette_theme(
-                    crate::theme::resolve_color_theme(params.theme),
-                )))
+                .with_theme(Some(super::native_theme(params.theme)))
                 .with_maximized(true)
                 .with_focused(params.focused),
-        ))
+        )))
         // Add main style in config. Otherwise the style takes time to load and
         // the window appears unstyled for a brief moment.
         .with_custom_head(main_head())
@@ -73,10 +71,10 @@ impl CreateMainWindowConfigParams {
     /// Directory is empty unless a session or explicit open provides a folder.
     pub fn from_preferences(is_first_window: bool) -> Self {
         let directory_pref = settings::get_directory_preference(is_first_window);
-        let theme_pref = settings::get_theme_preference(is_first_window);
-        let sidebar_pref = settings::get_sidebar_preference(is_first_window);
+        let theme_pref = settings::get_theme_preference();
+        let sidebar_pref = settings::get_sidebar_preference();
         let content_full_width = settings::get_content_full_width_preference();
-        let zoom_pref = settings::get_zoom_preference(is_first_window);
+        let zoom_pref = settings::get_zoom_preference();
 
         Self {
             directory: directory_pref.directory,

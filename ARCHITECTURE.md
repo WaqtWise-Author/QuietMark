@@ -46,7 +46,7 @@ F11 enters or exits distraction-free Full Screen; Escape exits it, subject to an
 
 In Full Screen, primary-button dragging over blank rendered space pans vertically. Text hit-testing preserves selection, links, controls, code, tables, and media behavior. Pointer capture and cancellation conditions prevent a pan from surviving release, blur, document replacement, overlays, or leaving Full Screen.
 
-Ctrl+vertical-wheel changes the active document's current zoom in normal and Full Screen reading. The range is 0.5–5.0 in 0.1 steps. Small wheel deltas accumulate; view identity guards against late events changing a newly selected tab. The temporary percentage indicator is not document content and is excluded from printing. Saved default zoom and current per-view zoom are separate.
+Ctrl+vertical-wheel changes the active document's current zoom in normal and Full Screen reading. The range is 0.5–5.0 in 0.1 steps. Small wheel deltas accumulate; view identity guards against late events changing a newly selected tab. The temporary percentage indicator is not document content and is excluded from printing. There is no separate default zoom: the last one used is what the next window starts at.
 
 ## 4. Preferences and configuration
 
@@ -54,16 +54,17 @@ The typed persisted configuration is owned by `quietmark-config` and the product
 
 Preferences has one shared draft configuration for its main panes and saves changed configuration files through the app's persistence path. Settings changes that affect open readers are broadcast to those windows. Malformed configuration preserves the last good in-memory value, or falls back to defaults on first launch; save failures are reported. Missing fields and sections receive their typed defaults. Unknown keys are tolerated by runtime deserialization; the schema describes supported fields.
 
-The main Preferences areas are Startup, Appearance, Reading, Markdown, Panel, Keybindings, and About. Relevant current settings include:
+The main Preferences areas are Appearance, Reading, Markdown, Panel, Keybindings, and About. Relevant current settings include:
 
 | Area | Settings and behavior |
 |---|---|
-| Startup | Default or last-used theme, zoom, panel, and startup directory choices for launch and new readers. |
-| Appearance | Light/Dark mode, palette choice, and interface icon enlargement. |
-| Reading | Current/default zoom, reading-time estimate, document measure, line height, font family/size, Full Screen margins, cursor hiding/delay, and maximum Contents heading level. |
+| Appearance | Interface icon enlargement, and the page theme for light mode and for dark mode. |
+| Reading | Current zoom, reading-time estimate, document measure, line height, font family/size, Full Screen margins, cursor hiding/delay, and maximum Contents heading level. |
 | Markdown | Markdown extensions, heading permalinks, H1/H2 divider visibility, and raw HTML handling. |
-| Panel | Sidebar width, zoom, pin/peek/open behavior, visible files, minimum content width, and recent trace. |
+| Panel | Current panel zoom, pin/peek/open behavior, minimum content width, and recent trace. |
 | Keybindings | Preset and action-binding overrides. |
+
+There are no launch settings. The app always opens on its last state — mode, content zoom, panel width, zoom, pin and file visibility, and folder — and a further window takes its state from the last focused one. Open documents are not reopened. Configuration files that still hold the earlier `startup`, `directory`, and default-value keys load normally; those keys are ignored.
 
 ### 4.1 Typography and heading dividers
 
@@ -73,9 +74,15 @@ Typography defaults are a 60 em reading measure, 1.5 line height, 16 px base fon
 
 ### 4.2 Theme and interface design
 
-The UI exposes Light and Dark modes with the nine original GitHub palette choices, Light Balanced Contrast, and reading adaptations: Solarized Light, Gruvbox Light, Rosé Pine Dawn, Catppuccin Latte, Nord, and Gruvbox Dark. Theme token generation is built from `frontend/build/reading-palettes.json`, `reading-themes.ts`, Primer theme sources, and `frontend/style/variables.css`. Theme changes do not download palette files at runtime.
+Two themes are on screen at once. The interface is always Beam, light or dark, named by `data-theme` on `<html>`. The document has its own, named by `data-page-theme` on `<html>` and carried as `data-theme` by the elements marked `data-page`: the reading area, link previews, the media viewers' canvas, and the typography sample. One toolbar button switches between light and dark mode; it opens no menu.
 
-Semantic roles own colors; components should consume shared variables rather than invent fixed colors. Supporting text uses the shared secondary text role at full opacity. Preserve visible focus styling, forced-colors scrollbar behavior, reduced-motion policy, keyboard access, and stable control geometry. Native Windows caption controls remain OS-owned; exact matching to a custom OS accent is not guaranteed. The interface is English-only; document content, paths, symbols, math, and code remain UTF-8.
+The page themes are Beam Light, Light default, Light Balanced Contrast, Light high contrast, Beam Dark, Dark default, Dark Balanced Contrast, and Dark high contrast. One is chosen for each mode; a saved theme that no longer exists loads as the default of its mode. Beam's colours are in `frontend/build/reading-palettes.json`, the balanced themes are worked out in `frontend/build/balanced.ts`, and the rest come from Primer. The `--beam-*` tokens are defined by Beam alone, so inside a page set in another theme they are still the interface's. Dark Beam keeps its violet for the menus and panels; the ground and the page are near black.
+
+The interface is set in Red Hat Text, Display, and Mono (SIL Open Font License), bundled as part of the stylesheet. Arabic and other scripts fall back to the system's face.
+
+Windows have no system title bar. `components/window_bar.rs` draws the bar and its buttons, `style/components/window-bar.css` makes its empty area draggable, and `window/chrome.rs` removes the native decorations while keeping the shadow and resize borders.
+
+Semantic roles own colors; components should consume shared variables rather than invent fixed colors. Supporting text uses the shared secondary text role at full opacity. Preserve visible focus styling, forced-colors scrollbar behavior, reduced-motion policy, keyboard access, and stable control geometry. The interface is English-only; document content, paths, symbols, math, and code remain UTF-8.
 
 ## 5. Runtime architecture
 

@@ -41,15 +41,16 @@
 }
 
 .about-title {
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
   margin: 0;
-  opacity: 0.9;
-  color: var(--text-color);
+  color: var(--beam-ink);
 }
 
 .about-version {
-  font-size: 0.9rem;
+  font-size: var(--font-size-base);
   margin: 0;
   opacity: 1;
   color: var(--text-secondary);
@@ -62,7 +63,7 @@
 
 .about-config-dir-label {
   margin: 0 0 0.5rem;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-md);
   font-weight: 600;
   color: var(--text-secondary);
   text-align: left;
@@ -79,9 +80,9 @@
   padding: 10px 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  background: var(--bg-secondary);
-  color: var(--text-color);
-  font-size: var(--font-size-sm);
+  background: var(--beam-panel);
+  color: var(--beam-ink);
+  font-size: var(--font-size-md);
   font-family: inherit;
 }
 
@@ -89,12 +90,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0 12px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  background: var(--bg-color);
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
+  background: var(--beam-panel);
+  color: var(--beam-body);
+  font-size: var(--font-size-md);
   font-family: inherit;
   cursor: pointer;
   white-space: nowrap;

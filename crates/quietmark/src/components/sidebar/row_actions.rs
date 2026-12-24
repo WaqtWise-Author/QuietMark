@@ -71,7 +71,7 @@ pub fn RowActions(
                             state.move_root_up(&path, place);
                         }
                     },
-                    Icon { name: IconName::FolderUp, size: 12 }
+                    Icon { name: IconName::FolderUp, size: 16 }
                 }
             }
 
@@ -86,7 +86,7 @@ pub fn RowActions(
                             state.add_root(&path);
                         }
                     },
-                    Icon { name: IconName::FolderOpen, size: 12 }
+                    Icon { name: IconName::FolderOpen, size: 16 }
                 }
             }
 
@@ -108,7 +108,7 @@ pub fn RowActions(
                 },
                 Icon {
                     name: if copied() { IconName::Check } else { IconName::Copy },
-                    size: 12,
+                    size: 16,
                 }
             }
 
@@ -125,7 +125,7 @@ pub fn RowActions(
                             crate::visits::forget_visit(&path);
                         }
                     },
-                    Icon { name: IconName::Trash, size: 12 }
+                    Icon { name: IconName::Trash, size: 16 }
                 }
             }
 
@@ -140,7 +140,7 @@ pub fn RowActions(
                             crate::bookmarks::toggle_bookmark(&path);
                         }
                     },
-                    Icon { name: IconName::Trash, size: 12 }
+                    Icon { name: IconName::Trash, size: 16 }
                 }
             } else {
                 BookmarkButton { path: path.clone(), size: 12 }

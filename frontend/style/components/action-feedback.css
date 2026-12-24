@@ -1,8 +1,8 @@
 .action-feedback,
 .zoom-feedback {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: 28px;
+  bottom: 28px;
   z-index: 5000;
   pointer-events: none;
   opacity: 0;
@@ -10,12 +10,14 @@
   transition:
     opacity 120ms ease,
     transform 120ms ease;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-secondary) 94%, transparent);
-  color: var(--text-primary);
-  font-size: 12px;
+  padding: 11px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--beam-edge);
+  background: var(--beam-panel);
+  box-shadow: var(--beam-card-shadow);
+  color: var(--beam-ink);
+  font-size: var(--font-size-md);
+  font-weight: 500;
   line-height: 1.2;
 }
 
