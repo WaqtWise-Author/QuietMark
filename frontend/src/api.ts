@@ -20,11 +20,11 @@ import * as contentCursor from "./content-cursor";
 import * as actionFeedback from "./action-feedback";
 import * as userHighlights from "./user-highlights";
 import * as linkPreview from "./link-preview";
-import * as viewportQueue from "./viewport-queue";
 import * as scrollAnchor from "./scroll-anchor";
 import * as stickyTableHead from "./sticky-table-head";
 import { pageElement } from "./theme";
-import { preparePrint, restorePrint } from "./theme-switch";
+import * as rowReorder from "./row-reorder";
+import { printDocument } from "./theme-switch";
 import type { ScrollAnchor } from "./scroll-anchor";
 
 /** What the runtime publishes on `window.QuietMark` for the host to call into. */
@@ -84,15 +84,12 @@ export interface QuietMarkApi {
     setup: typeof userHighlights.setup;
     /** Draw a document's highlights on the page that now holds it. */
     show: typeof userHighlights.show;
-    /** Name the selected place, for a highlight to be made of it. */
-    describeSelection: () => ReturnType<typeof userHighlights.describeSelection>;
     /**
-     * The same, for an item of the context menu: the selection the menu
-     * opened on stands in when picking the item took the selection away.
+     * Name the selected place, for a highlight to be made of it. The
+     * selection the context menu opened on stands in when picking the item
+     * took the selection away.
      */
     describeMenuSelection: () => ReturnType<typeof userHighlights.describeSelection>;
-    /** The highlights the selection touches. */
-    idsAtSelection: () => string[];
     scrollTo: typeof userHighlights.scrollTo;
     /** Where a highlight is drawn, for something placed beside it. */
     rectOf: typeof userHighlights.rectOf;
@@ -101,9 +98,6 @@ export interface QuietMarkApi {
   };
   keyboard: {
     onKeydown: typeof keyboardInterceptor.onKeydown;
-    pause: typeof keyboardInterceptor.pause;
-    resume: typeof keyboardInterceptor.resume;
-    setReservedKeyOverrides: typeof keyboardInterceptor.setReservedKeyOverrides;
   };
   mouse: {
     /** Register a callback for the mouse's back / forward side buttons. */
@@ -117,8 +111,6 @@ export interface QuietMarkApi {
     up: typeof scrollController.up;
     pageDown: typeof scrollController.pageDown;
     pageUp: typeof scrollController.pageUp;
-    halfPageDown: typeof scrollController.halfPageDown;
-    halfPageUp: typeof scrollController.halfPageUp;
     /**
      * Where the reader is, as a value that survives the document
      * changing height.
@@ -136,24 +128,11 @@ export interface QuietMarkApi {
     reset: typeof scrollController.reset;
   };
   contentCursor: {
-    next: typeof contentCursor.next;
-    prev: typeof contentCursor.prev;
-    nextHeading: typeof contentCursor.nextHeading;
-    prevHeading: typeof contentCursor.prevHeading;
     setFromContextTarget: typeof contentCursor.setFromContextTarget;
-    show: typeof contentCursor.show;
     clearCursor: typeof contentCursor.clearCursor;
     clearCursorDeferred: typeof contentCursor.clearCursorDeferred;
-    syncToViewport: typeof contentCursor.syncToViewport;
-    getCodeText: typeof contentCursor.getCodeText;
-    getCodeAsMarkdown: typeof contentCursor.getCodeAsMarkdown;
-    getTableAsTsv: typeof contentCursor.getTableAsTsv;
-    getTableAsCsv: typeof contentCursor.getTableAsCsv;
-    getTableAsMarkdown: typeof contentCursor.getTableAsMarkdown;
     getImageSrc: typeof contentCursor.getImageSrc;
-    getImageAsMarkdown: typeof contentCursor.getImageAsMarkdown;
     getLinkHref: typeof contentCursor.getLinkHref;
-    getSourceLineRange: typeof contentCursor.getSourceLineRange;
     getCurrentElement: typeof contentCursor.getCurrentElement;
   };
   readingPosition: {
@@ -183,22 +162,15 @@ export interface QuietMarkApi {
     /** The app's answer to a request: the document rendered, or null. */
     resolve: typeof linkPreview.resolve;
     /** Preview the link under the keyboard cursor. */
-    showAtCursor: typeof linkPreview.showAtCursor;
     hide: typeof linkPreview.hide;
   };
   print: {
-    /** Switch to the light theme for printing; resolves once everything is drawn. */
-    prepare: () => Promise<void>;
-    /**
-     * Draw everything the reader never scrolled to, and nothing else.
-     *
-     * What [`prepare`] does minus the theme switch, for the platforms
-     * that cannot switch the theme because their print call gives no
-     * completion signal to restore it after.
-     */
-    draw: () => Promise<void>;
-    /** Restore the theme that was active before `prepare()`. */
-    restore: () => void;
+    /** Open the print dialog on the document, drawn for paper. */
+    document: typeof printDocument;
+  };
+  rowReorder: {
+    /** Register what a folder dragged to another place is handed to. */
+    onMove: typeof rowReorder.onMove;
   };
 }
 
@@ -271,18 +243,13 @@ export function createQuietMarkApi(): QuietMarkApi {
     highlights: {
       setup: userHighlights.setup,
       show: userHighlights.show,
-      describeSelection: () => userHighlights.describeSelection(),
       describeMenuSelection: () => userHighlights.describeSelection(getSavedRange()),
-      idsAtSelection: () => userHighlights.idsAtSelection(),
       scrollTo: userHighlights.scrollTo,
       rectOf: userHighlights.rectOf,
       reveal: userHighlights.reveal,
     },
     keyboard: {
       onKeydown: keyboardInterceptor.onKeydown,
-      pause: keyboardInterceptor.pause,
-      resume: keyboardInterceptor.resume,
-      setReservedKeyOverrides: keyboardInterceptor.setReservedKeyOverrides,
     },
     mouse: {
       onNavigate: mouseNavigation.onNavigate,
@@ -294,8 +261,6 @@ export function createQuietMarkApi(): QuietMarkApi {
       up: scrollController.up,
       pageDown: scrollController.pageDown,
       pageUp: scrollController.pageUp,
-      halfPageDown: scrollController.halfPageDown,
-      halfPageUp: scrollController.halfPageUp,
       anchor: scrollAnchor.currentAnchor,
       toTop: scrollController.toTop,
       toBottom: scrollController.toBottom,
@@ -304,24 +269,11 @@ export function createQuietMarkApi(): QuietMarkApi {
       reset: scrollController.reset,
     },
     contentCursor: {
-      next: contentCursor.next,
-      prev: contentCursor.prev,
-      nextHeading: contentCursor.nextHeading,
-      prevHeading: contentCursor.prevHeading,
       setFromContextTarget: contentCursor.setFromContextTarget,
-      show: contentCursor.show,
       clearCursor: contentCursor.clearCursor,
       clearCursorDeferred: contentCursor.clearCursorDeferred,
-      syncToViewport: contentCursor.syncToViewport,
-      getCodeText: contentCursor.getCodeText,
-      getCodeAsMarkdown: contentCursor.getCodeAsMarkdown,
-      getTableAsTsv: contentCursor.getTableAsTsv,
-      getTableAsCsv: contentCursor.getTableAsCsv,
-      getTableAsMarkdown: contentCursor.getTableAsMarkdown,
       getImageSrc: contentCursor.getImageSrc,
-      getImageAsMarkdown: contentCursor.getImageAsMarkdown,
       getLinkHref: contentCursor.getLinkHref,
-      getSourceLineRange: contentCursor.getSourceLineRange,
       getCurrentElement: contentCursor.getCurrentElement,
     },
     readingPosition: {
@@ -336,13 +288,13 @@ export function createQuietMarkApi(): QuietMarkApi {
     linkPreview: {
       onRequest: linkPreview.onRequest,
       resolve: linkPreview.resolve,
-      showAtCursor: linkPreview.showAtCursor,
       hide: linkPreview.hide,
     },
     print: {
-      prepare: preparePrint,
-      draw: () => viewportQueue.flush(),
-      restore: restorePrint,
+      document: printDocument,
+    },
+    rowReorder: {
+      onMove: rowReorder.onMove,
     },
   };
 }

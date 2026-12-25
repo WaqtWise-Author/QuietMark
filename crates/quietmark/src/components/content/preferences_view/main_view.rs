@@ -1,7 +1,7 @@
 use super::current_zoom::use_current_content_zoom;
 use super::tabs::{
-    about_tab::AboutTab, appearance_tab::AppearanceTab, keybindings_tab::KeybindingsTab,
-    markdown_tab::MarkdownTab, panel_tab::PanelTab, reading_tab::ReadingTab,
+    about_tab::AboutTab, appearance_tab::AppearanceTab, markdown_tab::MarkdownTab,
+    panel_tab::PanelTab, reading_tab::ReadingTab,
 };
 use crate::components::icon::{Icon, IconName};
 use crate::config::{Config, CONFIG, CONFIG_CHANGED_BROADCAST, CONFIG_SAVE_ERROR};
@@ -20,19 +20,12 @@ pub enum PreferencesTab {
     Markdown,
     Reading,
     Panel,
-    Keybindings,
     About,
 }
 
 impl PreferencesTab {
     /// The panes in the order the navigation lists them.
-    const ALL: [Self; 5] = [
-        Self::Appearance,
-        Self::Markdown,
-        Self::Reading,
-        Self::Panel,
-        Self::Keybindings,
-    ];
+    const ALL: [Self; 4] = [Self::Appearance, Self::Markdown, Self::Reading, Self::Panel];
 
     fn title(self) -> String {
         match self {
@@ -40,7 +33,6 @@ impl PreferencesTab {
             Self::Markdown => t!("preferences.tabs.markdown"),
             Self::Reading => t!("preferences.tabs.reading"),
             Self::Panel => t!("preferences.tabs.panel"),
-            Self::Keybindings => t!("preferences.tabs.keybindings"),
             Self::About => t!("preferences.tabs.about"),
         }
         .to_string()
@@ -52,7 +44,6 @@ impl PreferencesTab {
             Self::Markdown => IconName::Markdown,
             Self::Reading => IconName::Book,
             Self::Panel => IconName::Sidebar,
-            Self::Keybindings => IconName::Command,
             Self::About => IconName::InfoCircle,
         }
     }
@@ -112,18 +103,13 @@ impl PendingEdit {
         };
         let mut current = CONFIG.write();
         let previous = current.clone();
-        let errors = edited.save_changes(&baseline, &mut current);
+        let result = edited.save_changes(&baseline, &mut current);
         let changed = *current != previous;
         drop(current);
-        let message = errors
-            .iter()
-            .map(ToString::to_string)
-            .collect::<Vec<_>>()
-            .join("\n");
-        for error in errors {
+        if let Err(error) = &result {
             tracing::error!(%error, "Failed to save configuration");
         }
-        CONFIG_SAVE_ERROR.send_replace((!message.is_empty()).then_some(message));
+        CONFIG_SAVE_ERROR.send_replace(result.err().map(|error| error.to_string()));
         if changed {
             CONFIG_CHANGED_BROADCAST.send(()).ok();
         }
@@ -301,9 +287,6 @@ pub fn PreferencesView(
                                 window_id: snapshot.window_id,
                                 current_zoom: sidebar_zoom,
                             }
-                        },
-                        PreferencesTab::Keybindings => rsx! {
-                            KeybindingsTab { config }
                         },
                         PreferencesTab::About => rsx! {
                             AboutTab {}

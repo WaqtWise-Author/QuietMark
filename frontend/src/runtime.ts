@@ -3,6 +3,7 @@ import "../style/main.css";
 import { createQuietMarkApi } from "./api";
 import { refreshReadingPosition, setupReadingPosition } from "./reading-position";
 import { setupRowHover } from "./row-hover";
+import * as rowReorder from "./row-reorder";
 import { setupScrollbarReach } from "./scrollbar-reach";
 import { currentTheme } from "./theme";
 import { setCurrentTheme } from "./theme-switch";
@@ -10,7 +11,6 @@ import { renderCoordinator } from "./render-coordinator";
 import { FRAME_SELECTOR } from "./html-embed-renderer";
 import * as keyboardInterceptor from "./keyboard-interceptor";
 import * as mouseNavigation from "./mouse-navigation";
-import * as contentCursor from "./content-cursor";
 import * as linkPreview from "./link-preview";
 import * as fragmentLink from "./fragment-link";
 import * as stickyTableHead from "./sticky-table-head";
@@ -29,6 +29,8 @@ export function init(): void {
   // The full name of a row the panel had to cut, floating clear of the box
   // that scrolls it.
   setupRowHover();
+  // The folders kept in the panel, put in another order by hand.
+  rowReorder.setup();
   // What a footnote, a heading link or a document link points at, on a
   // rest over the link.
   linkPreview.setup();
@@ -41,8 +43,6 @@ export function init(): void {
   stickyTableHead.setup();
   // A GitHub video that cannot play, swapped for the link it holds.
   videoFallback.setup();
-  // Keep reading position in sync when the keyboard content cursor moves.
-  contentCursor.onCursorChange(refreshReadingPosition);
   const trackAfterRender = (): void => {
     refreshReadingPosition();
     // A document replaced under a preview takes the preview's link with it.

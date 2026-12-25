@@ -14,7 +14,6 @@
  * did.
  */
 
-import { getCurrentElement } from "./content-cursor";
 import { renderHtmlEmbedsElsewhere } from "./html-embed-renderer";
 import { t } from "./text";
 import { renderMathElsewhere } from "./math-renderer";
@@ -241,13 +240,13 @@ function keep(): void {
 }
 
 /**
- * Start on `preview`, and show it after `delay`.
+ * Start on `preview`, and show it after a rest.
  *
  * Another document is asked for only once the rest is over: the app reads
  * and renders it for each request, and a pointer on its way across the
  * page passes over far more links than it stops at.
  */
-function begin(preview: Preview, delay: number): void {
+function begin(preview: Preview): void {
   hide();
   if (preview.kind === "document" && !requestHandler) return;
   current = preview;
@@ -260,7 +259,7 @@ function begin(preview: Preview, delay: number): void {
     due = true;
     if (preview.kind === "document") requestHandler?.({ seq: requestSeq, link: preview.link });
     tryShow();
-  }, delay);
+  }, HOVER_DELAY_MS);
 }
 
 /**
@@ -422,20 +421,6 @@ function draw(body: HTMLElement): void {
     });
 }
 
-/**
- * Preview the link under the keyboard cursor, right away. Returns whether
- * there was one to preview.
- */
-export function showAtCursor(): boolean {
-  const el = getCurrentElement();
-  if (!el) return false;
-  const link = el.closest(LINK_SELECTOR) ?? el.querySelector(LINK_SELECTOR);
-  const preview = link ? previewOf(link) : null;
-  if (!preview) return false;
-  begin(preview, 0);
-  return true;
-}
-
 function onMouseOver(event: MouseEvent): void {
   const target = event.target;
   if (!(target instanceof Element)) return;
@@ -452,7 +437,7 @@ function onMouseOver(event: MouseEvent): void {
     if (current) hideLater();
     return;
   }
-  begin(preview, HOVER_DELAY_MS);
+  begin(preview);
 }
 
 /** Watch for rests on links, and for whatever puts a preview away. */

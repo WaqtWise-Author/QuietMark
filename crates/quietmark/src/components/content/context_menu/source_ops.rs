@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use crate::components::context_menu::ContextMenuItem;
 use crate::components::icon::IconName;
 use crate::keybindings::dispatcher::dispatch_action;
-use crate::keybindings::{shortcut_hint_for_context_action, Action, KeyContext};
+use crate::keybindings::Action;
 use crate::utils::source_lines::format_location;
 
 /// Build a "path:start-end" or "path:line" string from file path and line range.
@@ -22,12 +22,9 @@ pub(super) fn build_path_with_range(
 #[component]
 pub(super) fn LinkContextItems(href: String, on_close: EventHandler<()>) -> Element {
     let state = use_context::<crate::state::AppState>();
-    let shortcut = |action| shortcut_hint_for_context_action(KeyContext::Content, action);
-
     rsx! {
         ContextMenuItem {
             label: t!("context_menu.link.open").to_string(),
-            shortcut: shortcut("file.open_link"),
             icon: Some(IconName::Link),
             on_click: {
                 let on_close = on_close;
@@ -40,7 +37,6 @@ pub(super) fn LinkContextItems(href: String, on_close: EventHandler<()>) -> Elem
 
         ContextMenuItem {
             label: t!("context_menu.link.open_in_new_window").to_string(),
-            shortcut: shortcut("file.open_link_in_new_window"),
             icon: Some(IconName::AppWindow),
             on_click: {
                 let on_close = on_close;
@@ -53,7 +49,6 @@ pub(super) fn LinkContextItems(href: String, on_close: EventHandler<()>) -> Elem
 
         ContextMenuItem {
             label: t!("context_menu.link.copy_path").to_string(),
-            shortcut: shortcut("clipboard.copy_link_path"),
             icon: Some(IconName::Copy),
             on_click: {
                 let href = href.clone();

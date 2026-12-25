@@ -137,9 +137,9 @@ At minimum, verify these reader contracts after a change that touches the corres
 
 **Find and reading behavior**
 
-- Ctrl+F opens/refocuses Find. Typing previews matches without moving the document. Enter/Next/F3 and Shift+Enter/Previous/Shift+F3 navigate and wrap correctly.
+- Ctrl+F opens/refocuses Find. Typing previews matches without moving the document. Enter/Next and Shift+Enter/Previous navigate and wrap correctly.
 - Pin preserves the current query and result. Clear keeps the field available and restores pinned marks; Close removes transient Find marks.
-- Verify no-results behavior, keyboard focus traversal, IME composition, rapid close/reopen, tab changes, reload, Full Screen, and custom keybinding overrides.
+- Verify no-results behavior, keyboard focus traversal, IME composition, rapid close/reopen, tab changes, reload, and Full Screen.
 - Confirm Full Screen F11/Escape behavior, Contents heading-depth filtering, cursor hiding, hand scrolling, Ctrl+wheel zoom, text selection, links, and printing.
 
 **Tabs, windows, and Preferences**
@@ -148,7 +148,7 @@ At minimum, verify these reader contracts after a change that touches the corres
 - Ordinary Explorer opens should target the last visible reader and focus an existing tab for an already-open file. Explicit Duplicate Tab creates a separate view.
 - Duplicate same-file tabs and verify independent scroll anchors and current zoom through switching, reorder, detach, reload, and close.
 - Check that old configuration files still load. Preferences should open centered on the originating monitor, persist logical width/height only, and re-center on later creation.
-- Test Light/Dark, high contrast, keyboard-only navigation, focus visibility, reduced motion, narrow windows, 125/150/200% DPI, mixed monitors, and long settings/keybinding content.
+- Test Light/Dark, high contrast, keyboard-only navigation, focus visibility, reduced motion, narrow windows, 125/150/200% DPI, mixed monitors, and long settings content.
 
 **Copy, annotations, file watching, and print**
 

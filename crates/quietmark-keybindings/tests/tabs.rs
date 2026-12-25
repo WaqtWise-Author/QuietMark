@@ -1,22 +1,18 @@
-use quietmark_keybindings::Action;
-use std::str::FromStr;
+use quietmark_keybindings::{action_for_key, Action, Modifiers};
 
+/// Tab and Alt are left to Windows and to focus traversal; switching document
+/// tabs is the one exception.
 #[test]
-fn tab_commands_keep_stable_ids_and_are_available_to_the_palette() {
-    for (action, id) in [
-        (Action::TabClose, "tab.close"),
-        (Action::TabNext, "tab.next"),
-        (Action::TabPrevious, "tab.previous"),
-        (Action::TabDetach, "tab.detach"),
+fn tab_switches_documents_only_with_ctrl() {
+    let ctrl = Modifiers::CONTROL;
+    for (modifiers, action) in [
+        (ctrl, Some(Action::TabNext)),
+        (ctrl | Modifiers::SHIFT, Some(Action::TabPrevious)),
+        (Modifiers::empty(), None),
+        (Modifiers::SHIFT, None),
+        (Modifiers::ALT, None),
+        (ctrl | Modifiers::ALT, None),
     ] {
-        assert_eq!(Action::from_str(id).unwrap(), action);
-        assert_eq!(action.to_string(), id);
-        assert!(quietmark_keybindings::COMMAND_ACTIONS.contains(&action));
+        assert_eq!(action_for_key("Tab", modifiers, false), action);
     }
-    // Existing shortcut files keep their action identity.
-    assert_eq!(
-        Action::from_str("window.new_document").unwrap(),
-        Action::WindowNewDocument
-    );
-    assert_eq!(Action::WindowNewDocument.command_label(), Some("New Tab"));
 }

@@ -16,12 +16,6 @@ mod state {
 #[path = "../../../crates/quietmark/src/tabs.rs"]
 mod tabs;
 
-// Compile the production desktop label functions against the complete Action
-// enum, and reuse their existing tests, without loading the native desktop.
-mod desktop_labels {
-    include!(concat!(env!("OUT_DIR"), "/desktop_labels.rs"));
-}
-
 #[cfg(test)]
 mod desktop_contracts;
 
@@ -113,11 +107,11 @@ mod preferences_navigation {
     use crate::{components::icon::IconName, text::t};
     include!(concat!(env!("OUT_DIR"), "/preferences_navigation.rs"));
     #[test]
-    fn no_window_or_startup_preferences_pane() {
-        assert_eq!(PreferencesTab::ALL.len(), 5);
+    fn no_window_startup_or_shortcuts_preferences_pane() {
+        assert_eq!(PreferencesTab::ALL.len(), 4);
         assert!(PreferencesTab::ALL
             .iter()
-            .all(|tab| tab.title() != "Window" && tab.title() != "Startup"));
+            .all(|tab| !["Window", "Startup", "Shortcuts"].contains(&tab.title().as_ref())));
     }
 }
 // Only the native window event transport is stubbed for the Preferences render.
@@ -155,7 +149,7 @@ mod components {
 mod reading_ui;
 
 // Only native action delivery is omitted for the Find SSR contract. Frontend
-// navigation and keybinding resolution are exercised in their own test suites.
+// navigation and the shortcut table are exercised in their own test suites.
 mod keybindings {
     pub use quietmark_keybindings::Action;
     pub mod dispatcher {

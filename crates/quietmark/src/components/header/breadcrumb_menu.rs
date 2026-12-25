@@ -48,8 +48,8 @@ pub fn Breadcrumb(label: String) -> Element {
         .and_then(|file| {
             let sidebar = state.sidebar.read();
             let root = sidebar.roots.covering(file)?;
-            let parent = file.parent()?;
-            Some(trail(root, parent))
+            let file = crate::utils::paths::spelled_under(root, file);
+            Some(trail(root, file.parent()?))
         })
         .unwrap_or_default();
     let rows: Vec<Visit> = {

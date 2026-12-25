@@ -151,3 +151,31 @@ describe("the section marked as being read", () => {
     expect(current()).toBe("four");
   });
 });
+
+describe("a page nobody touches", () => {
+  test("is left as it is by the second look at it", async () => {
+    document.body.innerHTML = `
+      <div class="content"><div class="content-area">
+        <div class="markdown-body">
+          <h1 id="one">One</h1><span class="user-highlight" data-color="pink">x</span>
+        </div>
+      </div></div>
+      <button class="contents-gutter-tick" data-heading="one"></button>
+      <button class="contents-toc-row" data-heading="one"></button>`;
+    refreshReadingPosition();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    // Any change at all would have the renderer look again, and ask for this
+    // again when it is done, for as long as the document is open.
+    const changes: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => changes.push(...records));
+    observer.observe(document.body, { attributes: true, childList: true, subtree: true });
+    refreshReadingPosition();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    observer.disconnect();
+
+    expect(document.querySelector("[data-current]")).not.toBeNull();
+    expect(document.querySelector("[data-hit]")).not.toBeNull();
+    expect(changes).toEqual([]);
+  });
+});

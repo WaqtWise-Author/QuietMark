@@ -15,6 +15,6 @@
 
 /* Decorative error artwork keeps its original size, like the drag/drop mark. */
 .file-error-icon .icon {
-  width: 64px;
-  height: 64px;
+  width: 40px;
+  height: 40px;
 }

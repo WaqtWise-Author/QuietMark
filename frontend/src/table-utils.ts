@@ -1,6 +1,5 @@
 /**
  * Shared table utility functions for extracting table data as delimited text or Markdown.
- * Used by both context-menu-handler (pre-capture) and content-cursor (keyboard actions).
  */
 
 /**

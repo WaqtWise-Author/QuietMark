@@ -1,4 +1,4 @@
-use super::{AppState, FocusedPanel};
+use super::AppState;
 use crate::bookmarks::BOOKMARKS;
 use crate::roots::{Origin, Roots};
 use dioxus::prelude::*;
@@ -18,27 +18,6 @@ pub enum Face {
     Recent,
 }
 
-impl Face {
-    /// The faces in the order the rail draws them, which is the order the
-    /// keyboard steps through them.
-    pub const ORDER: [Face; 2] = [Face::Places, Face::Recent];
-
-    /// The next face along, wrapping. `forward` is down the rail.
-    pub fn step(self, forward: bool) -> Face {
-        let at = Self::ORDER
-            .iter()
-            .position(|face| *face == self)
-            .unwrap_or(0);
-        let len = Self::ORDER.len();
-        let next = if forward {
-            (at + 1) % len
-        } else {
-            (at + len - 1) % len
-        };
-        Self::ORDER[next]
-    }
-}
-
 /// Which of the tree's two groups a row belongs to.
 ///
 /// The same folder can be in both — the window is working in a folder that is
@@ -51,25 +30,11 @@ pub enum Group {
     Current,
     /// One of the folders kept, which every window has.
     Bookmark,
-    /// One day of the history. The same document is a row under every day it
-    /// was read on — which is what the history is for — so, as with a folder
-    /// that is in both of the tree's groups, the day is part of what names
-    /// the row: without it a cursor could not walk from today's copy to
-    /// yesterday's, because it could not tell them apart.
-    Day(crate::visits::Bucket),
 }
 
 /// A row of the tree: which group it is drawn in, which root it descends
 /// from, and where it is.
 pub type TreeRow = (Group, PathBuf, PathBuf);
-
-/// A row the panel's cursor can rest on: which list it is in, and what it is.
-///
-/// The list matters because one folder can be two rows — the window is
-/// working in a folder that is also bookmarked — and a cursor that knew only
-/// the path could not tell them apart, so it could never walk from the one to
-/// the other.
-pub type PanelRow = (Group, PathBuf);
 
 /// Represents the state of the sidebar file explorer
 #[derive(Debug, Clone, PartialEq)]
@@ -84,9 +49,8 @@ pub struct Sidebar {
     pub expanded_dirs: HashSet<TreeRow>,
     /// The history groups the reader folded away, by heading.
     ///
-    /// Beside `expanded_dirs` rather than inside the Recent face, for the same
-    /// reason: what is folded decides which rows are drawn, and the keyboard
-    /// cursor has to walk the rows that are drawn.
+    /// Beside `expanded_dirs` rather than inside the Recent face, so that they
+    /// are still folded when the reader turns away from the face and back.
     pub recent_collapsed: HashSet<String>,
     pub width: f64,
     pub show_all_files: bool,
@@ -181,30 +145,15 @@ impl AppState {
     }
 
     /// Put the panel away, however it is showing.
-    ///
-    /// A keyboard cursor inside it goes with it: leaving the focus on rows
-    /// that are no longer drawn would send the next keystroke somewhere the
-    /// reader cannot see.
     pub fn hide_panel(&mut self) {
         self.sidebar.write().pinned = false;
-        self.focus_content();
-    }
-
-    /// Give the keyboard back to the page, and let a peeking panel go with
-    /// it.
-    ///
-    /// A panel peeks because the pointer is in it or the keys are; saying the
-    /// keys have left without saying the peek is over leaves it on screen
-    /// with nothing holding it there.
-    pub fn focus_content(&mut self) {
-        self.focused_panel.set(FocusedPanel::Content);
         self.left_hover_active.set(false);
     }
 
     /// Bring the panel out, in whichever way the width allows.
     ///
     /// A window wide enough holds it beside the document; a narrower one
-    /// shows it over the document instead, so Cmd+B still opens something
+    /// shows it over the document instead, so the menu still opens something
     /// when the layout has folded the panel away. The pinned choice is left
     /// alone in that case, so widening the window restores it as configured.
     ///
@@ -240,28 +189,7 @@ impl AppState {
 
     /// Put `face` on the panel, whether or not the panel is out.
     pub fn turn_to_face(&mut self, face: Face) {
-        // Each face is a different list, so a cursor left over from the last
-        // one would be pointing at a row that is not drawn any more.
-        if self.sidebar.peek().face != face {
-            self.panel_cursor.set(None);
-        }
         self.sidebar.write().face = face;
-    }
-
-    /// Show a face and put the keyboard in it.
-    ///
-    /// Asking for a face by key is asking to use it, and a face that came out
-    /// without the keyboard would have to be reached for a second time.
-    pub fn focus_face(&mut self, face: Face) {
-        self.show_face(face);
-        self.focused_panel.set(FocusedPanel::Panel);
-    }
-
-    /// Step to the next face along the rail, keeping the keyboard in the
-    /// panel.
-    pub fn step_face(&mut self, forward: bool) {
-        let next = self.sidebar.peek().face.step(forward);
-        self.focus_face(next);
     }
 
     /// Take in the current bookmarked directories as the tree's places.
@@ -281,8 +209,7 @@ impl AppState {
     /// refused, and then it is revealed instead.
     ///
     /// Pointing at a folder is asking to see it, so the tree comes to the
-    /// front — through [`Self::show_face`], which is what keeps the keyboard
-    /// cursor and the face in step.
+    /// front.
     pub fn add_root(&mut self, path: impl AsRef<Path>) {
         let path = path.as_ref();
         {
@@ -329,7 +256,8 @@ impl AppState {
         };
         // Both sides spelled the way the tree spells them: expanding walks the
         // document's own path up to the root, and a key would not match it.
-        sidebar.expand_towards(Group::Current, &root, file);
+        let file = crate::utils::paths::spelled_under(&root, file);
+        sidebar.expand_towards(Group::Current, &root, &file);
     }
 
     /// Toggle directory expansion state
@@ -341,56 +269,6 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn with_state(f: impl FnOnce(AppState)) {
-        fn app() -> Element {
-            rsx! {}
-        }
-        let mut dom = VirtualDom::new(app);
-        dom.rebuild_in_place();
-        dom.in_scope(ScopeId::APP, || f(AppState::default()));
-    }
-
-    #[test]
-    fn turning_to_another_face_forgets_the_cursor() {
-        with_state(|mut state| {
-            state.sidebar.write().face = Face::Places;
-            state
-                .panel_cursor
-                .set(Some((Group::Current, PathBuf::from("/a.md"))));
-
-            state.turn_to_face(Face::Recent);
-
-            assert_eq!(state.sidebar.read().face, Face::Recent);
-            assert_eq!(*state.panel_cursor.read(), None);
-        });
-    }
-
-    #[test]
-    fn turning_to_the_face_on_screen_keeps_the_cursor() {
-        with_state(|mut state| {
-            state.sidebar.write().face = Face::Places;
-            let row = (Group::Current, PathBuf::from("/a.md"));
-            state.panel_cursor.set(Some(row.clone()));
-
-            state.turn_to_face(Face::Places);
-
-            assert_eq!(*state.panel_cursor.read(), Some(row));
-        });
-    }
-
-    #[test]
-    fn the_faces_step_in_the_order_the_rail_draws_them() {
-        assert_eq!(Face::Places.step(true), Face::Recent);
-        assert_eq!(Face::Recent.step(true), Face::Places);
-    }
-
-    #[test]
-    fn stepping_back_is_stepping_the_other_way() {
-        for face in Face::ORDER {
-            assert_eq!(face.step(true).step(false), face);
-        }
-    }
 
     #[test]
     fn folding_a_history_group_is_a_toggle() {

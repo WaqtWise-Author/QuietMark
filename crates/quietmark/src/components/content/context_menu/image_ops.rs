@@ -3,7 +3,6 @@ use dioxus::prelude::*;
 
 use crate::components::context_menu::{ContextMenuItem, ContextMenuSubmenu};
 use crate::components::icon::IconName;
-use crate::keybindings::{shortcut_hint_for_context_action, KeyContext};
 use crate::utils::task::spawn_detached;
 
 /// "Copy Image As..." submenu: Image / Image with Background / Markdown / Path
@@ -13,8 +12,6 @@ pub(super) fn CopyImageAsSubmenu(
     alt: Option<String>,
     on_close: EventHandler<()>,
 ) -> Element {
-    let shortcut = |action| shortcut_hint_for_context_action(KeyContext::Content, action);
-
     rsx! {
         ContextMenuSubmenu {
             label: t!("context_menu.copy_image_as").to_string(),
@@ -38,7 +35,6 @@ pub(super) fn CopyImageAsSubmenu(
             ContextMenuItem {
                 label: t!("context_menu.image_with_background").to_string(),
                 icon: Some(IconName::Photo),
-                shortcut: shortcut("clipboard.copy_image_with_background"),
                 on_click: {
                     let src = src.clone();
                     move |_| {
@@ -70,7 +66,6 @@ pub(super) fn CopyImageAsSubmenu(
             ContextMenuItem {
                 label: t!("context_menu.path").to_string(),
                 icon: Some(IconName::File),
-                shortcut: shortcut("clipboard.copy_image_path"),
                 on_click: {
                     let src = src.clone();
                     move |_| {
@@ -88,8 +83,6 @@ pub(super) fn CopyImageAsSubmenu(
 /// "Copy Image As..." submenu: Image / Image with Background
 #[component]
 pub(super) fn CopySpecialBlockAsSubmenu(is_mermaid: bool, on_close: EventHandler<()>) -> Element {
-    let shortcut = |action| shortcut_hint_for_context_action(KeyContext::Content, action);
-
     rsx! {
         ContextMenuSubmenu {
             label: t!("context_menu.copy_image_as").to_string(),
@@ -109,7 +102,6 @@ pub(super) fn CopySpecialBlockAsSubmenu(is_mermaid: bool, on_close: EventHandler
             ContextMenuItem {
                 label: t!("context_menu.image_with_background").to_string(),
                 icon: Some(IconName::Photo),
-                shortcut: shortcut("clipboard.copy_image_with_background"),
                 on_click: {
                     move |_| {
                         super::copy_special_block_image(is_mermaid, true);

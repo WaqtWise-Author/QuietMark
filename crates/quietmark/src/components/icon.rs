@@ -4,7 +4,6 @@ use std::fmt;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum IconName {
     Add,
-    AlertCircle,
     AlertTriangle,
     AppWindow,
     Book,
@@ -15,7 +14,6 @@ pub enum IconName {
     ChevronUp,
     Close,
     Code,
-    Command,
     Copy,
     CopyPlus,
     Download,
@@ -23,7 +21,6 @@ pub enum IconName {
     Eye,
     EyeOff,
     File,
-    FileSearch,
     FileUpload,
     Bookmark,
     Folder,
@@ -64,7 +61,6 @@ impl fmt::Display for IconName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let name = match self {
             IconName::Add => "plus",
-            IconName::AlertCircle => "alert-circle",
             IconName::AlertTriangle => "alert-triangle",
             IconName::AppWindow => "app-window",
             IconName::Book => "book",
@@ -75,7 +71,6 @@ impl fmt::Display for IconName {
             IconName::ChevronUp => "chevron-up",
             IconName::Close => "x",
             IconName::Code => "code",
-            IconName::Command => "command",
             IconName::Copy => "copy",
             IconName::CopyPlus => "copy-plus",
             IconName::Download => "download",
@@ -83,7 +78,6 @@ impl fmt::Display for IconName {
             IconName::Eye => "eye",
             IconName::EyeOff => "eye-off",
             IconName::File => "file-text",
-            IconName::FileSearch => "file-search",
             IconName::FileUpload => "file-upload",
             IconName::Bookmark => "bookmark",
             IconName::Folder => "folder",

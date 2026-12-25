@@ -1,0 +1,70 @@
+/* =================================
+   A file that cannot be shown
+   =================================
+
+   Stands where the document would, in the interface's own colours: it is the
+   app speaking, not the page. */
+
+/* The box the document is magnified in, which hands on all of its height. */
+.content > div:has(> .file-error) {
+  display: flex;
+  flex-direction: column;
+}
+
+.file-error {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  /* A little above the middle, where the eye takes the middle to be. */
+  padding: 3rem 2rem 5rem;
+  text-align: center;
+}
+
+.file-error > * {
+  max-width: min(560px, 100%);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.file-error-icon {
+  display: flex;
+  padding: 20px;
+  border-radius: 24px;
+  background: color-mix(in srgb, var(--warning-color) 14%, transparent);
+  color: var(--warning-color);
+}
+
+.file-error-title {
+  margin-top: 24px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--beam-ink);
+}
+
+.file-error-filename {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--beam-body);
+}
+
+.file-error-reason {
+  margin-top: 20px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--beam-body);
+}
+
+.file-error-waiting {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--beam-muted);
+}

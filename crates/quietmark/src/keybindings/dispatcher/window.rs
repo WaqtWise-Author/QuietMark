@@ -1,26 +1,6 @@
-//! The window itself: opening another, putting the document down, closing,
-//! and the windows that open from what the cursor is on.
-
-use dioxus::document;
+//! Opening another window on what this one shows.
 
 use super::*;
-
-pub(super) fn new_document(state: &mut AppState) {
-    state.new_tab();
-}
-
-pub(super) fn close_window() {
-    dioxus::desktop::window().close();
-}
-
-pub(super) fn reload(state: &mut AppState) {
-    state.reload_document();
-}
-
-pub(super) fn open_about(state: &mut AppState) {
-    crate::components::content::set_preferences_tab_to_about();
-    state.open_preferences();
-}
 
 /// Open a copy of this window beside it.
 ///
@@ -57,73 +37,4 @@ pub(super) fn duplicate_window(state: &mut AppState) {
         ..crate::window::CreateMainWindowConfigParams::default()
     };
     crate::window::create_main_window_sync(&dioxus::desktop::window(), document, params);
-}
-
-pub(super) fn open_content_viewer_from_cursor(state: &AppState) {
-    let theme = *state.current_theme.read();
-    spawn_detached(async move {
-        #[derive(serde::Deserialize)]
-        #[serde(tag = "kind", rename_all = "snake_case")]
-        enum ViewerTarget {
-            Image { src: String, alt: Option<String> },
-            Math { source: String },
-            Mermaid { source: String },
-            None,
-        }
-
-        let js = r#"
-            (() => {
-                const cursor = window.QuietMark?.contentCursor;
-                const el = cursor?.getCurrentElement?.();
-                if (!(el instanceof HTMLElement)) { dioxus.send({ kind: 'none' }); return; }
-
-                if (el.tagName === 'IMG') {
-                    const src = cursor?.getImageSrc?.() || el.getAttribute('src') || '';
-                    if (!src) { dioxus.send({ kind: 'none' }); return; }
-                    dioxus.send({
-                        kind: 'image',
-                        src,
-                        alt: el.getAttribute('alt'),
-                    });
-                    return;
-                }
-
-                if (
-                    el.classList.contains('preprocessed-math-display') ||
-                    el.classList.contains('preprocessed-math')
-                ) {
-                    const source = el.dataset.originalContent || '';
-                    if (!source) { dioxus.send({ kind: 'none' }); return; }
-                    dioxus.send({ kind: 'math', source });
-                    return;
-                }
-
-                if (el.classList.contains('preprocessed-mermaid')) {
-                    const source = el.dataset.originalContent || '';
-                    if (!source) { dioxus.send({ kind: 'none' }); return; }
-                    dioxus.send({ kind: 'mermaid', source });
-                    return;
-                }
-
-                dioxus.send({ kind: 'none' });
-            })();
-        "#;
-        let mut eval = document::eval(js);
-        let Ok(target) = eval.recv::<ViewerTarget>().await else {
-            return;
-        };
-
-        match target {
-            ViewerTarget::Image { src, alt } => {
-                crate::window::open_or_focus_image_window(src, alt, theme);
-            }
-            ViewerTarget::Math { source } => {
-                crate::window::open_or_focus_math_window(source, theme);
-            }
-            ViewerTarget::Mermaid { source } => {
-                crate::window::open_or_focus_mermaid_window(source, theme);
-            }
-            ViewerTarget::None => {}
-        }
-    });
 }

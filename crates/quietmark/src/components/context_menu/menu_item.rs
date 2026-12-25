@@ -7,7 +7,7 @@ use crate::components::icon::{Icon, IconName};
 #[component]
 pub fn ContextMenuItem(
     #[props(into)] label: String,
-    #[props(default)] shortcut: Option<String>,
+    #[props(default)] shortcut: Option<&'static str>,
     #[props(default)] icon: Option<IconName>,
     #[props(default = false)] disabled: bool,
     on_click: EventHandler<()>,

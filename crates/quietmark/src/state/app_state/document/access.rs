@@ -7,7 +7,7 @@
 //! by unit tests. What can be tested without one lives on [`Document`]
 //! itself, in the parent module.
 
-use super::Document;
+use super::{Document, DocumentContent};
 use crate::state::AppState;
 use dioxus::prelude::*;
 use std::path::PathBuf;
@@ -35,7 +35,8 @@ impl AppState {
     ///
     /// Nothing about the document changes here; the viewer watches the
     /// counter and re-reads the file when it moves. It comes back at the
-    /// place on screen, unless it is already on its way to another.
+    /// place on screen, unless it is already on its way to another. One that
+    /// could not be read is tried again.
     pub fn reload_document(&mut self) {
         if self.pending_scroll_anchor.peek().is_none() && self.current_file().is_some() {
             let here = *self.current_scroll_anchor.peek();
@@ -43,5 +44,12 @@ impl AppState {
         }
         let current = *self.reload_trigger.read();
         self.reload_trigger.set(current + 1);
+        let unread = match &self.document.peek().content {
+            DocumentContent::FileError(file, _) => Some(file.clone()),
+            _ => None,
+        };
+        if let Some(file) = unread {
+            self.update_document(|document| document.content = DocumentContent::File(file));
+        }
     }
 }

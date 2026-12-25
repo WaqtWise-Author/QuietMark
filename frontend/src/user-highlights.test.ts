@@ -9,7 +9,6 @@ import {
   type Report,
   _reset,
   describeSelection,
-  idsAtSelection,
   idsIn,
   lift,
   rectOf,
@@ -244,10 +243,6 @@ describe("selection", () => {
     expect(idsIn(null, root.querySelector('[data-highlight-id="hl_2"]'))).toEqual(["hl_2"]);
     expect(idsIn(null, root.querySelector("h1"))).toEqual([]);
 
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-    expect(idsAtSelection()).toEqual(["hl_1"]);
-
     show("/doc.md", [
       highlight("hl_3", anchor("Lazy dogs", "", " sleep.")),
       highlight("hl_4", anchor("dogs", "Lazy ", " sleep.")),
@@ -395,24 +390,6 @@ describe("opening a highlight", () => {
     click(root.querySelector('[data-highlight-id="hl_1"]'));
 
     expect(opened).toEqual([]);
-  });
-
-  test("a selection inside one highlight names that highlight", () => {
-    const root = page(DOC);
-    show("/doc.md", [highlight("hl_1", anchor("Lazy dogs sleep", "", "."))]);
-    const range = document.createRange();
-    const inner = root.querySelector('[data-highlight-id="hl_1"]')?.firstChild as Text;
-    range.setStart(inner, 5);
-    range.setEnd(inner, 9);
-    window.getSelection()?.addRange(range);
-
-    expect(describeSelection()).toMatchObject({ anchor: { exact: "dogs" }, within: "hl_1" });
-
-    const outside = document.createRange();
-    outside.selectNodeContents(root.querySelector("h1") as Element);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(outside);
-    expect(describeSelection()).toMatchObject({ anchor: { exact: "Intro" }, within: null });
   });
 
   test("a highlight is found where it is, or not at all", () => {

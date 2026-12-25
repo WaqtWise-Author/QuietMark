@@ -7,90 +7,6 @@ use crate::text::t;
 use dioxus::document;
 
 use super::*;
-use crate::utils::source_lines::format_location;
-
-pub(super) fn copy_content_cursor_text(js_getter: &'static str) {
-    spawn_detached(async move {
-        let js = format!(
-            "(() => {{ const t = window.QuietMark?.contentCursor?.{js_getter}() ?? ''; dioxus.send(t); }})()"
-        );
-        let mut eval = document::eval(&js);
-        match eval.recv::<String>().await {
-            Ok(text) if !text.is_empty() => {
-                // What the document shows for an image is a URL only this app
-                // can resolve, so anything leaving it says where the file is.
-                let text = crate::assets::images::with_paths_for_urls(&text);
-                crate::utils::clipboard::copy_text(&text);
-                show_action_feedback(&t!("keybindings.feedback.copied"));
-            }
-            Ok(_) => {}
-            Err(error) => tracing::debug!(js_getter, %error, "Content cursor copy failed"),
-        }
-    });
-}
-
-pub(super) fn copy_image_from_cursor(opaque: bool) {
-    spawn_detached(async move {
-        #[derive(serde::Deserialize)]
-        #[serde(tag = "kind", rename_all = "snake_case")]
-        enum CopyImageTarget {
-            Image { src: String },
-            Math,
-            Mermaid,
-            None,
-        }
-
-        let js = r#"
-            (() => {
-                const cursor = window.QuietMark?.contentCursor;
-                const el = cursor?.getCurrentElement?.();
-                if (!el) { dioxus.send({ kind: 'none' }); return; }
-
-                if (el.tagName === 'IMG') {
-                    const src = cursor?.getImageSrc?.() ?? '';
-                    if (!src) { dioxus.send({ kind: 'none' }); return; }
-                    dioxus.send({ kind: 'image', src });
-                    return;
-                }
-
-                if (
-                    el instanceof HTMLElement &&
-                    (
-                        el.classList.contains('preprocessed-math-display') ||
-                        el.classList.contains('preprocessed-math')
-                    )
-                ) {
-                    dioxus.send({ kind: 'math' });
-                    return;
-                }
-
-                if (el instanceof HTMLElement && el.classList.contains('preprocessed-mermaid')) {
-                    dioxus.send({ kind: 'mermaid' });
-                    return;
-                }
-
-                dioxus.send({ kind: 'none' });
-            })();
-        "#;
-        let mut eval = document::eval(js);
-        let Ok(target) = eval.recv::<CopyImageTarget>().await else {
-            return;
-        };
-
-        match target {
-            CopyImageTarget::Image { src } => {
-                copy_image_from_src(src, opaque).await;
-            }
-            CopyImageTarget::Math => {
-                copy_special_block_from_cursor("mathElement", opaque).await;
-            }
-            CopyImageTarget::Mermaid => {
-                copy_special_block_from_cursor("mermaidElement", opaque).await;
-            }
-            CopyImageTarget::None => {}
-        }
-    });
-}
 
 /// Put the PNG a rasterization returns on the clipboard, and say so when
 /// there is none.
@@ -111,21 +27,6 @@ pub(crate) async fn copy_rasterized_image(mut eval: document::Eval, subject: &st
             tracing::warn!(error = %e, %subject, "Rasterizing for clipboard copy failed")
         }
     }
-}
-
-pub(super) async fn copy_special_block_from_cursor(kind: &str, opaque: bool) {
-    let opaque_str = if opaque { "true" } else { "false" };
-    let js = format!(
-        r#"
-        (async () => {{
-            const cursor = window.QuietMark?.contentCursor;
-            const el = cursor?.getCurrentElement?.();
-            if (!(el instanceof HTMLElement)) {{ dioxus.send(null); return; }}
-            dioxus.send(await window.QuietMark.rasterize.{kind}(el, {opaque_str}));
-        }})();
-        "#,
-    );
-    copy_rasterized_image(document::eval(&js), kind).await;
 }
 
 pub(crate) async fn copy_image_from_src(src: String, opaque: bool) {
@@ -172,40 +73,6 @@ pub(crate) async fn copy_image_from_src(src: String, opaque: bool) {
     copy_rasterized_image(document::eval(&js), "image").await;
 }
 
-pub(super) fn copy_image_path_from_cursor() {
-    spawn_detached(async move {
-        let js =
-            "(() => { const src = window.QuietMark?.contentCursor?.getImageSrc?.() ?? ''; dioxus.send(src); })()";
-        let mut eval = document::eval(js);
-        match eval.recv::<String>().await {
-            Ok(src) if !src.is_empty() => {
-                // The path the reader means, not the URL the WebView was given.
-                let src = crate::assets::images::with_paths_for_urls(&src);
-                crate::utils::clipboard::copy_text(&src);
-                show_action_feedback(&t!("keybindings.feedback.copied"));
-            }
-            Ok(_) => {}
-            Err(error) => tracing::debug!(%error, "Copy image path failed"),
-        }
-    });
-}
-
-pub(super) fn copy_link_path_from_cursor() {
-    spawn_detached(async move {
-        let js =
-            "(() => { const href = window.QuietMark?.contentCursor?.getLinkHref?.() ?? ''; dioxus.send(href); })()";
-        let mut eval = document::eval(js);
-        match eval.recv::<String>().await {
-            Ok(href) if !href.is_empty() => {
-                crate::utils::clipboard::copy_text(href);
-                show_action_feedback(&t!("keybindings.feedback.copied"));
-            }
-            Ok(_) => {}
-            Err(error) => tracing::debug!(%error, "Copy link path failed"),
-        }
-    });
-}
-
 pub(super) fn copy_document_content(state: &AppState) {
     if let Some(source) = state.document_content_to_copy() {
         crate::utils::clipboard::copy_text(&*source);
@@ -232,70 +99,6 @@ pub(super) fn copy_current_file_path(state: &AppState) {
         crate::utils::clipboard::copy_text(file.to_string_lossy());
         show_action_feedback(&t!("keybindings.feedback.copied"));
     }
-}
-
-pub(super) fn copy_file_path_with_line(state: &AppState, is_range: bool) {
-    let Some(file) = get_current_file(state) else {
-        return;
-    };
-    spawn_detached(async move {
-        let js =
-            "(() => { dioxus.send(window.QuietMark?.contentCursor?.getSourceLineRange() ?? null); })()";
-        let mut eval = document::eval(js);
-        if let Ok(Some((start, end))) = eval.recv::<Option<(u32, u32)>>().await {
-            let end = if is_range { end } else { start };
-            let text = format_location(&file, start, end);
-            crate::utils::clipboard::copy_text(&text);
-            show_action_feedback(&t!("keybindings.feedback.copied"));
-        }
-    });
-}
-
-pub(super) fn copy_markdown_source(state: &AppState) {
-    let Some(file) = get_current_file(state) else {
-        return;
-    };
-    spawn_detached(async move {
-        #[derive(serde::Deserialize)]
-        struct MarkdownSourceRequest {
-            range: Option<(u32, u32)>,
-            selected_text: String,
-        }
-
-        let js = r#"
-            (() => {
-                const range = window.QuietMark?.contentCursor?.getSourceLineRange?.() ?? null;
-                const selection = window.getSelection();
-                const selected_text = selection ? selection.toString() : "";
-                dioxus.send({ range, selected_text });
-            })()
-        "#;
-        let mut eval = document::eval(js);
-        if let Ok(MarkdownSourceRequest {
-            range: Some((start, end)),
-            selected_text,
-        }) = eval.recv::<MarkdownSourceRequest>().await
-        {
-            let handle = std::thread::spawn(move || {
-                let source = crate::utils::source_lines::extract_source_lines(&file, start, end)?;
-                if selected_text.trim().is_empty() {
-                    return Some(source);
-                }
-                Some(
-                    crate::markdown::extract_source_selection(&source, &selected_text)
-                        .unwrap_or(source),
-                )
-            });
-            match handle.join() {
-                Ok(Some(md)) => {
-                    crate::utils::clipboard::copy_text(&md);
-                    show_action_feedback(&t!("keybindings.feedback.copied"));
-                }
-                Ok(None) => tracing::debug!(%start, %end, "No source lines extracted"),
-                Err(_) => tracing::debug!("Source extraction thread panicked"),
-            }
-        }
-    });
 }
 
 pub(super) fn save_image_from_cursor() {

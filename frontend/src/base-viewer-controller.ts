@@ -3,7 +3,6 @@
  * Provides a foundation for specialized viewers like Mermaid, Math, and Image windows.
  */
 
-import { setupLayoutKeys } from "./layout-key";
 import { t } from "./text";
 
 interface ViewerState {
@@ -30,7 +29,6 @@ export abstract class BaseViewerController {
   };
 
   // Store bound handlers so the same references are used in add/removeEventListener
-  private boundHandleKeyDown = this.handleKeyDown.bind(this);
   private boundHandleMouseDown = this.handleMouseDown.bind(this);
   private boundHandleMouseMove = this.handleMouseMove.bind(this);
   private boundHandleMouseUp = this.handleMouseUp.bind(this);
@@ -53,10 +51,6 @@ export abstract class BaseViewerController {
    */
   protected setupEventListeners(): void {
     if (!this.container) return;
-
-    // Keyboard shortcuts
-    setupLayoutKeys();
-    document.addEventListener("keydown", this.boundHandleKeyDown);
 
     // Mouse events for dragging
     this.container.addEventListener("mousedown", this.boundHandleMouseDown);
@@ -91,23 +85,6 @@ export abstract class BaseViewerController {
   protected abstract updateZoomDisplay(): void;
 
   // ============ Event Handlers ============
-
-  protected handleKeyDown(event: KeyboardEvent): void {
-    const isCmdOrCtrl = event.metaKey || event.ctrlKey;
-
-    if (isCmdOrCtrl) {
-      if (event.key === "=" || event.key === "+") {
-        event.preventDefault();
-        this.zoom(0.1);
-      } else if (event.key === "-") {
-        event.preventDefault();
-        this.zoom(-0.1);
-      } else if (event.key === "0") {
-        event.preventDefault();
-        this.fitToWindow();
-      }
-    }
-  }
 
   protected handleMouseDown(event: MouseEvent): void {
     if (event.button === 0) {
@@ -177,25 +154,6 @@ export abstract class BaseViewerController {
 
   // ============ Zoom/Pan Operations ============
 
-  protected zoom(delta: number): void {
-    const newScale = Math.max(0.1, Math.min(this.maxZoom, this.state.scale + delta));
-
-    if (this.container) {
-      const centerX = this.container.clientWidth / 2;
-      const centerY = this.container.clientHeight / 2;
-
-      const oldScale = this.state.scale;
-      const scaleRatio = newScale / oldScale;
-
-      this.state.offsetX = centerX - (centerX - this.state.offsetX) * scaleRatio;
-      this.state.offsetY = centerY - (centerY - this.state.offsetY) * scaleRatio;
-    }
-
-    this.state.scale = newScale;
-    this.updateTransform();
-    this.updateZoomDisplay();
-  }
-
   protected fitToWindow(): void {
     if (!this.container) return;
 
@@ -256,7 +214,6 @@ export abstract class BaseViewerController {
    * Cleanup event listeners. Call in component cleanup/destroy.
    */
   destroy(): void {
-    document.removeEventListener("keydown", this.boundHandleKeyDown);
     document.removeEventListener("mousemove", this.boundHandleMouseMove);
     document.removeEventListener("mouseup", this.boundHandleMouseUp);
     if (this.container) {

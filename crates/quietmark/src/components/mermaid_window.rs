@@ -4,9 +4,7 @@ use dioxus::prelude::*;
 use crate::components::icon::{Icon, IconName};
 use crate::components::theme_selector::ThemeSelector;
 use crate::components::viewer_window_shell::ViewerWindowShell;
-use crate::hooks::{
-    spawn_viewer_init, use_theme_dispatch, use_window_close_handler, use_zoom_sync, CopyStatus,
-};
+use crate::hooks::{spawn_viewer_init, use_theme_dispatch, use_zoom_sync, CopyStatus};
 use crate::theme::Theme;
 
 /// Props for MermaidWindow component
@@ -25,7 +23,6 @@ pub fn MermaidWindow(props: MermaidWindowProps) -> Element {
     let zoom_level = use_signal(|| 100);
 
     // Setup shared hooks
-    use_window_close_handler();
     use_zoom_sync(zoom_level);
     use_theme_dispatch(current_theme);
     crate::hooks::icon_size::use_icon_size(None);

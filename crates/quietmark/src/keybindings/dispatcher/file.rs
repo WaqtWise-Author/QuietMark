@@ -1,5 +1,4 @@
-//! Files and folders: picking one to open, following a link, revealing and
-//! printing the document.
+//! Files: picking one to open, following a link, and revealing the document.
 
 use dioxus::document;
 
@@ -12,41 +11,18 @@ pub(super) fn open_picked_file(state: &mut AppState) {
     }
 }
 
-pub(super) fn add_picked_directory(state: &mut AppState) {
-    if let Some(dir) = pick_directory() {
-        state.add_root(dir);
-    }
-}
-
 pub(super) fn reveal_current_in_finder(state: &AppState) {
     if let Some(file) = get_current_file(state) {
         crate::utils::file_operations::reveal_in_finder(&file);
     }
 }
 
-pub(super) fn print_current(state: &AppState) {
-    crate::utils::print::print_window(get_current_file(state));
-}
-
-pub(crate) fn pick_markdown_file() -> Option<std::path::PathBuf> {
+fn pick_markdown_file() -> Option<std::path::PathBuf> {
     use rfd::FileDialog;
     FileDialog::new()
         .add_filter("Markdown", crate::utils::file::MARKDOWN_EXTENSIONS)
         .set_directory(std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("/")))
         .pick_file()
-}
-
-pub(crate) fn pick_directory() -> Option<std::path::PathBuf> {
-    use rfd::FileDialog;
-    FileDialog::new()
-        .set_directory(std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("/")))
-        .pick_folder()
-}
-
-/// Preview the link under the keyboard cursor the way a rest of the pointer
-/// on it would; the page decides what the link shows.
-pub(super) fn preview_link_at_cursor() {
-    let _ = document::eval("window.QuietMark?.linkPreview?.showAtCursor?.();");
 }
 
 pub(super) fn open_link_from_cursor(state: &mut AppState, open_in_new_window: bool) {

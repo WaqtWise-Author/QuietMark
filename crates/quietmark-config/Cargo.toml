@@ -1,7 +1,7 @@
 [package]
 publish = false
 name = "quietmark-config"
-description = "QuietMark's user configuration: the config.json and keys.toml types and their on-disk location"
+description = "QuietMark's user configuration: the config.json types and their on-disk location"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
@@ -10,7 +10,6 @@ categories = ["config"]
 
 [dependencies]
 # Sections owned by the crates that consume them.
-quietmark-keybindings.workspace = true
 quietmark-markdown = { workspace = true, features = ["schemars"] }
 quietmark-types = { workspace = true, features = ["schemars"] }
 dirs.workspace = true

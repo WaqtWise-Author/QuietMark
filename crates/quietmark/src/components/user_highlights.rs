@@ -113,7 +113,7 @@ fn UserHighlightRow(
     heading: Option<String>,
     lost: bool,
 ) -> Element {
-    let mut state = use_context::<AppState>();
+    let state = use_context::<AppState>();
     let mut show_popover = use_signal(|| false);
 
     let go = {
@@ -122,11 +122,6 @@ fn UserHighlightRow(
             if lost {
                 show_popover.toggle();
                 return;
-            }
-            // Picking a place is the end of a list held open, as for a
-            // heading: the card is what the reader went there for.
-            if *state.contents_open.peek() && !*state.distraction_free_full_screen.peek() {
-                state.close_contents();
             }
             crate::highlights::card::reveal(state, id.clone());
         }

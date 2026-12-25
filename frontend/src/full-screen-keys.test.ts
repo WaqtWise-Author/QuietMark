@@ -1,12 +1,10 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { onKeydown, pause, resume, setup } from "./keyboard-interceptor";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { onKeydown, setup } from "./keyboard-interceptor";
 
 beforeAll(() => setup());
 beforeEach(() => {
   document.body.innerHTML = "";
-  resume();
 });
-afterEach(() => pause());
 
 function key(target: HTMLElement, value: string, overrides: KeyboardEventInit = {}) {
   const event = new KeyboardEvent("keydown", {
@@ -20,15 +18,6 @@ function key(target: HTMLElement, value: string, overrides: KeyboardEventInit = 
 }
 
 describe("native full-screen keys", () => {
-  test("full-screen Escape still exits while a shortcut recorder pauses ordinary bindings", () => {
-    document.body.innerHTML = '<main class="main-area distraction-free"><input></main>';
-    const receive = vi.fn();
-    onKeydown(receive);
-    pause();
-    key(document.querySelector("input")!, "Escape");
-    expect(receive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "Escape" }));
-  });
-
   test("the Contents disclosure keeps native keyboard activation", () => {
     document.body.innerHTML = '<button class="contents-gutter-toggle"></button>';
     const receive = vi.fn();
@@ -37,15 +26,6 @@ describe("native full-screen keys", () => {
     expect(key(button, "Enter").defaultPrevented).toBe(false);
     expect(key(button, " ").defaultPrevented).toBe(false);
     expect(receive).not.toHaveBeenCalled();
-  });
-
-  test("Enter on a selected Contents row does not also toggle the disclosure", () => {
-    document.body.innerHTML =
-      '<button class="contents-gutter-toggle"></button><nav class="contents-toc open"><button class="keyboard-focused"></button></nav>';
-    const receive = vi.fn();
-    onKeydown(receive);
-    expect(key(document.querySelector("button")!, "Enter").defaultPrevented).toBe(true);
-    expect(receive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "Enter" }));
   });
 
   test.each(["textarea", "input", "select"])(
@@ -69,9 +49,7 @@ describe("native full-screen keys", () => {
     const receive = vi.fn();
     onKeydown(receive);
     key(document.body, "Escape");
-    expect(receive).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ key: "Escape", overlayOpen: true }),
-    );
+    expect(receive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "Escape" }));
   });
 
   test("Escape outside full screen leaves ordinary editable fields alone", () => {
@@ -113,31 +91,26 @@ describe("native full-screen keys", () => {
     expect(receive).not.toHaveBeenCalled();
   });
 
-  test("Escape records the open menu before asynchronous dismissal", () => {
-    const receive = vi.fn();
-    onKeydown(receive);
-    const menu = document.createElement("div");
-    menu.className = "content-context-menu context-menu";
-    document.body.append(menu);
-    key(document.body, "Escape");
-    expect(receive).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ key: "Escape", overlayOpen: true }),
-    );
-  });
-
-  test("Escape without a menu is free to exit full screen", () => {
-    const receive = vi.fn();
-    onKeydown(receive);
-    key(document.body, "Escape");
-    expect(receive.mock.calls[0][0].overlayOpen).toBeUndefined();
-  });
-
   test("holding F11 is marked as repeat so the native bridge can ignore it", () => {
     const receive = vi.fn();
     onKeydown(receive);
     const event = key(document.body, "F11", { repeat: true });
     expect(event.defaultPrevented).toBe(true);
     expect(receive.mock.calls[0][0].repeat).toBe(true);
+  });
+});
+
+describe("the search field", () => {
+  test("its keys say they came from it, and the page's do not", () => {
+    document.body.innerHTML = '<input class="search-input"><main></main>';
+    const receive = vi.fn();
+    onKeydown(receive);
+    key(document.querySelector("input")!, "Enter");
+    key(document.querySelector("main")!, "ArrowDown");
+    expect(receive.mock.calls.map(([data]) => [data.key, data.inSearchField])).toEqual([
+      ["Enter", true],
+      ["ArrowDown", false],
+    ]);
   });
 });
 

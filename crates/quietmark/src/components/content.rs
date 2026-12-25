@@ -52,16 +52,8 @@ pub fn Content() -> Element {
     let headings = use_memo(move || state.contents_headings());
     // A depth change replaces the ruler and rows without re-rendering Markdown.
     // Refresh their current-heading and mark indicators even without a scroll.
-    let mut contents_cursor = state.contents_cursor;
     use_effect(move || {
-        let visible = headings.read();
-        let cursor_hidden = contents_cursor
-            .peek()
-            .as_ref()
-            .is_some_and(|id| !visible.iter().any(|heading| &heading.id == id));
-        if cursor_hidden {
-            contents_cursor.set(None);
-        }
+        let _ = headings.read();
         document::eval("window.QuietMark?.readingPosition?.refresh?.();");
     });
 
@@ -113,8 +105,7 @@ pub fn Content() -> Element {
                             .and_then(|n| n.to_str())
                             .map(str::to_string)
                             .unwrap_or_else(|| t!("content.unknown_file").to_string());
-                        let path = file.to_string_lossy().into_owned();
-                        rsx! { FileErrorView { filename, path, reason: error } }
+                        rsx! { FileErrorView { filename, file, reason: error } }
                     },
                     // A window with nothing open shows what there is to
                     // read rather than explaining that nothing is open.
@@ -134,12 +125,8 @@ pub fn Content() -> Element {
         // The contents live beside the document rather than in a panel of
         // their own: always there, in the page's own right margin, and
         // impossible to open by accident because there is nothing to open.
-        //
-        // Held open by name, the same list stays out without the ruler — which
-        // is what makes `contents.toggle` reach the headings at a width that
-        // folded the ruler away.
-        if !showing_welcome() && (gutter_visible() || full_screen() || *state.contents_open.read()) {
-            ContentsGutter { headings: headings(), ruler: gutter_visible() || full_screen() }
+        if !showing_welcome() && (gutter_visible() || full_screen()) {
+            ContentsGutter { headings: headings() }
         }
         }
     }

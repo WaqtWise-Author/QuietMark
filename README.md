@@ -7,7 +7,7 @@ Quiet Mark is a Windows desktop application for reading local Markdown documents
 ## Features
 
 - Open local Markdown files and folders, use tabs and multiple reader windows, and follow file changes.
-- Navigate with heading Contents, Find in Document, local links, link previews, saved places, recent history, and the command palette.
+- Navigate with heading Contents, Find in Document, local links, link previews, saved places, and recent history.
 - Render code, tables, images, footnotes, alerts, math, Mermaid diagrams, and supported extended Markdown syntax.
 - Highlight and annotate documents with notes, pinned searches, and reading positions. These records are stored locally; the source Markdown is not rewritten.
 - Use Full Screen reading, configurable typography and appearance, document zoom, copying, and printing.

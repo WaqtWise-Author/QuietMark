@@ -55,23 +55,11 @@ fn section_number(text: &str) -> Option<(&str, &str)> {
 /// The reader's highlights follow them for the same reason: their colour is on
 /// the dots too.
 ///
-/// Asked for by name (`contents.toggle`), the same list is held open instead
-/// of following the pointer, and the keyboard walks it. It is one list either
-/// way: a second panel drawn somewhere else would be a second thing to learn
-/// for the same headings — and at a width that has folded the line away, the
-/// list asked for by name is the only way to them, so it is drawn without the
-/// line beside it.
-///
 /// Full screen is for the document alone, so there the line stays out of
 /// sight until the pointer comes to that edge. A press anywhere along it
 /// holds this same list open until an outside press or full-screen exit.
 #[component]
-pub fn ContentsGutter(
-    headings: Vec<HeadingInfo>,
-    /// Whether the ruler is drawn beside the document. A narrow window folds
-    /// it away; the list can still be asked for.
-    ruler: bool,
-) -> Element {
+pub fn ContentsGutter(headings: Vec<HeadingInfo>) -> Element {
     let state = use_context::<AppState>();
     let mut pinned = use_signal(|| PINNED_SEARCHES.read().pinned_searches.clone());
 
@@ -88,17 +76,13 @@ pub fn ContentsGutter(
     let highlighted = !state.highlights.read().is_empty();
     // Nothing to rest on, and nothing to open: with neither a heading, a
     // mark — pinned or highlighted — nor a change there is no map to draw.
-    // Asked for by name it still answers, so that the key does something
-    // rather than nothing.
     let filtered_empty = full_screen && headings.is_empty() && !state.headings.read().is_empty();
     if headings.is_empty() && marks.is_empty() && !highlighted && !open && !filtered_empty {
         return rsx! {};
     }
 
     rsx! {
-        if ruler {
-            Ruler { headings: headings.clone(), full_screen, open, filtered_empty }
-        }
+        Ruler { headings: headings.clone(), full_screen, open, filtered_empty }
 
         if full_screen && open {
             FullScreenContentsDismiss {}
@@ -163,8 +147,8 @@ fn Ruler(
                             // can mark the one the reader is inside.
                             "data-heading": "{heading.id}",
                             // The ruler repeats what the list beside it says
-                            // in words, so it is the list that answers to the
-                            // keyboard and to a screen reader.
+                            // in words, so it is the list that answers to a
+                            // screen reader.
                             tabindex: "-1",
                             "aria-hidden": "true",
                             onclick: move |_| {
@@ -219,18 +203,14 @@ fn Names(
     open: bool,
     filtered_empty: bool,
 ) -> Element {
-    let mut state = use_context::<AppState>();
-    let cursor = state.contents_cursor.read().clone();
+    let state = use_context::<AppState>();
     let nothing_marked = marks.is_empty() && state.highlights.read().is_empty();
     let full_screen = *state.distraction_free_full_screen.read();
     let filtered = full_screen && headings.len() < state.headings.read().len();
 
-    // Normal Contents closes after a choice. Full-screen Contents stays out
-    // until explicitly dismissed, even while following headings.
-    let mut go_to = move |id: String| {
-        if open && !full_screen {
-            state.close_contents();
-        }
+    // Full-screen Contents stays out until explicitly dismissed, even while
+    // following headings.
+    let go_to = move |id: String| {
         spawn(async move {
             let _ = document::eval(&scroll_to_heading_js(&id)).await;
         });
@@ -285,11 +265,6 @@ fn Names(
                             button {
                                 key: "{heading.id}",
                                 class: "contents-toc-row",
-                                // Where the keys are, as opposed to where the
-                                // reader is: the row marked `data-current` is
-                                // the one being read, and the two are read
-                                // together.
-                                class: if cursor.as_deref() == Some(heading.id.as_str()) { "keyboard-focused" },
                                 "data-level": "{heading.level}",
                                 "data-heading": "{heading.id}",
                                 onclick: move |_| go_to(id.clone()),

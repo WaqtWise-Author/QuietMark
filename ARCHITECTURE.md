@@ -17,7 +17,7 @@ Rendered content includes headings and heading IDs, paragraphs, lists, blockquot
 Reading and navigation features include:
 
 - Heading Contents and document-level Find.
-- File explorer, saved places, recent history, fuzzy-search command palette, local-link navigation, and link previews.
+- File explorer, saved places, recent history, local-link navigation, and link previews.
 - Highlights, notes, pinned searches, and reading positions.
 - Copy text, code, tables, images, selections, and the complete original Markdown source (including syntax and frontmatter).
 - Math/diagram/image child windows, image capture/copy, and document-focused printing.
@@ -50,11 +50,11 @@ Ctrl+vertical-wheel changes the active document's current zoom in normal and Ful
 
 ## 4. Preferences and configuration
 
-The typed persisted configuration is owned by `quietmark-config` and the production schema at `schemas/config.schema.json`. The schema identifier is `urn:quietmark:config:0.1.0`. `config.json` stores application settings; `keys.toml` stores keyboard preset and user overrides.
+The typed persisted configuration is owned by `quietmark-config` and the production schema at `schemas/config.schema.json`. The schema identifier is `urn:quietmark:config:0.1.0`. `config.json` stores application settings.
 
 Preferences has one shared draft configuration for its main panes and saves changed configuration files through the app's persistence path. Settings changes that affect open readers are broadcast to those windows. Malformed configuration preserves the last good in-memory value, or falls back to defaults on first launch; save failures are reported. Missing fields and sections receive their typed defaults. Unknown keys are tolerated by runtime deserialization; the schema describes supported fields.
 
-The main Preferences areas are Appearance, Reading, Markdown, Panel, Keybindings, and About. Relevant current settings include:
+The main Preferences areas are Appearance, Reading, Markdown, Panel, and About. Relevant current settings include:
 
 | Area | Settings and behavior |
 |---|---|
@@ -62,7 +62,6 @@ The main Preferences areas are Appearance, Reading, Markdown, Panel, Keybindings
 | Reading | Current zoom, reading-time estimate, document measure, line height, font family/size, Full Screen margins, cursor hiding/delay, and maximum Contents heading level. |
 | Markdown | Markdown extensions, heading permalinks, H1/H2 divider visibility, and raw HTML handling. |
 | Panel | Current panel zoom, pin/peek/open behavior, minimum content width, and recent trace. |
-| Keybindings | Preset and action-binding overrides. |
 
 There are no launch settings. The app always opens on its last state — mode, content zoom, panel width, zoom, pin and file visibility, and folder — and a further window takes its state from the last focused one. Open documents are not reopened. Configuration files that still hold the earlier `startup`, `directory`, and default-value keys load normally; those keys are ignored.
 
@@ -92,7 +91,7 @@ Semantic roles own colors; components should consume shared variables rather tha
 |---|---|
 | `crates/quietmark` | Native desktop application, Dioxus components, app state, windows, local stores, IPC integration, shortcuts, and OS services. |
 | `crates/quietmark-config` | Typed configuration, defaults, validation, schema generation, themes, and settings persistence. |
-| `crates/quietmark-keybindings` | Actions, presets, binding resolution, and context-aware keyboard engine. |
+| `crates/quietmark-keybindings` | The fixed set of keyboard shortcuts and the actions the app carries out. |
 | `crates/quietmark-lsp` | Local IPC transport, framing, requests, methods, and readiness coordination. |
 | `crates/quietmark-markdown` | Markdown parsing/rendering, headings, source ranges, links, media, and raw HTML handling. |
 | `crates/quietmark-types` | Shared application types such as theme and file-open behavior. |
@@ -135,7 +134,6 @@ Configuration and runtime records use platform-specific directories under the `q
 | Data | File or owner |
 |---|---|
 | Preferences | `config.json` |
-| Keyboard presets and overrides | `keys.toml` |
 | Preferences window dimensions | `preferences-window.json` (logical width/height only) |
 | Reader state | `state.json` |
 | Saved places (bookmarked folders) | `bookmarks.json` |
@@ -160,7 +158,7 @@ Raw HTML modes are Filter (default), Escape, and Allow. Filter is not a general-
 | File rendering and coordination | `crates/quietmark/src/components/content/file_viewer.rs`, `frontend/src/render-coordinator.ts` |
 | Markdown engine | `crates/quietmark-markdown/src/` |
 | Configuration and schema | `crates/quietmark-config/src/`, `schemas/config.schema.json` |
-| Keyboard engine | `crates/quietmark-keybindings/src/`, `crates/quietmark/src/keybindings/` |
+| Keyboard shortcuts | `crates/quietmark-keybindings/src/shortcuts.rs`, `crates/quietmark/src/components/app/keyboard.rs`, `crates/quietmark/src/keybindings/`, `frontend/src/keyboard-interceptor.ts` |
 | IPC | `crates/quietmark-lsp/src/`, `crates/quietmark/src/ipc/` |
 | Frontend runtime and styles | `frontend/src/`, `frontend/style/`, `frontend/build/`, `frontend/vite.config.ts` |
 | Embedded frontend assets | `crates/quietmark/assets/frontend/`, `crates/quietmark/build.rs`, `crates/quietmark/src/assets/` |

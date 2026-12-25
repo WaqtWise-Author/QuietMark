@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use crate::bookmarks::BOOKMARKS;
 use crate::components::document_name::DocumentName;
 use crate::components::icon::{Icon, IconName};
+use crate::keybindings::{shortcut_hint, Action};
 use crate::state::{AppState, Face};
 use crate::visits::{Visit, VISITS};
 
@@ -19,9 +20,7 @@ const MAX_ROWS: usize = 24;
 ///
 /// A window with nothing open used to explain that nothing was open. This
 /// says instead what there is to read: the documents last read, and the
-/// places kept. It is the same history the palette and the Recent face draw,
-/// narrowed by the same [`crate::visits::matches`], so the filter field here
-/// behaves exactly like the palette's.
+/// places kept. It is the same history the Recent face draws.
 #[component]
 pub fn WelcomeView() -> Element {
     let mut state = use_context::<AppState>();
@@ -49,8 +48,6 @@ pub fn WelcomeView() -> Element {
     let _ = state.visits_revision.read();
 
     let now = Local::now();
-    let palette_hint = crate::keybindings::shortcut_hint_for_global_action("palette.open")
-        .map(|hint| around_key(t!("welcome.hint.with_key").to_string(), hint));
 
     let visits = VISITS.read();
     let recent: Vec<Visit> = visits.items.iter().take(MAX_ROWS).cloned().collect();
@@ -83,18 +80,13 @@ pub fn WelcomeView() -> Element {
                     h1 { class: "welcome-app-title", "Quiet Mark" }
                 }
 
-                // The way in is a keystroke, said once. A field here would be
-                // a second one to aim at, and it would answer with the same
-                // list the palette already floats over whatever is on screen.
                 p {
                     class: "welcome-hint",
-                    if let Some((before, hint, after)) = palette_hint {
-                        "{before}"
-                        kbd { class: "welcome-key", "{hint}" }
-                        "{after}"
-                    } else {
-                        {t!("welcome.hint.without_key").to_string()}
-                    }
+                    {t!("welcome.hint.before_key").to_string()}
+                    " "
+                    kbd { class: "welcome-key", {shortcut_hint(Action::FileOpen)} }
+                    " "
+                    {t!("welcome.hint.after_key").to_string()}
                 }
 
                 div {
@@ -189,17 +181,6 @@ pub fn WelcomeView() -> Element {
     }
 }
 
-/// `sentence` split where its `%{key}` stands, with `key` between the halves.
-///
-/// The shortcut is drawn as a key cap rather than as text, so it cannot be
-/// substituted as plain text; keep its place within the English sentence.
-fn around_key(sentence: String, key: String) -> (String, String, String) {
-    match sentence.split_once("%{key}") {
-        Some((before, after)) => (before.to_string(), key, after.to_string()),
-        None => (String::new(), key, format!(" {sentence}")),
-    }
-}
-
 /// When something was last read, worded for a row, or nothing at all.
 fn when_read(at: Option<chrono::DateTime<Local>>, now: chrono::DateTime<Local>) -> String {
     at.map(|at| crate::visits::short_when(at, now))
@@ -235,35 +216,5 @@ fn WelcomeRow(
                 span { class: "welcome-row-when", "{when}" }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_key_sits_where_the_sentence_places_it() {
-        let split = |sentence: &str| around_key(sentence.to_string(), "⌘K".to_string());
-        assert_eq!(
-            split("Press %{key} to find it."),
-            (
-                "Press ".to_string(),
-                "⌘K".to_string(),
-                " to find it.".to_string()
-            )
-        );
-        assert_eq!(
-            split("%{key} で探せます。"),
-            (String::new(), "⌘K".to_string(), " で探せます。".to_string())
-        );
-    }
-
-    #[test]
-    fn a_sentence_without_a_place_for_the_key_follows_it() {
-        assert_eq!(
-            around_key("Find it.".to_string(), "⌘K".to_string()),
-            (String::new(), "⌘K".to_string(), " Find it.".to_string())
-        );
     }
 }

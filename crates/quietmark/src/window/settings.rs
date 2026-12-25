@@ -85,9 +85,8 @@ pub fn get_startup_roots() -> Vec<PathBuf> {
 ///
 /// Only the first window resolves one: it is restoring a session, so it
 /// takes the directory the last window was reading. Every later window is
-/// opened by a command that already says which folders it wants — Cmd+N the
-/// places alone, Cmd+Shift+N this window's temporary roots too, opening a file
-/// its parent — so there is nothing here for it to guess.
+/// opened by a command that already says which folders it wants — a new
+/// window the places alone, opening a file its parent — so there is nothing here for it to guess.
 pub fn get_directory_preference(is_first_window: bool) -> DirectoryPreference {
     let directory = is_first_window
         .then(|| {

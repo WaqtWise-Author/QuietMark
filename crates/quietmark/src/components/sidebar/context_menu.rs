@@ -7,7 +7,6 @@ use dioxus::prelude::*;
 use crate::bookmarks::BOOKMARKS;
 use crate::components::context_menu::{clamp_menu_position, ContextMenuItem, ContextMenuSeparator};
 use crate::components::icon::IconName;
-use crate::keybindings::{shortcut_hint_for_context_action, KeyContext};
 use crate::state::AppState;
 use crate::utils::file_operations;
 
@@ -158,8 +157,6 @@ pub fn SidebarContextMenu(
     on_reveal_in_finder: EventHandler<()>,
     on_reload: EventHandler<()>,
 ) -> Element {
-    let shortcut = |action| shortcut_hint_for_context_action(KeyContext::Sidebar, action);
-
     let is_file = kind == SidebarItemKind::File;
     let is_place = BOOKMARKS.read().contains(&path);
 
@@ -199,11 +196,6 @@ pub fn SidebarContextMenu(
                         } else {
                             t!("sidebar.context_menu.go_to_parent").to_string()
                         },
-                        shortcut: if role == SidebarRowRole::CurrentRoot {
-                            shortcut("directory.parent")
-                        } else {
-                            None
-                        },
                         icon: Some(IconName::FolderUp),
                         on_click: move |_| on_go_to_parent.call(()),
                     }
@@ -221,7 +213,6 @@ pub fn SidebarContextMenu(
             if !is_file && role != SidebarRowRole::CurrentRoot {
                 ContextMenuItem {
                     label: t!("sidebar.context_menu.change_root").to_string(),
-                    shortcut: shortcut("cursor.enter"),
                     icon: Some(IconName::FolderOpen),
                     on_click: move |_| on_change_root_directory.call(()),
                 }
@@ -248,14 +239,12 @@ pub fn SidebarContextMenu(
 
             ContextMenuItem {
                 label: copy_path_label,
-                shortcut: shortcut("clipboard.copy_file_path"),
                 icon: Some(IconName::Copy),
                 on_click: move |_| on_copy_path.call(()),
             }
 
             ContextMenuItem {
                 label: t!("sidebar.context_menu.reveal_in_finder").to_string(),
-                shortcut: shortcut("file.reveal_in_finder"),
                 icon: Some(IconName::Folder),
                 on_click: move |_| on_reveal_in_finder.call(()),
             }
@@ -264,7 +253,6 @@ pub fn SidebarContextMenu(
 
             ContextMenuItem {
                 label: t!("sidebar.context_menu.reload").to_string(),
-                shortcut: shortcut("window.reload"),
                 icon: Some(IconName::Refresh),
                 on_click: move |_| on_reload.call(()),
             }

@@ -1,6 +1,6 @@
-//! Exercise the desktop's actual label functions on a host without WebView2.
+//! Exercise the desktop's actual code on a host without WebView2.
 //! Rust syntax parsing selects existing functions/tests; no implementation is
-//! duplicated here. Future Action variants must be handled by the same match.
+//! duplicated here.
 use quote::ToTokens;
 use std::{env, fs, path::PathBuf};
 use syn::Item;
@@ -15,74 +15,11 @@ fn main() {
     let root = root
         .canonicalize()
         .expect("desktop source directory exists");
-    let path = root.join("keybindings.rs");
-    println!("cargo:rerun-if-changed={}", path.display());
     println!("cargo:rerun-if-changed={}", root.display());
     println!(
         "cargo:rustc-env=QUIETMARK_DESKTOP_TEST_ROOT={}",
         root.display()
     );
-    let source = fs::read_to_string(path).expect("read desktop keybindings");
-    let parsed = syn::parse_file(&source).expect("parse desktop keybindings");
-    let names = [
-        "action_name",
-        "command_name",
-        "action_title",
-        "action_group_name",
-        "context_name",
-    ];
-    let test_names = [
-        "english_action_titles_follow_the_ui_labels",
-        "an_english_command_name_is_the_library_label",
-        "english_group_and_context_names_are_the_library_labels",
-    ];
-    let mut functions =
-        String::from("use quietmark_keybindings::{Action, KeyContext};\nuse crate::text::t;\n");
-    let mut tests = String::from(
-        "#[cfg(test)] mod tests { use super::*; use quietmark_keybindings::ACTION_GROUPS;\n",
-    );
-    let mut selected = 0;
-    let mut selected_tests = 0;
-    for item in parsed.items {
-        match item {
-            Item::Fn(function) if names.iter().any(|name| function.sig.ident == name) => {
-                functions.push_str(&function.into_token_stream().to_string());
-                functions.push('\n');
-                selected += 1;
-            }
-            Item::Mod(module) if module.ident == "tests" => {
-                if let Some((_, items)) = module.content {
-                    for item in items {
-                        if let Item::Fn(function) = item {
-                            if test_names.iter().any(|name| function.sig.ident == name) {
-                                tests.push_str(&function.into_token_stream().to_string());
-                                tests.push('\n');
-                                selected_tests += 1;
-                            }
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    assert_eq!(
-        selected,
-        names.len(),
-        "all production label functions must be selected"
-    );
-    assert_eq!(
-        selected_tests,
-        test_names.len(),
-        "all production label tests must be selected"
-    );
-    tests.push_str("}\n");
-    functions.push_str(&tests);
-    fs::write(
-        PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("desktop_labels.rs"),
-        format_generated(&functions),
-    )
-    .expect("write host-test module");
     reader_contracts(&root);
     theme_contracts(&root);
     cli_contracts(&root);

@@ -7,7 +7,7 @@ pub mod row_actions;
 use dioxus::document;
 use dioxus::prelude::*;
 
-use crate::state::{AppState, Face, FocusedPanel};
+use crate::state::{AppState, Face};
 
 #[component]
 pub fn Sidebar(on_resize_change: Option<EventHandler<bool>>) -> Element {
@@ -17,8 +17,6 @@ pub fn Sidebar(on_resize_change: Option<EventHandler<bool>>) -> Element {
     let zoom_level = sidebar_state.zoom_level;
     let face = sidebar_state.face;
     drop(sidebar_state);
-    let focused_panel = *state.focused_panel.read();
-    let is_panel_focused = focused_panel == FocusedPanel::Panel;
     let mut is_resizing = use_signal(|| false);
 
     let outer_style = format!("width: {}px;", width);
@@ -28,7 +26,6 @@ pub fn Sidebar(on_resize_change: Option<EventHandler<bool>>) -> Element {
         div {
             class: "left-sidebar visible",
             class: if is_resizing() { "resizing" },
-            class: if is_panel_focused { "panel-focused" },
             style: "{outer_style}",
 
             // Inner wrapper with zoom applied
@@ -88,7 +85,7 @@ pub fn Sidebar(on_resize_change: Option<EventHandler<bool>>) -> Element {
                                         if let Some(x) = msg.x {
                                             let delta = x - start_x;
                                             let max_width = msg.max_width.unwrap_or(600.0);
-                                            let new_width = (start_width + delta).clamp(200.0, max_width);
+                                            let new_width = state.panel_width_within(start_width + delta, max_width);
                                             state.sidebar.write().width = new_width;
                                         }
                                     }

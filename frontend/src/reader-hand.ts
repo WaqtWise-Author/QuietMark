@@ -5,8 +5,7 @@ export const HAND_READY = "reader-hand-ready";
 export const HAND_DRAGGING = "reader-hand-dragging";
 const INTERACTIVE =
   'a[href], button, input, textarea, select, label, summary, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"], [draggable="true"], pre, table, img, svg, canvas, video, audio, iframe, object, embed';
-const OVERLAY =
-  ".context-menu, .context-menu-backdrop, .shortcut-help-overlay, .palette, .highlight-card";
+const OVERLAY = ".context-menu, .context-menu-backdrop, .highlight-card";
 let dispose: (() => void) | null = null;
 
 interface Drag {

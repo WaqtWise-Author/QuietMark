@@ -2,20 +2,15 @@
 
 use dioxus::prelude::*;
 
-use crate::state::{AppState, FocusedPanel};
+use crate::state::AppState;
 
 impl AppState {
     /// Whether anything is open over the document for Escape to put away.
-    ///
-    /// The content cursor counts too, but it lives in the page; the key
-    /// handler asks the page about it separately.
     pub fn has_overlays(&self) -> bool {
-        *self.palette_open.read()
-            || *self.contents_open.read()
+        *self.contents_open.read()
             || *self.search_open.read()
             || *self.left_hover_active.read()
             || self.highlight_card.read().is_some()
-            || *self.focused_panel.read() != FocusedPanel::Content
     }
 
     pub fn toggle_distraction_free_full_screen(&mut self) {
@@ -43,7 +38,7 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::{Document, FocusedPanel, PersistedState};
+    use crate::state::{Document, PersistedState};
     use dioxus::desktop::tao::dpi::LogicalSize;
 
     fn with_state(f: impl FnOnce(AppState)) {
@@ -86,16 +81,13 @@ mod tests {
     }
 
     #[test]
-    fn entering_dismisses_overlays_and_gives_keys_back_to_the_document() {
+    fn entering_dismisses_overlays() {
         with_state(|mut state| {
-            state.palette_open.set(true);
             state.search_open.set(true);
             state.contents_open.set(true);
             state.left_hover_active.set(true);
-            state.focused_panel.set(FocusedPanel::Panel);
             state.toggle_distraction_free_full_screen();
             assert!(!state.has_overlays());
-            assert_eq!(*state.focused_panel.read(), FocusedPanel::Content);
             assert!(!state.panel_is_showing());
         });
     }
@@ -117,18 +109,14 @@ mod tests {
     }
 
     #[test]
-    fn exiting_full_screen_dismisses_contents_search_and_palette() {
+    fn exiting_full_screen_dismisses_contents_and_search() {
         with_state(|mut state| {
             state.toggle_distraction_free_full_screen();
             state.contents_open.set(true);
-            state.contents_cursor.set(Some("chapter".to_string()));
             state.search_open.set(true);
-            state.palette_open.set(true);
             state.exit_distraction_free_full_screen();
             assert!(!*state.distraction_free_full_screen.read());
             assert!(!state.has_overlays());
-            assert_eq!(*state.contents_cursor.read(), None);
-            assert_eq!(*state.focused_panel.read(), FocusedPanel::Content);
         });
     }
 

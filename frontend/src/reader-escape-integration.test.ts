@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { setup as setupKeyboard, onKeydown, pause } from "./keyboard-interceptor";
+import { setup as setupKeyboard, onKeydown } from "./keyboard-interceptor";
 import { setupReaderHand, teardownReaderHand, HAND_DRAGGING } from "./reader-hand";
 vi.mock("./text-hit-test", () => ({ isTextAtPoint: () => false }));
 test("hand drag Escape runs before the existing fullscreen keyboard capture", () => {
@@ -38,7 +38,6 @@ test("hand drag Escape runs before the existing fullscreen keyboard capture", ()
     expect(receive).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ key: "Escape" }));
   } finally {
     teardownReaderHand();
-    pause();
     vi.restoreAllMocks();
     document.body.innerHTML = "";
   }

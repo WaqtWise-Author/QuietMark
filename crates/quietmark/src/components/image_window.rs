@@ -4,8 +4,8 @@ use dioxus::prelude::*;
 use crate::components::theme_selector::ThemeSelector;
 use crate::components::viewer_window_shell::ViewerWindowShell;
 use crate::hooks::{
-    spawn_viewer_init, use_clipboard_image_handler, use_theme_dispatch, use_window_close_handler,
-    use_zoom_sync, CopyImageButton,
+    spawn_viewer_init, use_clipboard_image_handler, use_theme_dispatch, use_zoom_sync,
+    CopyImageButton,
 };
 use crate::theme::Theme;
 
@@ -34,7 +34,6 @@ pub fn ImageWindow(props: ImageWindowProps) -> Element {
         .unwrap_or_else(|| t!("viewer_window.image.untitled").to_string());
 
     // Setup shared hooks
-    use_window_close_handler();
     use_zoom_sync(zoom_level);
     use_clipboard_image_handler();
     use_theme_dispatch(current_theme);

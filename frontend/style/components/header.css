@@ -151,9 +151,9 @@
 
 .breadcrumb-label .file-name {
   /* The folders give way first; the name only when it alone is too long,
-     less the room its arrow stands in. */
+     less the room its arrow stands in: 22px, and one spared for rounding. */
   flex: 0 0 auto;
-  max-width: calc(100% - 28px);
+  max-width: calc(100% - 21px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -300,8 +300,7 @@
   font-size: var(--font-size-base);
 }
 
-.search-input::placeholder,
-.palette-input::placeholder {
+.search-input::placeholder {
   color: var(--beam-muted);
   opacity: 1;
 }
@@ -382,7 +381,6 @@
   outline-offset: -2px;
 }
 
-.search-input:placeholder-shown ~ .search-clear,
-.palette-input:placeholder-shown ~ .palette-clear {
+.search-input:placeholder-shown ~ .search-clear {
   visibility: hidden;
 }

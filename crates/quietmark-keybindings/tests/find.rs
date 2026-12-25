@@ -1,41 +1,42 @@
-use quietmark_keybindings::{
-    presets, Action, KeyContext, KeyMatchResult, KeybindingEngine, ShortcutSequence,
-};
+use quietmark_keybindings::{action_for_key, Action, Modifiers};
 
 #[test]
-fn all_presets_use_enter_for_find_and_leave_tab_for_focus() {
-    for bindings in [
-        presets::default_bindings(),
-        presets::vim::bindings(),
-        presets::emacs::bindings(),
+fn the_search_field_walks_its_results_and_closes_by_key() {
+    for (key, modifiers, action) in [
+        ("Enter", Modifiers::empty(), Action::SearchNext),
+        ("Enter", Modifiers::SHIFT, Action::SearchPrev),
+        ("Escape", Modifiers::empty(), Action::SearchClear),
     ] {
-        for (key, expected) in [
-            ("Enter", KeyMatchResult::Matched(Action::SearchNext)),
-            ("Shift+Enter", KeyMatchResult::Matched(Action::SearchPrev)),
-            ("F3", KeyMatchResult::Matched(Action::SearchNext)),
-            ("Shift+F3", KeyMatchResult::Matched(Action::SearchPrev)),
-            ("Escape", KeyMatchResult::Matched(Action::SearchClear)),
-            ("Tab", KeyMatchResult::NoMatch),
-            ("Shift+Tab", KeyMatchResult::NoMatch),
-        ] {
-            let sequence: ShortcutSequence = key.parse().unwrap();
-            let mut engine = KeybindingEngine::new(&bindings);
-            assert_eq!(
-                engine.process_key(&sequence.chords[0], false, KeyContext::Search),
-                expected,
-                "Find field: {key}"
-            );
-        }
-        for context in [KeyContext::Content, KeyContext::Sidebar] {
-            for (key, action) in [("F3", Action::SearchNext), ("Shift+F3", Action::SearchPrev)] {
-                let sequence: ShortcutSequence = key.parse().unwrap();
-                let mut engine = KeybindingEngine::new(&bindings);
-                assert_eq!(
-                    engine.process_key(&sequence.chords[0], false, context),
-                    KeyMatchResult::Matched(action),
-                    "{context:?}: {key}"
-                );
-            }
-        }
+        assert_eq!(action_for_key(key, modifiers, true), Some(action), "{key}");
     }
+}
+
+#[test]
+fn what_is_typed_in_the_search_field_stays_typing() {
+    for key in ["j", " ", "ArrowDown", "ArrowUp", "Home", "End", "PageDown"] {
+        assert_eq!(action_for_key(key, Modifiers::empty(), true), None, "{key}");
+    }
+    assert_eq!(action_for_key("Home", Modifiers::SHIFT, true), None);
+}
+
+#[test]
+fn shortcuts_with_ctrl_still_answer_from_the_search_field() {
+    for (key, action) in [
+        ("f", Action::SearchOpen),
+        ("p", Action::FilePrint),
+        ("o", Action::FileOpen),
+        ("Tab", Action::TabNext),
+    ] {
+        assert_eq!(
+            action_for_key(key, Modifiers::CONTROL, true),
+            Some(action),
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn enter_over_the_document_is_nobodys_shortcut() {
+    assert_eq!(action_for_key("Enter", Modifiers::empty(), false), None);
+    assert_eq!(action_for_key("Enter", Modifiers::SHIFT, false), None);
 }

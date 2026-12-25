@@ -280,7 +280,7 @@ mod tests {
 
     #[test]
     fn test_deserialize_explicit_false_preserved() {
-        // User unpinned the panel via Cmd+B → sidebarPinned: false persisted.
+        // User unpinned the panel → sidebarPinned: false persisted.
         // `rightSidebarPinned` is what a state.json written before the right
         // sidebar was removed still carries; it is ignored, not an error.
         let json = indoc! {r#"

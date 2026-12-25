@@ -8,7 +8,8 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use crate::urls::{
-    file_url_to_path, has_foreign_scheme, needs_no_resolution, parse_srcset, SrcsetCandidate,
+    file_url_to_path, has_foreign_scheme, needs_no_resolution, parse_srcset, path_spellings,
+    SrcsetCandidate,
 };
 use crate::{DeferredImage, ImageResolution};
 
@@ -56,7 +57,11 @@ fn read_image_bounded(path: &Path, max_size: u64) -> Option<Vec<u8>> {
 
 /// Infer MIME type from file extension
 fn get_mime_type(path: &Path) -> &'static str {
-    match path.extension().and_then(|e| e.to_str()) {
+    let extension = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    match extension.as_deref() {
         Some("png") => "image/png",
         Some("jpg") | Some("jpeg") => "image/jpeg",
         Some("gif") => "image/gif",
@@ -104,37 +109,32 @@ fn resolve_local_image(src: &str, canonical_base: &Path) -> Option<PathBuf> {
         return None;
     }
 
-    let absolute_path = if src.starts_with("file:") {
-        // A URL that names no file here (another host, or one that does not
-        // parse) has its scheme stripped and the rest read as a path.
-        file_url_to_path(src).unwrap_or_else(|| {
-            let raw = src
-                .strip_prefix("file://")
-                .or_else(|| src.strip_prefix("file:/"))
-                .or_else(|| src.strip_prefix("file:"))
-                .unwrap_or(src);
-            let path = Path::new(raw);
-            if path.is_absolute() {
-                path.to_path_buf()
-            } else {
-                canonical_base.join(path)
-            }
-        })
-    } else {
-        let path = Path::new(src);
-        if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            canonical_base.join(path)
-        }
-    };
+    if !src.starts_with("file:") {
+        return path_spellings(src)
+            .find_map(|path| existing_image(src, canonical_base, canonical_base.join(&*path)));
+    }
+    // A URL that names no file here (another host, or one that does not
+    // parse) has its scheme stripped and the rest read as a path.
+    let path = file_url_to_path(src).unwrap_or_else(|| {
+        let raw = src
+            .strip_prefix("file://")
+            .or_else(|| src.strip_prefix("file:/"))
+            .or_else(|| src.strip_prefix("file:"))
+            .unwrap_or(src);
+        canonical_base.join(raw)
+    });
+    existing_image(src, canonical_base, path)
+}
 
-    if crate::machine::elsewhere(canonical_base, &absolute_path) {
+/// `path`, which `src` was read as, canonicalized if a file is there to be
+/// shown; one on another computer is not looked for.
+fn existing_image(src: &str, canonical_base: &Path, path: PathBuf) -> Option<PathBuf> {
+    if crate::machine::elsewhere(canonical_base, &path) {
         tracing::debug!(?src, "Image is on another machine; not looked for");
         return None;
     }
 
-    let canonical_path = absolute_path.canonicalize().ok()?;
+    let canonical_path = path.canonicalize().ok()?;
     if !canonical_path.starts_with(canonical_base) {
         tracing::trace!(
             ?src,
@@ -312,6 +312,7 @@ mod tests {
         assert_eq!(get_mime_type(Path::new("test.bmp")), "image/bmp");
         assert_eq!(get_mime_type(Path::new("test.ico")), "image/x-icon");
         assert_eq!(get_mime_type(Path::new("test.unknown")), "image/png");
+        assert_eq!(get_mime_type(Path::new("TEST.SVG")), "image/svg+xml");
     }
 
     /// `read_image_bounded` must reject files larger than the configured limit,

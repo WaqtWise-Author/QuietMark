@@ -1,7 +1,7 @@
 //! The find field's actions.
 //!
-//! The field itself is `crate::components::find`; these are what the
-//! bindings in the `search` context do to it.
+//! The field itself is `crate::components::find`; these are what its keys and
+//! buttons do.
 
 use dioxus::document;
 

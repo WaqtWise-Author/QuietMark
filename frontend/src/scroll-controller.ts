@@ -1,7 +1,5 @@
-/// Scroll controller for QuietMark keybinding system.
-///
-/// Provides programmatic scroll control for the content area,
-/// called from Rust via document::eval().
+/// Scroll controller for the content area, called from Rust via
+/// document::eval() for the scrolling keys and for jumps to a place.
 
 import { chooseHeading } from "./reading-position";
 import {
@@ -14,7 +12,6 @@ import {
 } from "./scroll-destination";
 
 const SCROLL_LINE_HEIGHT = 60;
-const SCROLL_HALF_PAGE_RATIO = 0.5;
 
 function getContentElement(): HTMLElement | null {
   return scrollContainer();
@@ -68,16 +65,6 @@ export function pageUp(): void {
   if (el) scrollBy(el, -el.clientHeight);
 }
 
-export function halfPageDown(): void {
-  const el = getContentElement();
-  if (el) scrollBy(el, el.clientHeight * SCROLL_HALF_PAGE_RATIO);
-}
-
-export function halfPageUp(): void {
-  const el = getContentElement();
-  if (el) scrollBy(el, -el.clientHeight * SCROLL_HALF_PAGE_RATIO);
-}
-
 /**
  * Go to the top of the document.
  *
@@ -109,7 +96,7 @@ export function toTop(): void {
  * after it lands.
  *
  * Everything that sends the reader to a particular element goes through here —
- * a heading, a search match, the content cursor — so that none of them lands
+ * a heading, a search match, a highlight — so that none of them lands
  * on a place the next drawn diagram then carries away.
  */
 export function toElement(target: Element, block: ScrollLogicalPosition = "start"): void {

@@ -6,67 +6,6 @@ use dioxus::prelude::*;
 use crate::assets::main_script_url;
 use crate::components::icon::{Icon, IconName};
 
-#[derive(serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ViewerCloseKeyEventData {
-    key: String,
-    meta_key: bool,
-    ctrl_key: bool,
-    alt_key: bool,
-}
-
-fn is_close_shortcut(key: &str, meta_key: bool, ctrl_key: bool, alt_key: bool) -> bool {
-    if alt_key || !(meta_key || ctrl_key) {
-        return false;
-    }
-    key.eq_ignore_ascii_case("w")
-}
-
-/// Handle Cmd+W and Cmd+Shift+W to close the viewer window.
-/// Call this in viewer window components to enable standard window close shortcuts.
-pub fn use_window_close_handler() {
-    // Fallback for child windows without menu accelerators.
-    // Captures Cmd/Ctrl+W (with optional Shift) directly from keydown events.
-    use_effect(move || {
-        spawn(async move {
-            let mut eval = dioxus::document::eval(indoc::indoc! {r#"
-                (() => {
-                    const handler = (event) => {
-                        const target = event.target;
-                        const isEditable =
-                            target instanceof HTMLInputElement ||
-                            target instanceof HTMLTextAreaElement ||
-                            target instanceof HTMLSelectElement ||
-                            (target instanceof HTMLElement && target.isContentEditable);
-                        if (isEditable) return;
-
-                        if (event.altKey) return;
-                        if (!(event.metaKey || event.ctrlKey)) return;
-                        if (event.key.toLowerCase() !== "w") return;
-
-                        event.preventDefault();
-                        event.stopPropagation();
-                        dioxus.send({
-                            key: event.key,
-                            metaKey: event.metaKey,
-                            ctrlKey: event.ctrlKey,
-                            altKey: event.altKey,
-                        });
-                    };
-
-                    document.addEventListener("keydown", handler, { capture: true });
-                })();
-            "#});
-
-            while let Ok(data) = eval.recv::<ViewerCloseKeyEventData>().await {
-                if is_close_shortcut(&data.key, data.meta_key, data.ctrl_key, data.alt_key) {
-                    window().close();
-                }
-            }
-        });
-    });
-}
-
 /// Synchronize zoom level between JavaScript and Rust.
 /// Establishes a bidirectional channel for zoom updates.
 /// The JavaScript side should call `window.updateZoomLevel(zoomPercent)`.
@@ -251,7 +190,7 @@ fn viewer_init_script(main_script: &str, kind: &str, function: &str, args: &[Str
 
 #[cfg(test)]
 mod tests {
-    use super::{is_close_shortcut, viewer_init_script};
+    use super::viewer_init_script;
 
     #[test]
     fn the_init_script_imports_the_window_s_entry_and_calls_it_with_its_arguments() {
@@ -274,30 +213,5 @@ mod tests {
                 })();
             "#}
         );
-    }
-
-    #[test]
-    fn matches_cmd_w() {
-        assert!(is_close_shortcut("w", true, false, false));
-    }
-
-    #[test]
-    fn matches_cmd_shift_w() {
-        assert!(is_close_shortcut("W", true, false, false));
-    }
-
-    #[test]
-    fn matches_ctrl_w_for_non_macos() {
-        assert!(is_close_shortcut("w", false, true, false));
-    }
-
-    #[test]
-    fn ignores_non_w_key() {
-        assert!(!is_close_shortcut("q", true, false, false));
-    }
-
-    #[test]
-    fn ignores_alt_modified_w() {
-        assert!(!is_close_shortcut("w", true, false, true));
     }
 }

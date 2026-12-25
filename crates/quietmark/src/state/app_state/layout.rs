@@ -7,8 +7,11 @@
 use dioxus::prelude::*;
 
 use crate::config::{RecentTrace, CONFIG};
-use crate::hooks::layout_budget::{budget, Visible, CARD_GAP};
+use crate::hooks::layout_budget::{budget, widest_panel, Visible, CARD_GAP};
 use crate::state::AppState;
+
+/// The narrowest the panel can be dragged; the stylesheet holds it there too.
+const MIN_PANEL_WIDTH: f64 = 200.0;
 
 impl AppState {
     /// How many documents the margin trace names.
@@ -33,23 +36,43 @@ impl AppState {
                 rail: false,
             };
         }
+        let (width, min_content) = self.width_to_share();
+        let panel_width = self.sidebar.read().width;
+        budget(width, min_content, panel_width + CARD_GAP)
+    }
+
+    /// The window's width as [`budget`] counts it, and the least of it the
+    /// document is to keep.
+    fn width_to_share(&self) -> (f64, f64) {
         // Subscribes whoever is reading to configuration changes; the value
         // itself says nothing.
         let _ = self.config_revision.read();
         let zoom = *self.zoom_level.read();
         let width = self.size.read().width as f64;
         let effective_width = if zoom > 0.0 { width / zoom } else { width };
-        let (min_content, panel_width) = {
-            let config = CONFIG.read();
-            (config.sidebar.min_content_width, self.sidebar.read().width)
-        };
+        let config = CONFIG.read();
         // CSS rail width grows from 64 to 80px with interface icons.
-        let extra_rail = 16.0 * (CONFIG.read().theme.icon_scale() - 1.0);
-        budget(
+        let extra_rail = 16.0 * (config.theme.icon_scale() - 1.0);
+        (
             effective_width - extra_rail,
-            min_content,
-            panel_width + CARD_GAP,
+            config.sidebar.min_content_width,
         )
+    }
+
+    /// `wanted`, as far as the panel can be dragged that wide.
+    ///
+    /// One dragged past what the window can hold beside the document would
+    /// fold under the pointer. A window that cannot hold one at all shows it
+    /// over the document, where it may take up to `most`.
+    pub fn panel_width_within(&self, wanted: f64, most: f64) -> f64 {
+        let (width, min_content) = self.width_to_share();
+        let beside = widest_panel(width, min_content) - CARD_GAP;
+        let most = if beside >= MIN_PANEL_WIDTH {
+            beside.min(most)
+        } else {
+            most
+        };
+        wanted.clamp(MIN_PANEL_WIDTH, most.max(MIN_PANEL_WIDTH))
     }
 
     /// Whether the margin trace is drawn.

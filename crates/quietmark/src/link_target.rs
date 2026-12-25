@@ -1,6 +1,7 @@
 //! The file a link to another Markdown document names, as written in the
 //! source (`./other.md#section`). Opening it is `document_link`'s.
 
+use crate::utils::paths::canonical_key;
 use std::path::{Path, PathBuf};
 
 /// Split a link as written in the document into its path and fragment.
@@ -41,14 +42,18 @@ pub fn resolve_document_link(current_file: &Path, path: &str) -> Option<PathBuf>
 /// written that way, so `my%20notes.md` names `my notes.md`. A file whose
 /// name really holds `%20` is still found by the first try.
 pub fn resolve_link_path(base_dir: &Path, path: &str) -> Option<PathBuf> {
-    base_dir.join(path).canonicalize().ok().or_else(|| {
+    let found = |path: &str| {
+        let path = base_dir.join(path);
+        path.exists().then(|| canonical_key(&path))
+    };
+    found(path).or_else(|| {
         let decoded = percent_encoding::percent_decode_str(path)
             .decode_utf8()
             .ok()?;
         if decoded == path {
             return None;
         }
-        base_dir.join(decoded.as_ref()).canonicalize().ok()
+        found(&decoded)
     })
 }
 
@@ -63,7 +68,12 @@ mod tests {
         let dir = TempDir::new().unwrap();
         fs::write(dir.path().join("my notes.md"), "").unwrap();
         fs::write(dir.path().join("100%20.md"), "").unwrap();
-        let notes = dir.path().join("my notes.md").canonicalize().unwrap();
+        let notes = dir
+            .path()
+            .join("my notes.md")
+            .canonicalize()
+            .map(|path| canonical_key(&path))
+            .unwrap();
 
         assert_eq!(
             resolve_link_path(dir.path(), "my%20notes.md"),
@@ -72,7 +82,13 @@ mod tests {
         assert_eq!(resolve_link_path(dir.path(), "my notes.md"), Some(notes));
         assert_eq!(
             resolve_link_path(dir.path(), "100%20.md"),
-            Some(dir.path().join("100%20.md").canonicalize().unwrap())
+            Some(
+                dir.path()
+                    .join("100%20.md")
+                    .canonicalize()
+                    .map(|path| canonical_key(&path))
+                    .unwrap()
+            )
         );
         assert_eq!(resolve_link_path(dir.path(), "missing.md"), None);
     }
@@ -88,7 +104,13 @@ mod tests {
 
         assert_eq!(
             resolved,
-            Some(dir.path().join("other.md").canonicalize().unwrap())
+            Some(
+                dir.path()
+                    .join("other.md")
+                    .canonicalize()
+                    .map(|path| canonical_key(&path))
+                    .unwrap()
+            )
         );
         assert_eq!(resolve_document_link(&current, "missing.md"), None);
     }
@@ -102,7 +124,15 @@ mod tests {
         let resolved =
             resolve_document_link(Path::new("/elsewhere/doc.md"), target.to_str().unwrap());
 
-        assert_eq!(resolved, Some(target.canonicalize().unwrap()));
+        assert_eq!(
+            resolved,
+            Some(
+                target
+                    .canonicalize()
+                    .map(|path| canonical_key(&path))
+                    .unwrap()
+            )
+        );
     }
 
     #[test]

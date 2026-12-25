@@ -18,7 +18,6 @@ export function init(): void {
   setupWheelZoom();
 }
 export { initTabDrag } from "./tab-drag";
-export { setupLayoutKeys } from "./layout-key";
 
 export { initMermaidWindow } from "./mermaid-window-controller";
 export { initMathWindow, setMathTheme, copyMathAsImage } from "./math-window-controller";

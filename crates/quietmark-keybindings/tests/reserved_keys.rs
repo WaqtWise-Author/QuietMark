@@ -1,34 +1,88 @@
-use quietmark_keybindings::{presets, Key, KeyAction, KeyContext, Modifiers, ShortcutSequence};
+use quietmark_keybindings::{action_for_key, shortcut_hint, Action, Modifiers};
 
-/// Tab and Alt are left to Windows and to focus traversal; switching document
-/// tabs is the one exception.
+const CTRL: Modifiers = Modifiers::CONTROL;
+
+/// The whole set, and nothing else: a key that is not here does nothing.
 #[test]
-fn presets_use_tab_and_alt_only_to_switch_document_tabs() {
-    for (name, bindings) in [
-        ("default", presets::default_bindings()),
-        ("vim", presets::vim::bindings()),
-        ("emacs", presets::emacs::bindings()),
-    ] {
-        let found: Vec<(&str, &str)> = bindings
-            .menu_shortcuts
-            .iter()
-            .chain(&bindings.global)
-            .chain(KeyContext::ALL.iter().flat_map(|c| bindings.of(*c)))
-            .filter(|binding| uses_tab_or_alt(binding))
-            .map(|binding| (binding.key.as_str(), binding.action.as_str()))
-            .collect();
-        assert_eq!(
-            found,
-            [("Ctrl+Tab", "tab.next"), ("Ctrl+Shift+Tab", "tab.previous")],
-            "{name} preset"
-        );
+fn only_the_chosen_shortcuts_run_anything() {
+    let named = [
+        "ArrowDown",
+        "ArrowUp",
+        "ArrowLeft",
+        "ArrowRight",
+        "PageDown",
+        "PageUp",
+        "Home",
+        "End",
+        "Tab",
+        "Enter",
+        "Backspace",
+        "Delete",
+        "Escape",
+        "Insert",
+    ];
+    let keys: Vec<String> = named
+        .iter()
+        .map(|key| key.to_string())
+        .chain((1..=12).map(|number| format!("F{number}")))
+        .chain((' '..='~').map(String::from))
+        .collect();
+
+    let mut found = Vec::new();
+    for ctrl in [Modifiers::empty(), CTRL] {
+        for shift in [Modifiers::empty(), Modifiers::SHIFT] {
+            for other in [Modifiers::empty(), Modifiers::ALT, Modifiers::META] {
+                let modifiers = ctrl | shift | other;
+                for key in &keys {
+                    // An upper-case letter is the same key as its lower case.
+                    if key.len() == 1 && key.as_bytes()[0].is_ascii_uppercase() {
+                        continue;
+                    }
+                    if action_for_key(key, modifiers, false).is_some() {
+                        found.push((key.clone(), modifiers));
+                    }
+                }
+            }
+        }
     }
+
+    let plain = Modifiers::empty();
+    let expected = [
+        ("ArrowDown", plain),
+        ("ArrowUp", plain),
+        ("PageDown", plain),
+        ("PageUp", plain),
+        ("Home", plain),
+        ("End", plain),
+        ("Escape", plain),
+        ("F11", plain),
+        ("Tab", CTRL),
+        ("f", CTRL),
+        ("o", CTRL),
+        ("p", CTRL),
+        ("Tab", CTRL | Modifiers::SHIFT),
+    ]
+    .map(|(key, modifiers)| (key.to_string(), modifiers));
+    assert_eq!(found, expected);
 }
 
-fn uses_tab_or_alt(binding: &KeyAction) -> bool {
-    let sequence: ShortcutSequence = binding.key.parse().unwrap();
-    sequence
-        .chords
-        .iter()
-        .any(|chord| chord.key == Key::Tab || chord.modifiers.contains(Modifiers::ALT))
+#[test]
+fn caps_lock_does_not_turn_a_shortcut_off_and_shift_makes_another_key() {
+    assert_eq!(action_for_key("F", CTRL, false), Some(Action::SearchOpen));
+    assert_eq!(action_for_key("F", CTRL | Modifiers::SHIFT, false), None);
+}
+
+#[test]
+fn a_menu_item_shows_its_key_only_where_there_is_one() {
+    for (action, hint) in [
+        (Action::FileOpen, Some("Ctrl+O")),
+        (Action::FilePrint, Some("Ctrl+P")),
+        (Action::SearchOpen, Some("Ctrl+F")),
+        (Action::WindowToggleDistractionFreeFullScreen, Some("F11")),
+        (Action::WindowReload, None),
+        (Action::SearchNext, None),
+        (Action::HistoryBack, None),
+    ] {
+        assert_eq!(shortcut_hint(action), hint, "{action:?}");
+    }
 }

@@ -5,7 +5,7 @@ use lol_html::{element, Settings};
 use std::path::Path;
 
 use crate::rewrite::rewrite;
-use crate::urls::{file_url_to_path, has_foreign_scheme};
+use crate::urls::{attribute_text, file_url_to_path, has_foreign_scheme, path_spellings};
 
 /// An href that names something on the filesystem.
 pub(crate) struct LocalLink<'a> {
@@ -17,12 +17,12 @@ pub(crate) struct LocalLink<'a> {
 impl LocalLink<'_> {
     /// Whether the path names a Markdown document, by its extension.
     pub fn is_markdown(&self) -> bool {
-        matches!(
-            std::path::Path::new(&self.path)
-                .extension()
-                .and_then(|ext| ext.to_str()),
-            Some("md" | "markdown")
-        )
+        Path::new(&self.path)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(|ext| {
+                ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown")
+            })
     }
 }
 
@@ -60,16 +60,11 @@ pub(crate) fn link_target_exists(base_dir: &Path, path: &str) -> bool {
     if crate::machine::on_another_machine(base_dir, path) {
         return true;
     }
-    let target = Path::new(path);
-    if target.is_absolute() {
-        target.is_file()
-    } else {
-        base_dir.join(target).is_file()
-    }
+    path_spellings(path).any(|path| base_dir.join(&*path).is_file())
 }
 
 /// Turn `el` into the `span.md-link` the app follows (see the HTML contract
-/// in the crate docs).
+/// in the crate docs). `link` is what it says, not how the markup spells it.
 pub(crate) fn make_document_link(
     el: &mut lol_html::html_content::Element,
     link: &str,
@@ -77,13 +72,23 @@ pub(crate) fn make_document_link(
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     el.set_tag_name("span")?;
     el.remove_attribute("href");
-    el.set_attribute("data-md-link", link)?;
+    set_link(el, link)?;
     el.set_attribute("class", class)?;
     el.set_attribute(
         "onmousedown",
         "if(event.button===0||event.button===1){event.preventDefault();window.handleMarkdownLinkClick(this.dataset.mdLink,event.button)}",
     )?;
     Ok(())
+}
+
+fn set_link(
+    el: &mut lol_html::html_content::Element,
+    link: &str,
+) -> Result<(), lol_html::errors::AttributeNameError> {
+    el.set_attribute(
+        "data-md-link",
+        &html_escape::encode_double_quoted_attribute(link),
+    )
 }
 
 /// `html`, rendered from the document at `document_path`, with its links
@@ -101,11 +106,10 @@ pub(crate) fn rebase_document_links(html: &str, document_path: &Path) -> String 
             let Some(link) = el.get_attribute("data-md-link") else {
                 return Ok(());
             };
+            let link = attribute_text(&link);
             let (path, fragment) = link
                 .split_once('#')
-                .map_or((link.as_str(), None), |(path, fragment)| {
-                    (path, Some(fragment))
-                });
+                .map_or((&*link, None), |(path, fragment)| (path, Some(fragment)));
             if Path::new(path).is_absolute() {
                 return Ok(());
             }
@@ -114,14 +118,14 @@ pub(crate) fn rebase_document_links(html: &str, document_path: &Path) -> String 
                 Some(fragment) => format!("{rebased}#{fragment}"),
                 None => rebased,
             };
-            el.set_attribute("data-md-link", &rebased)?;
+            set_link(el, &rebased)?;
             Ok(())
         }))
         .append_element_content_handler(element!(r##"a[href^="#"]"##, |el| {
             let Some(href) = el.get_attribute("href") else {
                 return Ok(());
             };
-            let link = format!("{}{href}", document_path.display());
+            let link = format!("{}{}", document_path.display(), attribute_text(&href));
             make_document_link(el, &link, "md-link")?;
             Ok(())
         }));

@@ -5,7 +5,6 @@ use crate::components::context_menu::{ContextMenuItem, ContextMenuSubmenu};
 use crate::components::icon::IconName;
 use crate::highlights::{HighlightColor, HighlightId};
 use crate::keybindings::dispatcher::highlight_selection;
-use crate::keybindings::{shortcut_hint_for_context_action, KeyContext};
 use crate::state::AppState;
 
 /// "Highlight" (a colour for the selection), a note on the highlight under
@@ -19,8 +18,6 @@ pub(super) fn HighlightItems(
     on_close: EventHandler<()>,
 ) -> Element {
     let state = use_context::<AppState>();
-    let shortcut = shortcut_hint_for_context_action(KeyContext::Content, "highlight.add");
-    let remove = shortcut_hint_for_context_action(KeyContext::Content, "highlight.remove");
     let noted = highlight_under_pointer
         .map(HighlightId::from)
         .and_then(|id| {
@@ -38,11 +35,8 @@ pub(super) fn HighlightItems(
                     ContextMenuItem {
                         key: "{color.to_js_name()}",
                         label: color_label(color),
-                        // The key draws in the colour picked last; the hint
-                        // stands beside that colour.
-                        shortcut: if color == crate::highlights::last_color() { shortcut.clone() } else { None },
                         on_click: move |_| {
-                            highlight_selection(&state, color, true);
+                            highlight_selection(&state, color);
                             on_close.call(());
                         },
                     }
@@ -65,7 +59,6 @@ pub(super) fn HighlightItems(
             ContextMenuItem {
                 label: t!("context_menu.highlight.remove").to_string(),
                 icon: Some(IconName::Trash),
-                shortcut: remove,
                 on_click: move |_| {
                     if let Some(file) = state.current_file() {
                         let ids: Vec<HighlightId> =

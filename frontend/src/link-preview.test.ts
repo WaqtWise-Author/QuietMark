@@ -10,12 +10,8 @@ import {
   resolve,
   sectionOf,
   setup,
-  showAtCursor,
 } from "./link-preview";
 import { MAX_PREVIEW_DIAGRAMS } from "./mermaid-renderer";
-
-const cursor = vi.hoisted(() => ({ element: null as Element | null }));
-vi.mock("./content-cursor", () => ({ getCurrentElement: () => cursor.element }));
 
 const libraries = vi.hoisted(() => ({
   katex: { renderToString: (tex: string) => `<span class="katex">${tex}</span>` },
@@ -417,28 +413,6 @@ describe("hover", () => {
       vi.advanceTimersByTime(HOVER_DELAY_MS);
       expect(requests).toHaveLength(0);
       expect(shown()).toBeNull();
-    });
-  });
-
-  describe("at the keyboard cursor", () => {
-    test("previews the link in the block under the cursor at once", () => {
-      page(`<p id="block">See<sup><a href="#fn-1">1</a></sup></p>
-        <section class="footnotes"><ol><li id="fn-1"><p>The note.</p></li></ol></section>`);
-      cursor.element = document.getElementById("block");
-
-      expect(showAtCursor()).toBe(true);
-      vi.advanceTimersByTime(0);
-
-      expect(shown()?.textContent).toContain("The note.");
-    });
-
-    test("says so when there is no link to preview", () => {
-      page(`<p id="block">No link here.</p>`);
-      cursor.element = document.getElementById("block");
-
-      expect(showAtCursor()).toBe(false);
-      cursor.element = null;
-      expect(showAtCursor()).toBe(false);
     });
   });
 

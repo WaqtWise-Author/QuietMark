@@ -321,10 +321,6 @@ export interface Selected {
   /** The document the page holds, as the app named it when it drew it. */
   doc: string | null;
   anchor: TextAnchor;
-  /** The innermost highlight the whole selection lies in, if any. */
-  within: string | null;
-  /** Where that highlight is drawn, or failing one, the selection. */
-  rect: Rect | null;
 }
 
 /**
@@ -338,23 +334,7 @@ export function describeSelection(fallback: Range | null = null): Selected | nul
   const root = body();
   const range = selectionRange(fallback);
   const anchor = root && range ? describe(buildIndex(root), range) : null;
-  if (!anchor || !range) return null;
-  const within = highlightAround(anchor.start, anchor.start + anchor.exact.length);
-  const rect = within ? rectOf(within) : toRect(range.getBoundingClientRect());
-  return { doc: state.doc, anchor, within, rect };
-}
-
-/** The innermost highlight drawn over all of `start`..`end`, if any. */
-function highlightAround(start: number, end: number): string | null {
-  const around = state.found.filter(
-    (found) => found.start <= start && end <= found.end && rectOf(found.def.id) !== null,
-  );
-  around.sort((a, b) => a.end - a.start - (b.end - b.start));
-  return around[0]?.def.id ?? null;
-}
-
-function toRect({ left, top, right, bottom }: DOMRect): Rect {
-  return { left, top, right, bottom };
+  return anchor && { doc: state.doc, anchor };
 }
 
 /**
@@ -404,12 +384,6 @@ function ancestorMarks(el: Element | null): HTMLElement[] {
     mark = mark.parentElement?.closest<HTMLElement>(`mark.${CLASS}`);
   }
   return marks;
-}
-
-/** The highlights the selection touches. */
-export function idsAtSelection(): string[] {
-  const range = selectionRange(null);
-  return range ? idsIn(range) : [];
 }
 
 /** Bring the highlight `id` into view and flash it. */

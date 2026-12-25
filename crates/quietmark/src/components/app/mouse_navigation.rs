@@ -26,8 +26,8 @@ enum NavigationDirection {
 ///
 /// The buttons reach the page rather than the window: they arrive as a
 /// `mousedown` inside the WebView, so the listener that reads them is in JS
-/// and this is the half that turns a direction into the action the menu and
-/// the keyboard already dispatch.
+/// and this is the half that turns a direction into the action the menu
+/// already dispatches.
 pub(super) fn setup_mouse_navigation(state: AppState) {
     use_hook(move || {
         spawn(async move {

@@ -1,37 +1,20 @@
-use quietmark_keybindings::{
-    presets, KeyChord, KeyContext, KeyMatchResult, KeybindingEngine, ShortcutSequence,
-};
+use quietmark_keybindings::{action_for_key, Action, Modifiers};
 
 #[test]
-fn f11_toggles_distraction_free_full_screen_from_every_preset_and_context() {
-    let sequence: ShortcutSequence = "F11".parse().unwrap();
-    let key: &KeyChord = &sequence.chords[0];
-    for bindings in [
-        presets::default_bindings(),
-        presets::vim::bindings(),
-        presets::emacs::bindings(),
-    ] {
-        for context in KeyContext::ALL {
-            let mut engine = KeybindingEngine::new(&bindings);
-            match engine.process_key(key, false, context) {
-                KeyMatchResult::Matched(action) => {
-                    assert_eq!(
-                        action.to_string(),
-                        "window.toggle_distraction_free_full_screen"
-                    );
-                }
-                other => panic!("F11 must work in {context:?}, got {other:?}"),
-            }
-        }
+fn f11_toggles_full_screen_from_the_document_and_from_the_search_field() {
+    for in_search_field in [false, true] {
+        assert_eq!(
+            action_for_key("F11", Modifiers::empty(), in_search_field),
+            Some(Action::WindowToggleDistractionFreeFullScreen)
+        );
     }
 }
 
 #[test]
-fn plain_text_in_a_search_field_still_belongs_to_the_field() {
-    let sequence: ShortcutSequence = "j".parse().unwrap();
-    let mut engine = KeybindingEngine::new(&presets::vim::bindings());
+fn escape_cancels_only_on_its_own() {
     assert_eq!(
-        engine.process_key(&sequence.chords[0], false, KeyContext::Search),
-        KeyMatchResult::NoMatch
+        action_for_key("Escape", Modifiers::empty(), false),
+        Some(Action::Cancel)
     );
+    assert_eq!(action_for_key("Escape", Modifiers::CONTROL, false), None);
 }

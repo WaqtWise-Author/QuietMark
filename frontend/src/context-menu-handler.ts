@@ -493,7 +493,7 @@ let selectionWasTheReaders = false;
  * Setup context menu event listener on the markdown viewer
  */
 export function setup(sendToRust: (data: ContextMenuData) => void): void {
-  // Clear keyboard content cursor when user switches back to mouse interaction.
+  // A click in the page lets go of the block the last right click marked.
   if (!clearCursorOnClickInitialized) {
     document.addEventListener(
       "click",
@@ -551,8 +551,7 @@ export function setup(sendToRust: (data: ContextMenuData) => void): void {
 
     // A right-click with nothing selected is about the block it landed in, so
     // the word the browser just selected is undone and the block is marked
-    // instead — the same block Ctrl+j would step to. With a selection the
-    // reader made, that selection is the subject and nothing is marked over
+    // instead. With a selection the reader made, that selection is the subject and nothing is marked over
     // it: a block highlight drawn across a few chosen words hides them.
     if (!selectionWasTheReaders) {
       window.getSelection()?.removeAllRanges();

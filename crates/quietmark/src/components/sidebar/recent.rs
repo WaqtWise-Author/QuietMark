@@ -8,13 +8,12 @@ use crate::components::sidebar::context_menu::{
     open_row_context_menu, SidebarItemKind, SidebarRowRole,
 };
 use crate::components::sidebar::row_actions::RowActions;
-use crate::state::{AppState, FocusedPanel, Group};
+use crate::state::AppState;
 use crate::visits::{Bucket, Visit, VISITS};
 
 /// The whole reading history, newest first.
 ///
-/// The palette answers "back to the last one" and the welcome page answers "what
-/// shall I read"; this is the one that answers "everything, while I keep
+/// The welcome page answers "what shall I read"; this is the one that answers "everything, while I keep
 /// looking at what I am reading" — which is why it is a face of the panel and
 /// not another screen.
 ///
@@ -27,8 +26,7 @@ pub fn RecentFace() -> Element {
     let mut revision = use_signal(|| 0u32);
     // Everything past last week arrives folded, so several years of history
     // still opens as about a dozen rows. It is held in the panel's state, not
-    // here: what is folded decides which rows are drawn, and the keyboard
-    // cursor has to walk the rows that are drawn.
+    // here, so that it is still folded after the reader looks at another face.
     use_hook(move || {
         let mut sidebar = state.sidebar.write();
         if sidebar.recent_collapsed.is_empty() {
@@ -55,11 +53,6 @@ pub fn RecentFace() -> Element {
     let _ = revision();
     let _ = state.visits_revision.read();
     let current = state.current_file();
-    let cursor = if *state.focused_panel.read() == FocusedPanel::Panel {
-        state.panel_cursor.read().clone()
-    } else {
-        None
-    };
     let now = Local::now();
     let folded_groups = state.sidebar.read().recent_collapsed.clone();
     let visits = VISITS.read();
@@ -106,13 +99,6 @@ pub fn RecentFace() -> Element {
                                         // is what makes the rest of the list
                                         // read as "before this one".
                                         class: if current.as_deref() == Some(visit.path.as_path()) { "active" },
-                                        // The day as well as the path: the
-                                        // same document under two days is two
-                                        // rows, and the cursor is on one of
-                                        // them.
-                                        class: if cursor.as_ref().is_some_and(|(group, at)| {
-                                            *group == Group::Day(bucket) && *at == visit.path
-                                        }) { "keyboard-focused" },
                                         onclick: {
                                             let path = visit.path.clone();
                                             move |_| state.open_from_panel(&path)

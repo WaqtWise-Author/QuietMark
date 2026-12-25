@@ -16,7 +16,6 @@
 @import url("./components/icon.css");
 @import url("./components/chrome-tooltip.css");
 @import url("./components/document-name.css");
-@import url("./components/matched.css");
 @import url("./components/row-hover.css");
 @import url("./components/context-menu/base.css");
 @import url("./components/context-menu/content.css");
@@ -29,7 +28,6 @@
 @import url("./components/distraction-free.css");
 @import url("./components/pinned-marks.css");
 @import url("./components/highlight-card.css");
-@import url("./components/palette.css");
 @import url("./components/action-feedback.css");
 
 /* Left sidebar */
@@ -53,7 +51,6 @@
 @import url("./components/preferences/theme-cards.css");
 @import url("./components/preferences/slider-input.css");
 @import url("./components/preferences/about.css");
-@import url("./components/preferences/keybindings.css");
 @import url("./components/preferences/typography.css");
 @import url("./components/mermaid-window.css");
 @import url("./components/math-window.css");

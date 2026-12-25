@@ -13,7 +13,7 @@ categories = ["os", "network-programming"]
 # spelled in config.json, so the protocol borrows those types rather than
 # keeping copies that could drift. They live in a leaf crate of their own so
 # that borrowing them does not pull the configuration (and through it the
-# Markdown pipeline and the keybindings) into the dependency graph.
+# Markdown pipeline) into the dependency graph.
 quietmark-types.workspace = true
 interprocess = "2.4"
 serde.workspace = true

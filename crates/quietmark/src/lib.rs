@@ -9,8 +9,6 @@ mod components;
 mod config;
 mod document_link;
 mod events;
-mod files;
-mod fuzzy;
 mod highlight_color;
 mod highlights;
 mod history;
@@ -98,7 +96,7 @@ pub fn run(invocation: cli::CliInvocation) -> RunResult {
     cache::clear_stale_webview_cache_if_needed();
 
     // Pick up edits made to config.json outside the preferences window
-    config::watch_config_files();
+    config::watch_config_file();
 
     // let menu = menu::build_menu();
 

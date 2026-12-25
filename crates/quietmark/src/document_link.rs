@@ -1,6 +1,6 @@
 //! Opening a link to another Markdown document, as written in the source
 //! (`./other.md#section`), from any entry point: a click on the rendered
-//! link, or the keyboard cursor's open-link action.
+//! link, or the context menu's open-link item.
 
 use std::path::Path;
 
@@ -40,9 +40,7 @@ pub fn open_document_link(
     // so the scroll happens right away instead of after the next render.
     // The open file may have been recorded through a symlink, so compare
     // canonical paths.
-    let current_canonical = current_file
-        .canonicalize()
-        .unwrap_or_else(|_| current_file.to_path_buf());
+    let current_canonical = crate::utils::paths::canonical_key(current_file);
     if matches!(how, LinkOpen::Here { .. }) && canonical_path == current_canonical {
         if let Some(fragment) = fragment {
             let _ = document::eval(&scroll_to_heading_js(&fragment));

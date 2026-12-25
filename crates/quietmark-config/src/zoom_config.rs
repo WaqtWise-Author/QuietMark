@@ -18,7 +18,7 @@ pub const ZOOM_STEP: f64 = 0.1;
 /// Snap to the nearest 0.1 step and clamp into `[min, max]`.
 ///
 /// Snapping prevents precision drift from repeated zoom in/out steps, so the
-/// level stays on the same grid the menu and keybinding actions move along.
+/// level stays on the same grid the menu moves along.
 fn normalize_zoom(zoom: f64, min: f64, max: f64) -> f64 {
     if !zoom.is_finite() {
         return DEFAULT_ZOOM_LEVEL;

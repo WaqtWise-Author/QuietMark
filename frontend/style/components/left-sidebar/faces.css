@@ -221,16 +221,11 @@
   outline-offset: -2px;
 }
 
-.left-sidebar-tree-node-content.keyboard-focused .left-sidebar-row-action {
-  display: flex;
-  opacity: 1;
-}
-
 /* Keep one entry to the actions in the tab sequence at rest: the first of
    them, unseen, taking no room and no press. Said only of a row at rest, so
-   that no other rule has to take it back — a row that is pointed at, focused
-   or under the keyboard's cursor lays every one of them out side by side. */
-.left-sidebar-tree-node-content:not(:hover, :focus-within, .keyboard-focused)
+   that no other rule has to take it back — a row that is pointed at or
+   focused lays every one of them out side by side. */
+.left-sidebar-tree-node-content:not(:hover, :focus-within)
   .left-sidebar-row-action:first-child:not(.left-sidebar-row-action-shown) {
   display: flex;
   position: absolute;

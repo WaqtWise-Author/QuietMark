@@ -3,12 +3,11 @@ mod drag_drop_overlay;
 mod drop_handlers;
 mod full_screen;
 mod goto_listener;
-mod keybinding_engine;
+mod keyboard;
 mod listeners;
 mod mouse_navigation;
 mod ready_reporter;
 mod selection_listener;
-mod shortcut_overlay;
 mod wheel_zoom;
 
 use dioxus::desktop::tao::dpi::{LogicalPosition, LogicalSize};
@@ -37,15 +36,11 @@ use capture_listener::setup_capture_listener;
 use drag_drop_overlay::DragDropOverlay;
 use drop_handlers::handle_dropped_files;
 use goto_listener::setup_goto_listener;
-use keybinding_engine::setup_keybinding_engine;
+use keyboard::setup_keyboard;
 use listeners::setup_window_listeners;
 use mouse_navigation::setup_mouse_navigation;
 use ready_reporter::setup_ready_reporter;
 use selection_listener::setup_selection_listener;
-use shortcut_overlay::{
-    build_shortcut_help_items, close_shortcut_overlay, split_shortcut_help_columns,
-    ShortcutHelpOverlay, ShortcutOverlayVisibility,
-};
 
 #[component]
 pub fn App(
@@ -157,11 +152,8 @@ pub fn App(
     // Setup search handlers at App level (window-wide feature)
     use_search_handler(state);
 
-    // Toggle for keyboard shortcut help overlay (which-key style)
-    let shortcut_overlay_visibility = use_signal(|| ShortcutOverlayVisibility::Hidden);
-
-    // Set up keybinding engine (keyboard shortcut processing)
-    setup_keybinding_engine(state, shortcut_overlay_visibility);
+    // The keyboard shortcuts, which the page hears first.
+    setup_keyboard(state);
 
     // The mouse's side buttons, which reach the history through the page.
     setup_mouse_navigation(state);
@@ -278,8 +270,8 @@ pub fn App(
         crate::window::close_child_windows_for_parent(window_id);
     });
 
-    // Hover state for overlay sidebars is stored in AppState
-    // so that dispatcher.rs (keybinding focus actions) can access it.
+    // Kept in AppState, because what puts the panel away (Escape, opening a
+    // document, full screen) is said there.
     let mut left_hover_active = state.left_hover_active;
     // Generation counter for auto-hide timer cancellation
     let mut left_hide_gen = use_signal(|| 0u32);
@@ -329,25 +321,11 @@ pub fn App(
 
     // The width has the last word on what is drawn beside the document. The
     // panel's own choice is untouched by it, so widening the window brings a
-    // panel back exactly as it was left; a panel folded with Cmd+B stays
+    // panel back exactly as it was left; a panel the reader folded stays
     // folded, because that was intent rather than a consequence of width.
     let chrome = use_memo(move || state.visible_chrome());
     let rail_visible = use_memo(move || chrome().rail);
     let left_pinned = state.sidebar.read().pinned && chrome().panel;
-
-    let focused_panel = *state.focused_panel.read();
-    let focused_context = focused_panel.key_context();
-    let shortcut_help_columns = if !matches!(
-        *shortcut_overlay_visibility.read(),
-        ShortcutOverlayVisibility::Hidden
-    ) {
-        split_shortcut_help_columns(
-            build_shortcut_help_items(focused_context),
-            state.size.read().width,
-        )
-    } else {
-        Vec::new()
-    };
 
     rsx! {
         div {
@@ -499,20 +477,6 @@ pub fn App(
                 DragDropOverlay {}
             }
 
-            if !matches!(
-                *shortcut_overlay_visibility.read(),
-                ShortcutOverlayVisibility::Hidden
-            ) {
-                ShortcutHelpOverlay {
-                    columns: shortcut_help_columns,
-                    is_closing: matches!(
-                        *shortcut_overlay_visibility.read(),
-                        ShortcutOverlayVisibility::Closing
-                    ),
-                    on_close: move |_| close_shortcut_overlay(shortcut_overlay_visibility),
-                }
-            }
-
             // Content context menu (rendered at App level to prevent FileViewer re-renders)
             if let Some(menu_state) = CONTENT_CONTEXT_MENU.read().as_ref() {
                 ContentContextMenu {
@@ -533,13 +497,6 @@ pub fn App(
             // root, outside the watcher-keyed file tree, so refresh-driven
             // remounts of the tree can no longer unmount an open menu).
             SidebarContextMenuHost {}
-
-            // The palette sits above everything, including the panel: it is
-            // opened over whatever is being read and closes back onto it.
-            // Mounted only while open, so it always opens on a clear query.
-            if *state.palette_open.read() {
-                crate::components::palette::Palette {}
-            }
         }
     }
 }

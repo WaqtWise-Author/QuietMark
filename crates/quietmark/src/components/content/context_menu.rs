@@ -19,7 +19,7 @@ use super::context_menu_state::ContentContextMenuState;
 use crate::components::context_menu::{ContextMenuItem, ContextMenuSeparator};
 use crate::components::icon::IconName;
 use crate::keybindings::dispatcher::dispatch_action;
-use crate::keybindings::{shortcut_hint_for_context_action, Action, KeyContext};
+use crate::keybindings::{shortcut_hint, Action};
 use crate::utils::source_lines::format_location;
 use crate::utils::task::spawn_detached;
 use copy_as::CopyAsSubmenu;
@@ -53,7 +53,6 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
         current_file,
         base_dir: _,
     } = menu;
-    let shortcut = |action| shortcut_hint_for_context_action(KeyContext::Content, action);
     let state = use_context::<crate::state::AppState>();
 
     // Extract copyable source from context (code blocks, mermaid, math)
@@ -133,7 +132,6 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
             if let Some(code_content) = copy_code_source.clone() {
                 CopyItem {
                     label: t!("context_menu.copy_code").to_string(),
-                    shortcut: shortcut("clipboard.copy_code"),
                     text: code_content,
                     on_close,
                 }
@@ -143,7 +141,6 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
             if let Some(tsv) = table_tsv.clone() {
                 CopyItem {
                     label: t!("context_menu.copy_table").to_string(),
-                    shortcut: shortcut("clipboard.copy_table_as_tsv"),
                     text: tsv,
                     on_close,
                 }
@@ -153,7 +150,6 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
             if let Some((ref src, _)) = image_info {
                 ContextMenuItem {
                     label: t!("context_menu.copy_image").to_string(),
-                    shortcut: shortcut("clipboard.copy_image"),
                     icon: Some(IconName::Photo),
                     on_click: {
                         let on_close = on_close;
@@ -173,7 +169,6 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
             if is_special_block {
                 ContextMenuItem {
                     label: t!("context_menu.copy_image").to_string(),
-                    shortcut: shortcut("clipboard.copy_image"),
                     icon: Some(IconName::Photo),
                     on_click: {
                         let on_close = on_close;
@@ -187,7 +182,6 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
 
             ContextMenuItem {
                 label: t!("context_menu.copy_document_content").to_string(),
-                shortcut: shortcut("clipboard.copy_document_content"),
                 icon: Some(IconName::File),
                 disabled: state.document.read().is_empty(),
                 on_click: move |_| {
@@ -200,7 +194,6 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
             if let Some(row) = copy_path {
                 CopyItem {
                     label: row.label,
-                    shortcut: shortcut(row.action),
                     text: row.value,
                     on_close,
                 }
@@ -361,7 +354,7 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
     }
 }
 
-/// A row that runs `action` as its key binding would, showing that binding.
+/// A row that runs `action`, showing the shortcut that would too.
 #[component]
 fn ActionItem(
     #[props(into)] label: String,
@@ -373,7 +366,7 @@ fn ActionItem(
     rsx! {
         ContextMenuItem {
             label,
-            shortcut: shortcut_hint_for_context_action(KeyContext::Content, &action.to_string()),
+            shortcut: shortcut_hint(action),
             icon: Some(icon),
             on_click: move |_| {
                 dispatch_action(&action, state);
@@ -385,16 +378,10 @@ fn ActionItem(
 
 /// A row that puts `text` on the clipboard and says so.
 #[component]
-fn CopyItem(
-    #[props(into)] label: String,
-    shortcut: Option<String>,
-    text: String,
-    on_close: EventHandler<()>,
-) -> Element {
+fn CopyItem(#[props(into)] label: String, text: String, on_close: EventHandler<()>) -> Element {
     rsx! {
         ContextMenuItem {
             label,
-            shortcut,
             icon: Some(IconName::Copy),
             on_click: move |_| {
                 crate::utils::clipboard::copy_text(&text);
@@ -462,8 +449,6 @@ fn markdown_to_copy(file: &Path, start: u32, end: u32, selected_text: &str) -> O
 struct CopyPathRow {
     label: String,
     value: String,
-    /// The action whose shortcut the row shows.
-    action: &'static str,
 }
 
 fn copy_path_row(
@@ -481,17 +466,14 @@ fn copy_path_row(
             )
             .into_owned(),
             value: format_location(file, start, end),
-            action: "clipboard.copy_file_path_with_range",
         },
         (Some(line), _) => CopyPathRow {
             label: t!("context_menu.copy_path_with_line", line = line).into_owned(),
             value: format_location(file, line, line),
-            action: "clipboard.copy_file_path_with_line",
         },
         (None, _) => CopyPathRow {
             label: t!("context_menu.copy_path").into_owned(),
             value: file.display().to_string(),
-            action: "clipboard.copy_file_path",
         },
     };
     Some(row)
@@ -508,11 +490,10 @@ fn exec_edit_command(command: &'static str) {
 mod tests {
     use super::*;
 
-    fn row(label: &str, value: &str, action: &'static str) -> Option<CopyPathRow> {
+    fn row(label: &str, value: &str) -> Option<CopyPathRow> {
         Some(CopyPathRow {
             label: label.to_string(),
             value: value.to_string(),
-            action,
         })
     }
 
@@ -559,21 +540,13 @@ mod tests {
     fn a_range_of_lines_is_copied_with_the_path() {
         assert_eq!(
             copy_path_row(Some(Path::new("/a/b.md")), Some(3), Some(5)),
-            row(
-                "Copy Path with Range (3-5)",
-                "/a/b.md:3-5",
-                "clipboard.copy_file_path_with_range"
-            )
+            row("Copy Path with Range (3-5)", "/a/b.md:3-5",)
         );
     }
 
     #[test]
     fn a_single_line_is_copied_with_the_path() {
-        let expected = row(
-            "Copy Path with Line (3)",
-            "/a/b.md:3",
-            "clipboard.copy_file_path_with_line",
-        );
+        let expected = row("Copy Path with Line (3)", "/a/b.md:3");
         assert_eq!(
             copy_path_row(Some(Path::new("/a/b.md")), Some(3), Some(3)),
             expected
@@ -586,7 +559,7 @@ mod tests {
 
     #[test]
     fn without_a_line_the_path_alone_is_copied() {
-        let expected = row("Copy Path", "/a/b.md", "clipboard.copy_file_path");
+        let expected = row("Copy Path", "/a/b.md");
         assert_eq!(
             copy_path_row(Some(Path::new("/a/b.md")), None, None),
             expected

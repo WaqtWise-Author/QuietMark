@@ -6,6 +6,7 @@ use crate::images::{inline_srcset, resolved_image_src, DeferredImages};
 use crate::links::{link_target_exists, local_link, make_document_link};
 use crate::rewrite::{rewrite, Interrupted};
 use crate::sanitize::{is_unsafe_attribute, is_unsafe_element};
+use crate::urls::attribute_text;
 use crate::{DeferredImage, ImageResolution, RawHtml};
 
 /// Post-process HTML with lol_html.
@@ -69,6 +70,7 @@ pub(super) fn post_process_html_tags(
     let settings = settings
         .append_element_content_handler(element!("img[src]", |el| {
             if let Some(src) = el.get_attribute("src") {
+                let src = attribute_text(&src);
                 if let Some(resolved) =
                     resolved_image_src(&src, &canonical_base, resolution, &collected)
                 {
@@ -82,6 +84,7 @@ pub(super) fn post_process_html_tags(
         // or that theme shows nothing.
         .append_element_content_handler(element!("img[srcset], source[srcset]", |el| {
             if let Some(srcset) = el.get_attribute("srcset") {
+                let srcset = attribute_text(&srcset);
                 match inline_srcset(&srcset, &canonical_base, resolution, &collected) {
                     // Nothing is left to pick from, so the attribute
                     // has to go rather than stay empty: an `<img>`
@@ -90,7 +93,10 @@ pub(super) fn post_process_html_tags(
                     Some(inlined) if inlined.is_empty() => {
                         el.remove_attribute("srcset");
                     }
-                    Some(inlined) => el.set_attribute("srcset", &inlined)?,
+                    Some(inlined) => el.set_attribute(
+                        "srcset",
+                        &html_escape::encode_double_quoted_attribute(&inlined),
+                    )?,
                     None => {}
                 }
             }
@@ -101,6 +107,7 @@ pub(super) fn post_process_html_tags(
             let Some(href) = el.get_attribute("href") else {
                 return Ok(());
             };
+            let href = attribute_text(&href);
             // A link that is only a fragment, or that addresses something
             // other than a file, stays an anchor.
             let Some(local) = local_link(&href) else {
@@ -185,6 +192,55 @@ mod tests {
 
         assert!(html.contains(r#"src="//host/share/a.png""#), "{html}");
         assert!(html.contains(r#"class="md-link""#), "{html}");
+    }
+
+    /// The same file however its name had to be written to be a target:
+    /// spaces and letters outside ASCII percent-encoded, `&` as an entity.
+    #[test]
+    fn a_file_is_found_by_every_spelling_of_its_name() {
+        let temp = TempDir::new().unwrap();
+        for name in ["my photo", "صورة", "a&b", "100%20", "UPPER"] {
+            fs::write(temp.path().join(format!("{name}.PNG")), [0x89]).unwrap();
+            fs::write(temp.path().join(format!("{name}.MD")), "").unwrap();
+        }
+
+        for name in [
+            "my photo",
+            "my%20photo",
+            "صورة",
+            "%D8%B5%D9%88%D8%B1%D8%A9",
+            "a&b",
+            "a&amp;b",
+            "a%26b",
+            "100%20",
+            "UPPER",
+        ] {
+            let image = post_process(&format!(r#"<img src="{name}.PNG">"#), temp.path());
+            assert!(image.contains("data:image/png;base64,"), "{image}");
+            let link = post_process(&format!(r#"<a href="{name}.MD#x">l</a>"#), temp.path());
+            assert!(link.contains(r#"class="md-link""#), "{link}");
+        }
+        let gone = post_process(r#"<a href="no%20file.md">l</a>"#, temp.path());
+        assert!(gone.contains("md-link-missing"), "{gone}");
+    }
+
+    /// What the page hands back to the app has to be the name itself, or the
+    /// link would look right and open nothing.
+    #[test]
+    fn a_link_keeps_saying_the_same_name_once_rewritten() {
+        let temp = TempDir::new().unwrap();
+        let html = post_process(r#"<a href="a&amp;copy.md">l</a>"#, temp.path());
+        assert!(html.contains(r#"data-md-link="a&amp;copy.md""#), "{html}");
+    }
+
+    /// Neither spelling of an address on another computer is a file here.
+    #[test]
+    fn an_encoded_address_on_another_machine_is_not_looked_for() {
+        let temp = TempDir::new().unwrap();
+        for src in ["%2F/host/share/a.png", "&#47;/host/share/a.png"] {
+            let html = post_process(&format!(r#"<img src="{src}">"#), temp.path());
+            assert!(html.contains(src), "{html}");
+        }
     }
 
     /// Relative paths that traverse up the directory tree (e.g. `../`) are resolved

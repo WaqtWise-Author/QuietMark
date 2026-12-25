@@ -1,86 +1,21 @@
 import { describe, test, expect } from "vitest";
-import { inputMethodHasKey, shouldSwallowReservedKey } from "./keyboard-interceptor";
+import { inputMethodHasKey, isEditingShortcut } from "./keyboard-interceptor";
 
-// ============================================================================
-// shouldSwallowReservedKey
-// ============================================================================
+describe("isEditingShortcut", () => {
+  const ctrl = (key: string, held: { metaKey?: boolean; altKey?: boolean } = {}) =>
+    isEditingShortcut({ key, ctrlKey: true, metaKey: false, altKey: false, ...held });
 
-const NONE: ReadonlySet<string> = new Set();
-
-/** Build a decision input with sensible defaults for the fields under test. */
-function decision(overrides: {
-  key: string;
-  ctrlKey?: boolean;
-  metaKey?: boolean;
-  altKey?: boolean;
-  boundPrimaryKeys?: ReadonlySet<string>;
-}) {
-  return {
-    key: overrides.key,
-    ctrlKey: overrides.ctrlKey ?? false,
-    metaKey: overrides.metaKey ?? false,
-    altKey: overrides.altKey ?? false,
-    boundPrimaryKeys: overrides.boundPrimaryKeys ?? NONE,
-  };
-}
-
-describe("shouldSwallowReservedKey", () => {
-  test("Windows Ctrl+C is reserved when unbound", () => {
-    expect(shouldSwallowReservedKey(decision({ key: "c", ctrlKey: true }))).toBe(true);
+  test.each(["c", "v", "x", "a", "C"])("Ctrl+%s is left to the browser", (key) => {
+    expect(ctrl(key)).toBe(true);
   });
 
-  test("Windows Ctrl+X is NOT swallowed when bound by config", () => {
-    // Emacs binds the Ctrl+x prefix; the config override must let it through.
-    expect(
-      shouldSwallowReservedKey(
-        decision({
-          key: "x",
-          ctrlKey: true,
-          boundPrimaryKeys: new Set(["x", "v", "c"]),
-        }),
-      ),
-    ).toBe(false);
-  });
-
-  test("Windows Ctrl+V (bound, later chord) is NOT swallowed", () => {
-    expect(
-      shouldSwallowReservedKey(
-        decision({
-          key: "v",
-          ctrlKey: true,
-          boundPrimaryKeys: new Set(["v"]),
-        }),
-      ),
-    ).toBe(false);
-  });
-
-  test("Windows uppercase key is matched case-insensitively", () => {
-    expect(shouldSwallowReservedKey(decision({ key: "C", ctrlKey: true }))).toBe(true);
-  });
-
-  test("Super/Windows key alone is never swallowed", () => {
-    // The Windows key reads as metaKey on Windows (the secondary modifier).
-    expect(shouldSwallowReservedKey(decision({ key: "c", metaKey: true }))).toBe(false);
-  });
-
-  test("Windows Ctrl+Meta (secondary also held) is not swallowed", () => {
-    expect(shouldSwallowReservedKey(decision({ key: "c", ctrlKey: true, metaKey: true }))).toBe(
+  test("another letter, or another modifier, is not an editing shortcut", () => {
+    expect(ctrl("f")).toBe(false);
+    expect(ctrl("c", { metaKey: true })).toBe(false);
+    expect(ctrl("v", { altKey: true })).toBe(false);
+    expect(isEditingShortcut({ key: "c", ctrlKey: false, metaKey: false, altKey: false })).toBe(
       false,
     );
-  });
-
-  test("primary+Alt is not swallowed (Alt escapes the reserved gate)", () => {
-    expect(shouldSwallowReservedKey(decision({ key: "v", ctrlKey: true, altKey: true }))).toBe(
-      false,
-    );
-  });
-
-  test("non-reserved primary+letter is not swallowed", () => {
-    expect(shouldSwallowReservedKey(decision({ key: "n", ctrlKey: true }))).toBe(false);
-  });
-
-  test("reserved letter without the primary modifier is not swallowed", () => {
-    expect(shouldSwallowReservedKey(decision({ key: "c" }))).toBe(false);
   });
 });
 
@@ -100,7 +35,7 @@ function keystroke(overrides: Partial<Parameters<typeof inputMethodHasKey>[0]> =
 }
 
 describe("inputMethodHasKey", () => {
-  test("an ordinary keystroke is the keybindings'", () => {
+  test("an ordinary keystroke is the shortcuts'", () => {
     expect(inputMethodHasKey(keystroke())).toBe(false);
   });
 
@@ -114,10 +49,10 @@ describe("inputMethodHasKey", () => {
     expect(inputMethodHasKey(keystroke({ keyCode: 229, editable: true }))).toBe(true);
   });
 
-  test("229 over the document is still the keybindings'", () => {
+  test("229 over the document is still the shortcuts'", () => {
     // Some input methods report it for every key while they are selected, and
     // there is nothing to compose into here. Reading it would take every
-    // keystroke in the window away from the bindings.
+    // keystroke in the window away from the shortcuts.
     expect(inputMethodHasKey(keystroke({ keyCode: 229 }))).toBe(false);
   });
 });

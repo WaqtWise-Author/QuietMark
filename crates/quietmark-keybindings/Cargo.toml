@@ -1,21 +1,12 @@
 [package]
 publish = false
 name = "quietmark-keybindings"
-description = "QuietMark's keybinding model: shortcut parsing, binding sets, presets, and the sequence-matching engine"
+description = "QuietMark's keyboard shortcuts: the fixed set of keys and the actions they run"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
 keywords = ["keybindings", "shortcuts", "keyboard", "gui"]
-categories = ["gui", "config"]
+categories = ["gui"]
 
 [dependencies]
-# The same crate Dioxus and muda re-export their `Key`, `Code` and
-# `Modifiers` from, so chords built here compare equal to the app's events.
 keyboard-types.workspace = true
-serde.workspace = true
-serde_json.workspace = true
-thiserror.workspace = true
-toml_edit.workspace = true
-
-[dev-dependencies]
-indoc.workspace = true

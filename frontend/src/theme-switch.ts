@@ -3,8 +3,22 @@ import { applyPictureTheme } from "./picture-theme";
 import { type Theme, currentTheme, isDarkTheme, paintPageTheme } from "./theme";
 import * as viewportQueue from "./viewport-queue";
 
-/** Switch the theme the document is read in. */
+/**
+ * Theme that was active before `preparePrint()` switched to light,
+ * or null when no print is in progress (or the theme was already light).
+ */
+let printSavedTheme: Theme | null = null;
+
+/**
+ * Switch the theme the document is read in. One chosen while a print is under
+ * way is what the page keeps when it is over.
+ */
 export function setCurrentTheme(theme: Theme): void {
+  printSavedTheme = null;
+  paint(theme);
+}
+
+function paint(theme: Theme): void {
   paintPageTheme(theme);
   // The stylesheet repaints on the attribute alone, diagrams included: they
   // name their colours as CSS variables. Theme-aware pictures do not, because
@@ -16,12 +30,6 @@ export function setCurrentTheme(theme: Theme): void {
 }
 
 /**
- * Theme that was active before `preparePrint()` switched to light,
- * or null when no print is in progress (or the theme was already light).
- */
-let printSavedTheme: Theme | null = null;
-
-/**
  * Force the light theme for printing, and draw everything first.
  *
  * Printed output must always be light-on-white regardless of the UI theme.
@@ -30,19 +38,38 @@ let printSavedTheme: Theme | null = null;
  * can do it: the caller awaits this promise before opening the dialog,
  * whereas a `beforeprint` listener cannot delay the capture.
  */
-export async function preparePrint(): Promise<void> {
+async function preparePrint(): Promise<void> {
   if (isDarkTheme(currentTheme())) {
-    printSavedTheme = currentTheme();
-    setCurrentTheme("light");
+    const theme = currentTheme();
+    // The same reading theme by day.
+    paint(theme.replace(/^dark/, "light"));
+    printSavedTheme = theme;
   }
   await viewportQueue.flush();
 }
 
 /** Restore the theme that was active before `preparePrint()`. */
-export function restorePrint(): void {
-  if (printSavedTheme === null) {
-    return;
+function restorePrint(): void {
+  if (printSavedTheme !== null) {
+    setCurrentTheme(printSavedTheme);
   }
-  setCurrentTheme(printSavedTheme);
-  printSavedTheme = null;
+}
+
+/** How long embedded frames get to hear of the theme they are printed in. */
+const FRAMES_REPAINT_MS = 50;
+
+/**
+ * Print the document. The page is light for as long as the dialog is open,
+ * since the dialog draws it again whenever a setting in it changes, and goes
+ * back to its own theme when the dialog is put away.
+ */
+export async function printDocument(): Promise<void> {
+  try {
+    await preparePrint();
+    await new Promise((resolve) => setTimeout(resolve, FRAMES_REPAINT_MS));
+  } catch (error) {
+    console.error("Print preparation failed:", error);
+  }
+  window.addEventListener("afterprint", restorePrint, { once: true });
+  window.print();
 }

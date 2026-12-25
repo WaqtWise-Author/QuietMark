@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { down, up, pageDown, halfPageUp, reset } from "./scroll-controller";
+import { down, up, pageDown, pageUp, reset } from "./scroll-controller";
 
 describe("document scrolling", () => {
   let content: HTMLElement;
@@ -23,9 +23,9 @@ describe("document scrolling", () => {
   });
   test("page keys use the viewport height", () => {
     pageDown();
-    halfPageUp();
+    pageUp();
     expect(content.scrollBy).toHaveBeenNthCalledWith(1, { top: 800, behavior: "smooth" });
-    expect(content.scrollBy).toHaveBeenNthCalledWith(2, { top: -400, behavior: "smooth" });
+    expect(content.scrollBy).toHaveBeenNthCalledWith(2, { top: -800, behavior: "smooth" });
   });
   test("replacing the document resets immediately", () => {
     reset();
@@ -37,7 +37,7 @@ describe("document scrolling", () => {
       down();
       up();
       pageDown();
-      halfPageUp();
+      pageUp();
       reset();
     }).not.toThrow();
   });

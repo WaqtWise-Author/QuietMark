@@ -3,8 +3,8 @@
 //! A reader loses nothing by closing a document, so "open" was never a state
 //! worth keeping — the only thing that turns out to matter is what was read
 //! and how recently. That is this list, and it is the one behind every way
-//! the interface offers to go back: the palette's resting state, the list
-//! dropped from the breadcrumb, the panel's history face, and the welcome page.
+//! the interface offers to go back: the list dropped
+//! from the breadcrumb, the panel's history face, and the welcome page.
 //!
 //! Grouping coarsens with age. The last few days are worth separating by day;
 //! a year ago, the month is as fine as anyone needs, and a year before that,
@@ -191,7 +191,7 @@ pub fn last_read_under(dir: &Path) -> Option<DateTime<Local>> {
 /// The list itself keeps a visit per day, because what was read yesterday is
 /// a fact about yesterday that reading it again today cannot change. The
 /// windows that group by day want exactly that. The ones that are about
-/// *documents* — the palette, the trace in the margin — want the other
+/// *documents*, like the trace in the margin, want the other
 /// reading: the same document on two days is one answer to "where have I
 /// been", not two.
 pub fn documents(visits: &[Visit]) -> impl Iterator<Item = &Visit> {
@@ -199,32 +199,6 @@ pub fn documents(visits: &[Visit]) -> impl Iterator<Item = &Visit> {
     visits
         .iter()
         .filter(move |visit| seen.insert(visit.path.as_path()))
-}
-
-/// The documents answering a query, best first, and at most `cap` of them.
-///
-/// The rule is [`crate::fuzzy`]'s, which is every list's: every term has to
-/// appear, in any order, and a term's characters need only appear in order —
-/// so `gd` finds `guide.md` and `guide quietmark` finds `~/quietmark/docs/guide.md`.
-/// The whole path is the haystack, not the name alone.
-///
-/// Ranked rather than merely filtered, because a fuzzy query answers with far
-/// more than a literal one did: the answer has to be the first row rather
-/// than somewhere among the rows. Documents that score the same keep the
-/// order they came in, which is newest first.
-///
-/// `except` is dropped before the ranking rather than after it, so a caller
-/// that leaves out the document it is already showing still gets `cap` rows.
-pub fn ranked<'a>(
-    visits: &'a [Visit],
-    query: &crate::fuzzy::Query,
-    cap: usize,
-    except: Option<&Path>,
-) -> Vec<&'a Visit> {
-    let ranked = documents(visits)
-        .filter(|visit| Some(visit.path.as_path()) != except)
-        .filter_map(|visit| Some((query.rank_path(&visit.path)?, visit)));
-    crate::fuzzy::best(ranked, cap)
 }
 
 /// The visit list, newest first.
@@ -654,118 +628,5 @@ mod tests {
         assert_eq!(Bucket::LastWeek.heading(), "Last week");
         assert_eq!(Bucket::Month(2026, 3).heading(), "2026-03");
         assert_eq!(Bucket::Year(2024).heading(), "2024");
-    }
-
-    // === ranked(): one rule for the palette and every other list ===
-
-    fn found(visits: &[Visit], query: &str) -> Vec<String> {
-        ranked(visits, &crate::fuzzy::Query::new(query), usize::MAX, None)
-            .iter()
-            .map(|visit| crate::utils::paths::short_name(&visit.path))
-            .collect()
-    }
-
-    #[test]
-    fn an_empty_query_keeps_everything() {
-        let visits = vec![
-            Visit::new("/notes/guide.md", at(2026, 4, 16)),
-            Visit::new("/notes/spec.md", at(2026, 4, 15)),
-        ];
-        assert_eq!(found(&visits, "").len(), 2);
-        assert_eq!(found(&visits, "   ").len(), 2);
-    }
-
-    #[test]
-    fn case_is_smart_and_the_whole_path_is_the_haystack() {
-        let visits = vec![Visit::new(
-            "/home/reader/QuietMark/docs/Guide.md",
-            at(2026, 4, 16),
-        )];
-        assert_eq!(found(&visits, "guide").len(), 1);
-        assert_eq!(found(&visits, "docs/").len(), 1);
-        assert_eq!(
-            found(&visits, "QUIETMARK").len(),
-            0,
-            "a capital means a capital"
-        );
-        assert_eq!(found(&visits, "quietmark").len(), 1);
-        // Fuzzy matching can span components: read(er), (Quiet)M(ark), (Guid)e.
-        assert_eq!(found(&visits, "readme").len(), 1);
-        assert!(found(&visits, "'readme").is_empty());
-        assert!(found(&visits, "zzz").is_empty());
-    }
-
-    #[test]
-    fn every_term_must_appear_in_any_order() {
-        let visits = vec![Visit::new(
-            "/home/reader/quietmark/docs/guide.md",
-            at(2026, 4, 16),
-        )];
-        assert_eq!(found(&visits, "guide quietmark").len(), 1);
-        assert_eq!(found(&visits, "quietmark guide").len(), 1);
-        assert_eq!(found(&visits, "gd").len(), 1);
-        assert!(found(&visits, "guide missing").is_empty());
-    }
-
-    #[test]
-    fn an_unnarrowed_list_is_newest_first_whatever_the_paths_are_like() {
-        // Nothing was asked, so nothing — length included — may reorder it:
-        // the palette opens on this list and the row under the cursor is
-        // meant to be the document read before the one on screen.
-        let visits = vec![
-            Visit::new("/notes/a-long-name-indeed.md", at(2026, 4, 16)),
-            Visit::new("/n/b.md", at(2026, 4, 15)),
-        ];
-        assert_eq!(
-            found(&visits, ""),
-            vec!["notes/a-long-name-indeed.md", "n/b.md"]
-        );
-    }
-
-    #[test]
-    fn documents_that_score_alike_stay_newest_first() {
-        let visits = vec![
-            Visit::new("/notes/b.md", at(2026, 4, 16)),
-            Visit::new("/notes/a.md", at(2026, 4, 15)),
-            Visit::new("/other/c.md", at(2026, 4, 14)),
-        ];
-        assert_eq!(found(&visits, "notes"), vec!["notes/b.md", "notes/a.md"]);
-    }
-
-    #[test]
-    fn the_closest_match_comes_first_however_old_it_is() {
-        let visits = vec![
-            Visit::new("/notes/g-u-i-d-e-lines.md", at(2026, 4, 16)),
-            Visit::new("/notes/guide.md", at(2026, 4, 15)),
-        ];
-        assert_eq!(found(&visits, "guide").first().unwrap(), "notes/guide.md");
-    }
-
-    #[test]
-    fn a_ranked_list_is_cut_to_what_was_asked_for() {
-        let visits = vec![
-            Visit::new("/notes/a.md", at(2026, 4, 16)),
-            Visit::new("/notes/b.md", at(2026, 4, 15)),
-        ];
-        assert_eq!(
-            ranked(&visits, &crate::fuzzy::Query::new("notes"), 1, None).len(),
-            1
-        );
-    }
-
-    #[test]
-    fn what_a_caller_is_already_showing_is_left_out() {
-        let visits = vec![
-            Visit::new("/notes/a.md", at(2026, 4, 16)),
-            Visit::new("/notes/b.md", at(2026, 4, 15)),
-        ];
-        let found = ranked(
-            &visits,
-            &crate::fuzzy::Query::new("notes"),
-            usize::MAX,
-            Some(Path::new("/notes/a.md")),
-        );
-
-        assert_eq!(found, vec![&visits[1]]);
     }
 }

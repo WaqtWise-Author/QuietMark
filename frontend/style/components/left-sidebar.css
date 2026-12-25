@@ -22,12 +22,6 @@
   transition: none; /* Disable transition during resize */
 }
 
-/* Which panel the keyboard is in — shown only while navigating by key. The
-   ring is the card's own edge, thickened. */
-.keyboard-navigating .left-sidebar.panel-focused {
-  box-shadow: inset 0 0 0 2px var(--beam-a);
-}
-
 /* Inner wrapper with zoom applied. It is also what the rows measure
    themselves against — see `.left-sidebar-row-when`. */
 .left-sidebar-inner {
@@ -252,26 +246,6 @@
   opacity: var(--opacity-secondary);
 }
 
-/* ========================================
-   Left Sidebar Keyboard Cursor Highlight
-   ======================================== */
-
-/* Where the keyboard is, as opposed to what is being read: a bar at the row's
-   edge, the same mark the rail uses for the face it is on.
-
-   The bar alone, with no ground of its own. The row that is current says so
-   with its ground, and a cursor that also filled the row said the same thing
-   in the same way — so a cursor resting anywhere read as the open document,
-   and the open document lost its mark the moment the cursor arrived on it.
-   One state per device: ground means "this is what is on screen", the bar
-   means "this is where the keys will land", and a row that is both wears
-   both. */
-.left-sidebar-tree-node.keyboard-focused > .left-sidebar-tree-node-content,
-.left-sidebar-tree-node-content.keyboard-focused {
-  opacity: 1;
-  box-shadow: inset 3px 0 0 var(--beam-b);
-}
-
 /* Overlay mode: the same card, full height, floating over the page. */
 .sidebar-overlay-wrapper .left-sidebar {
   height: 100%;
@@ -304,8 +278,7 @@
    moment of the drag only. It is a rule of its own rather than an inset shadow,
    which would take the row's rounded corners with it and curve at both ends —
    a line that says "between these two rows" has to be straight.
-   Above or below according to which way the row is travelling, so the last
-   position is reachable and the line does not jump as a row is crossed. */
+   Below a row only when that row is the last. */
 .left-sidebar-drop-before::before,
 .left-sidebar-drop-after::after {
   content: "";
@@ -323,6 +296,12 @@
 
 .left-sidebar-drop-after::after {
   bottom: -1px;
+}
+
+/* Wherever the pointer goes, it is still carrying the row. */
+.row-dragging,
+.row-dragging * {
+  cursor: grabbing !important;
 }
 
 /* The row that is in the air. */

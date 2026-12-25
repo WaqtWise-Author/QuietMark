@@ -56,18 +56,13 @@ describe("init", () => {
       highlights: {
         setup: "function",
         show: "function",
-        describeSelection: "function",
         describeMenuSelection: "function",
-        idsAtSelection: "function",
         scrollTo: "function",
         rectOf: "function",
         reveal: "function",
       },
       keyboard: {
         onKeydown: "function",
-        pause: "function",
-        resume: "function",
-        setReservedKeyOverrides: "function",
       },
       mouse: {
         onNavigate: "function",
@@ -79,8 +74,6 @@ describe("init", () => {
         up: "function",
         pageDown: "function",
         pageUp: "function",
-        halfPageDown: "function",
-        halfPageUp: "function",
         anchor: "function",
         toTop: "function",
         toBottom: "function",
@@ -89,24 +82,11 @@ describe("init", () => {
         reset: "function",
       },
       contentCursor: {
-        next: "function",
-        prev: "function",
-        nextHeading: "function",
-        prevHeading: "function",
         setFromContextTarget: "function",
-        show: "function",
         clearCursor: "function",
         clearCursorDeferred: "function",
-        syncToViewport: "function",
-        getCodeText: "function",
-        getCodeAsMarkdown: "function",
-        getTableAsTsv: "function",
-        getTableAsCsv: "function",
-        getTableAsMarkdown: "function",
         getImageSrc: "function",
-        getImageAsMarkdown: "function",
         getLinkHref: "function",
-        getSourceLineRange: "function",
         getCurrentElement: "function",
       },
       readingPosition: {
@@ -121,13 +101,13 @@ describe("init", () => {
       linkPreview: {
         onRequest: "function",
         resolve: "function",
-        showAtCursor: "function",
         hide: "function",
       },
       print: {
-        prepare: "function",
-        draw: "function",
-        restore: "function",
+        document: "function",
+      },
+      rowReorder: {
+        onMove: "function",
       },
     });
   });

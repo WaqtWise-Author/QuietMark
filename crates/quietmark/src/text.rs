@@ -41,11 +41,6 @@ macro_rules! t {
 }
 pub(crate) use t;
 
-pub(crate) fn plural(key: &str, count: usize) -> String {
-    let form = if count == 1 { "one" } else { "other" };
-    t!(format!("{key}.{form}"), count = count).into_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -66,42 +61,27 @@ mod tests {
             "Copy Path with Range (%{end}-42)"
         );
     }
-    #[test]
-    fn english_plural_forms() {
-        assert_eq!(
-            plural("preferences.keybindings.presets.changes", 1),
-            "1 change from this preset"
-        );
-        assert_eq!(
-            plural("preferences.keybindings.presets.changes", 2),
-            "2 changes from this preset"
-        );
-    }
-    /// Every key `source` gives to `t!` or `plural` as a string literal; a
-    /// plural key stands for both its forms.
+    /// Every key `source` gives to `t!` as a string literal.
     fn keys_in(source: &str) -> Vec<String> {
-        let openings = [("t!(", &[""][..]), ("plural(", &[".one", ".other"])];
+        const OPENING: &str = "t!(";
         let mut keys = Vec::new();
-        for (opening, forms) in openings {
-            for (index, _) in source.match_indices(opening) {
-                // Preceded by an identifier character, it is another macro
-                // or function, such as `format!(` or `assert!(`.
-                let preceding = source[..index].chars().next_back();
-                if preceding.is_some_and(|c| c.is_alphanumeric() || c == '_') {
-                    continue;
-                }
-                // rustfmt moves a long call's key onto the next line, so the
-                // literal may start after whitespace. Anything else — a key
-                // built at run time, a definition — is not a literal.
-                let Some(rest) = source[index + opening.len()..]
-                    .trim_start()
-                    .strip_prefix('"')
-                else {
-                    continue;
-                };
-                let key = &rest[..rest.find('"').unwrap()];
-                keys.extend(forms.iter().map(|form| format!("{key}{form}")));
+        for (index, _) in source.match_indices(OPENING) {
+            // Preceded by an identifier character, it is another macro
+            // or function, such as `format!(` or `assert!(`.
+            let preceding = source[..index].chars().next_back();
+            if preceding.is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                continue;
             }
+            // rustfmt moves a long call's key onto the next line, so the
+            // literal may start after whitespace. Anything else — a key
+            // built at run time, a definition — is not a literal.
+            let Some(rest) = source[index + OPENING.len()..]
+                .trim_start()
+                .strip_prefix('"')
+            else {
+                continue;
+            };
+            keys.push(rest[..rest.find('"').unwrap()].to_string());
         }
         keys
     }
@@ -130,14 +110,10 @@ mod tests {
         let source = [
             r#"let a = t!("same.line");"#,
             "let b = t!(\n    \"next.line\",\n    name = value,\n);",
-            r#"let c = plural("counted", n);"#,
             r#"let d = format!("not.a.key"); let e = t!(key_at_run_time);"#,
         ]
         .join("\n");
-        assert_eq!(
-            keys_in(&source),
-            ["same.line", "next.line", "counted.one", "counted.other"]
-        );
+        assert_eq!(keys_in(&source), ["same.line", "next.line"]);
     }
 
     #[test]

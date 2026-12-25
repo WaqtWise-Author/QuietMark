@@ -251,6 +251,9 @@ fn use_file_loader(
 
                     // Report the failure as the document's content
                     let file_clone = file.clone();
+                    // The place is kept for when the file can be read again.
+                    let here = *state.current_scroll_anchor.peek();
+                    state.pending_scroll_anchor.set(Some(here));
                     state.update_document(move |document| {
                         document.content = DocumentContent::FileError(file_clone, reason);
                     });

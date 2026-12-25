@@ -17,7 +17,6 @@ pub use atomic_write::*;
 pub use color_theme::*;
 pub use full_screen_config::*;
 pub use persistence::*;
-pub use quietmark_keybindings::{BindingSet, KeyAction, Preset};
 pub use quietmark_markdown::{RawHtml, RenderOptions};
 pub use quietmark_types::{FileOpenBehavior, Theme};
 pub use reading_config::*;
@@ -46,14 +45,6 @@ pub struct Config {
     /// How the reading of a document is measured and shown, and what is
     /// marked on it.
     pub reading: ReadingConfig,
-    /// Keybindings live in their own file (`keys.toml`), so they are
-    /// neither read from nor written to `config.json`.
-    #[serde(skip_serializing, skip_deserializing, default)]
-    pub keybindings: BindingSet,
-    /// The preset `keys.toml` starts from; the file holds how
-    /// `keybindings` differ from it.
-    #[serde(skip_serializing, skip_deserializing, default)]
-    pub keybinding_preset: Preset,
 }
 
 #[cfg(test)]
@@ -73,13 +64,6 @@ mod tests {
         assert!(saved.get("lenses").is_none());
         assert!(saved["reading"].get("showChanges").is_none());
         assert!(saved["reading"].get("ignoreWhitespaceChanges").is_none());
-    }
-
-    fn assert_keybindings_empty(set: &BindingSet) {
-        assert!(set.global.is_empty());
-        assert!(set.content.is_empty());
-        assert!(set.sidebar.is_empty());
-        assert!(set.search.is_empty());
     }
 
     #[test]
@@ -129,9 +113,6 @@ mod tests {
         assert!(config.reading.show_time);
         assert_eq!(config.reading.words_per_minute, 230);
         assert_eq!(config.reading.min_minutes, 3);
-
-        // Keybindings defaults
-        assert_keybindings_empty(&config.keybindings);
     }
 
     #[test]
@@ -167,26 +148,15 @@ mod tests {
                 show_time: false,
                 ..Default::default()
             },
-            keybindings: BindingSet {
-                global: vec![KeyAction {
-                    key: "Ctrl+k".to_string(),
-                    action: "file.open".to_string(),
-                }],
-                ..Default::default()
-            },
-            keybinding_preset: Preset::Vim,
         };
 
         let json = serde_json::to_string_pretty(&config).unwrap();
         let parsed: Config = serde_json::from_str(&json).unwrap();
-        assert!(!json.contains("\"keybindings\""));
-        assert!(!json.contains("\"keybindingPreset\""));
 
         assert_eq!(parsed.theme, config.theme);
         assert_eq!(parsed.sidebar, config.sidebar);
         assert_eq!(parsed.typography, config.typography);
         assert_eq!(parsed.reading, config.reading);
-        assert_keybindings_empty(&parsed.keybindings);
     }
 
     #[test]

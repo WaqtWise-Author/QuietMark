@@ -6,8 +6,8 @@
  * reached nobody. The key itself is still the same F to Windows, which is
  * what every other program goes by, and `keyCode` carries it.
  *
- * The event is renamed once, before any listener has read it, so shortcuts,
- * the recorder in Preferences and the viewer windows all see one name.
+ * The event is renamed once, before any listener has read it, so they all
+ * see one name.
  */
 
 /** A `keydown`, as far as naming its key goes. */
@@ -67,7 +67,6 @@ export function latinKey(event: LayoutKey): string | null {
 function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-    // The recorder's field is read-only while it listens for a key.
     return !target.readOnly;
   }
   return target.isContentEditable;

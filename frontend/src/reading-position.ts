@@ -43,7 +43,10 @@ export const MARGIN_GAP = 56;
 /** The attribute that says the page has taken the margin the trace sits in. */
 const TRACE_CROWDED = "data-trace-crowded";
 
-/** The same, for the margin the contents line stands in. */
+/** The attribute that says the trace has been moved to where it belongs. */
+const TRACE_READY = "data-trace-ready";
+
+/** The same as [`TRACE_CROWDED`], for the margin the contents line stands in. */
 const GUTTER_CROWDED = "data-gutter-crowded";
 
 /** The attribute that says the page is keeping the line's column back. */
@@ -143,6 +146,37 @@ export function hitsByHeading(
   }
 
   return hits;
+}
+
+/**
+ * Set an attribute, or take it away, if that changes anything.
+ *
+ * An attribute set to what it already says still counts as a change to
+ * whoever watches the page. The renderer does, and it asks for all of this
+ * again after every pass, so the two would go round for as long as the
+ * document is open.
+ */
+function setMark(element: HTMLElement, name: string, value: string | null): void {
+  if (element.getAttribute(name) === value) {
+    return;
+  }
+  if (value === null) {
+    element.removeAttribute(name);
+  } else {
+    element.setAttribute(name, value);
+  }
+}
+
+/** The same for a custom property. */
+function setVariable(element: HTMLElement, name: string, value: string | null): void {
+  if (element.style.getPropertyValue(name) === (value ?? "")) {
+    return;
+  }
+  if (value === null) {
+    element.style.removeProperty(name);
+  } else {
+    element.style.setProperty(name, value);
+  }
 }
 
 function drawHits(row: HTMLElement, colours: string[]): void {
@@ -337,7 +371,7 @@ function update(): void {
   if (area) {
     const document_ = body?.getBoundingClientRect().height ?? content.clientHeight;
     const window_ = content.clientHeight;
-    area.style.setProperty(MARGIN_EXTENT, `${Math.round(Math.min(document_, window_))}px`);
+    setVariable(area, MARGIN_EXTENT, `${Math.round(Math.min(document_, window_))}px`);
 
     // Layout coordinates for the columns, so that the offset already applied
     // to one does not feed back into the next measurement. The page is
@@ -352,12 +386,12 @@ function update(): void {
     if (trace && page) {
       const traceRight = trace.offsetLeft + trace.offsetWidth;
       const { offset, crowded } = marginColumn(page.left - areaLeft - traceRight);
-      area.style.setProperty(TRACE_OFFSET, `${offset}px`);
+      setVariable(area, TRACE_OFFSET, `${offset}px`);
       area.toggleAttribute(TRACE_CROWDED, crowded);
       // Until this has run once, the column is still at the window's edge
       // rather than beside the text; drawn there and then moved, it reads as
       // the page settling into place after the reader is already looking.
-      area.dataset.traceReady = "";
+      setMark(area, TRACE_READY, "");
     }
 
     const gutter = area.querySelector<HTMLElement>(".contents-gutter");
@@ -413,26 +447,23 @@ function update(): void {
 
   for (const mark of marks) {
     if (mark.dataset.heading === currentId) {
-      mark.setAttribute(CURRENT, "");
+      setMark(mark, CURRENT, "");
       if (mark.classList.contains("contents-gutter-tick")) {
         const line = mark.parentElement;
-        line?.style.setProperty(LINE_FILL, `${mark.offsetTop + mark.offsetHeight / 2}px`);
+        if (line) {
+          setVariable(line, LINE_FILL, `${mark.offsetTop + mark.offsetHeight / 2}px`);
+        }
       }
     } else {
-      mark.removeAttribute(CURRENT);
+      setMark(mark, CURRENT, null);
     }
 
     const hit = (mark.dataset.heading ? hits.get(mark.dataset.heading) : undefined) ?? [];
     const row = mark.classList.contains("contents-toc-row");
-    if (hit.length > 0) {
-      mark.setAttribute(HIT, "");
-      // The ruler answers "is there something here", which one colour says as
-      // well as five; the list beside it is where they are told apart.
-      mark.style.setProperty("--hit-colour", hit[0]);
-    } else {
-      mark.removeAttribute(HIT);
-      mark.style.removeProperty("--hit-colour");
-    }
+    // The ruler answers "is there something here", which one colour says as
+    // well as five; the list beside it is where they are told apart.
+    setMark(mark, HIT, hit.length > 0 ? "" : null);
+    setVariable(mark, "--hit-colour", hit[0] ?? null);
     if (row) {
       drawHits(mark, hit);
     }

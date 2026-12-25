@@ -44,8 +44,7 @@ pub fn MainApp() -> Element {
             )
         }
         // Launched with nothing to read: the window opens on the welcome
-        // page, the same as a window made with Cmd+N or a document put down
-        // with Cmd+T. A window with nothing in it says what there is to read
+        // page, the same as a new window or a new tab. A window with nothing in it says what there is to read
         // rather than explaining that nothing is open.
         _ => (Document::default(), Vec::new(), None),
     };

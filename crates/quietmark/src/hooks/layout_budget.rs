@@ -7,14 +7,14 @@
 //!
 //! The order things give way in is fixed: the margin trace first (the
 //! history has three other windows), then the panel (the rail can still peek
-//! it back), then the contents gutter (Cmd+J still opens it), then the rail.
+//! it back), then the contents gutter, then the rail.
 //! The document itself never gives way; below the last threshold it simply
 //! follows the window, because the minimum is a target and not a floor.
 //!
 //! What comes out is state, never settings. Narrowing a window hides the
 //! panel; widening it brings the panel back exactly as it was configured.
-//! The one exception lives in the caller: a panel the reader folded with
-//! Cmd+B stays folded, because that was a statement of intent rather than a
+//! The one exception lives in the caller: a panel the reader folded
+//! stays folded, because that was a statement of intent rather than a
 //! consequence of the width.
 
 /// The rail's card, and the ground on either side of the page: the window's
@@ -60,6 +60,13 @@ pub fn budget(effective_width: f64, min_content: f64, panel_w: f64) -> Visible {
         gutter,
         rail,
     }
+}
+
+/// The widest a panel can be made without folding at this width: what is left
+/// once the document, the rail and the gutter have theirs. In whole pixels, so
+/// that a panel exactly this wide is on the right side of [`budget`]'s line.
+pub fn widest_panel(effective_width: f64, min_content: f64) -> f64 {
+    (effective_width - min_content - RAIL_WIDTH - GUTTER_WIDTH).floor()
 }
 
 #[cfg(test)]
@@ -152,6 +159,15 @@ mod tests {
         assert!(budget(998.0, 640.0, 226.0).panel);
         assert!(!budget(998.0, 640.0, 280.0).panel);
         assert!(budget(1052.0, 640.0, 280.0).panel);
+    }
+
+    #[test]
+    fn a_panel_at_its_widest_is_still_there() {
+        for width in [1000.0, 1280.4, 1680.0, 1919.0 / 1.1] {
+            let widest = widest_panel(width, 640.0);
+            assert!(budget(width, 640.0, widest).panel, "{width}");
+            assert!(!budget(width, 640.0, widest + 1.0).panel, "{width}");
+        }
     }
 
     #[test]

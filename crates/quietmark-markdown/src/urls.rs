@@ -15,7 +15,9 @@
 //!   Only `http:`, `https:` and `data:` are; anything else is tried as a
 //!   path, so a file named `shot:1.png` is still found.
 //! - [`file_url_to_path`]: which file does a `file:` URL name?
+//! - [`path_spellings`]: which names on disk may a written path stand for?
 
+use std::borrow::Cow;
 use std::path::PathBuf;
 
 /// Whether loading `url` makes the page fetch something from another host:
@@ -91,6 +93,26 @@ pub(crate) fn file_url_to_path(href: &str) -> Option<PathBuf> {
         tracing::debug!(?href, "file: URL names no file on this machine");
     }
     path
+}
+
+/// The names on disk a path in a document may stand for, in the order they
+/// are to be tried: as it was written, then percent-decoded.
+///
+/// Markdown asks for a space in a target to be written `%20`, and other
+/// editors write every letter outside ASCII that way too. A file whose name
+/// really holds a `%20` is still found, by the first try.
+pub(crate) fn path_spellings(path: &str) -> impl Iterator<Item = Cow<'_, str>> {
+    let decoded = percent_encoding::percent_decode_str(path)
+        .decode_utf8()
+        .ok()
+        .filter(|decoded| decoded != path);
+    std::iter::once(Cow::Borrowed(path)).chain(decoded)
+}
+
+/// What an attribute says, for one read out of the markup as it was written:
+/// `a&amp;b.png` names `a&b.png`.
+pub(crate) fn attribute_text(value: &str) -> Cow<'_, str> {
+    html_escape::decode_html_entities(value)
 }
 
 /// One entry of a `srcset` attribute: a URL and the descriptor that follows it.

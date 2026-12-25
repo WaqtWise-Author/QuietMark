@@ -15,7 +15,7 @@
 //! shown as lost rather than dropped, since the reader may want them back.
 
 use chrono::{DateTime, Utc};
-use parking_lot::{Mutex, RwLock};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io;
@@ -282,14 +282,6 @@ static STORE: LazyLock<Option<Store>> = LazyLock::new(|| {
 pub static HIGHLIGHTS_CHANGED: LazyLock<broadcast::Sender<PathBuf>> =
     LazyLock::new(|| broadcast::channel(16).0);
 
-/// The colour the reader chose last, which is what a highlight made from the
-/// keyboard is drawn in. Remembered for as long as the app runs.
-static LAST_COLOR: RwLock<HighlightColor> = RwLock::new(HighlightColor::Green);
-
-pub fn last_color() -> HighlightColor {
-    *LAST_COLOR.read()
-}
-
 /// The highlights kept on `document`.
 pub fn load(document: &Path) -> Vec<Highlight> {
     STORE
@@ -321,11 +313,9 @@ fn change(
     }
 }
 
-/// Highlight what `anchor` names in `color`, which becomes the colour a
-/// highlight is drawn in from now on. Returns the new highlight's id, or
-/// nothing when it could not be kept.
+/// Highlight what `anchor` names in `color`. Returns the new highlight's id,
+/// or nothing when it could not be kept.
 pub fn add(document: &Path, anchor: TextAnchor, color: HighlightColor) -> Option<HighlightId> {
-    *LAST_COLOR.write() = color;
     let highlight = Highlight::new(anchor, color);
     let id = highlight.id.clone();
     change(document, true, |highlights| {
@@ -342,7 +332,6 @@ pub fn remove_highlights(document: &Path, ids: &[HighlightId]) {
 
 /// Draw the highlight `id` in `color`.
 pub fn recolor(document: &Path, id: &HighlightId, color: HighlightColor) {
-    *LAST_COLOR.write() = color;
     change(document, true, |highlights| {
         set_color(highlights, id, color)
     });

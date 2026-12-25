@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
-import { onKeydown, pause, resume, setup } from "./keyboard-interceptor";
+import { onKeydown, setup } from "./keyboard-interceptor";
 
 const receive = vi.fn();
 beforeAll(() => setup());
@@ -7,11 +7,9 @@ beforeEach(() => {
   document.body.innerHTML =
     '<div class="header-find"><input class="search-input"><button>Next</button></div>';
   receive.mockClear();
-  resume();
   onKeydown(receive);
 });
 afterEach(() => {
-  pause();
   document.body.innerHTML = "";
 });
 
@@ -33,18 +31,16 @@ test("Enter and Shift+Enter are forwarded once with the search context", () => {
   expect(receive).toHaveBeenCalledTimes(2);
   expect(receive).toHaveBeenNthCalledWith(
     1,
-    expect.objectContaining({ key: "Enter", field: "search", modifiers: 0 }),
+    expect.objectContaining({ key: "Enter", inSearchField: true, modifiers: 0 }),
   );
   expect(receive).toHaveBeenNthCalledWith(
     2,
-    expect.objectContaining({ key: "Enter", field: "search", modifiers: 512 }),
+    expect.objectContaining({ key: "Enter", inSearchField: true, modifiers: 512 }),
   );
 });
 
-test("F3 navigation suppresses browser Find and Tab retains native focus navigation", () => {
+test("Tab retains native focus navigation", () => {
   const input = document.querySelector("input")!;
-  expect(key(input, "F3").defaultPrevented).toBe(true);
-  expect(key(input, "F3", { shiftKey: true }).defaultPrevented).toBe(true);
   expect(key(input, "Tab").defaultPrevented).toBe(false);
   expect(key(input, "Tab", { shiftKey: true }).defaultPrevented).toBe(false);
 });

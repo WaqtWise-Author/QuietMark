@@ -190,7 +190,7 @@ fn HighlightCard(card: OpenCard) -> Element {
                 }
             }
 
-            // Not controlled, as the palette's field is not: writing the value
+            // Not controlled: writing the value
             // back on each keystroke tears an input method's composition apart.
             textarea {
                 class: "highlight-card-note",

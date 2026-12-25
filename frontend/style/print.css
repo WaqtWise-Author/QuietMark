@@ -13,7 +13,7 @@
      Hide application chrome
      ---------------------------------------- */
 
-  /* Sidebars, hover triggers, overlays, context menus, drag/shortcut
+  /* Sidebars, hover triggers, overlays, context menus, drag
      overlays — everything that is a sibling of the main area */
   .app-container > :not(.reader-workspace),
   .reader-workspace > :not(.main-area),
@@ -31,9 +31,8 @@
     display: none !important;
   }
 
-  /* Keyboard cursor highlight is a screen-only affordance */
-  .content-cursor-active,
-  .content-cursor-active.content-cursor-hold {
+  /* The mark on a right-clicked block is a screen-only affordance */
+  .content-cursor-active {
     outline: none !important;
     background-color: transparent !important;
   }
@@ -98,6 +97,13 @@
   /* Headings and bold text carry an ink of their own on screen. */
   .markdown-body :is(h1, h2, h3, h4, h5, strong) {
     color: inherit !important;
+  }
+
+  /* The page turns light for the dialog. Paper has no use for a colour
+     caught half way there. */
+  .content-area,
+  .content-area * {
+    transition: none !important;
   }
 
   /* WebKit skips CSS backgrounds when printing by default; force them

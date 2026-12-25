@@ -6,10 +6,11 @@ use std::path::PathBuf;
 
 use super::context_menu::{open_row_context_menu, SidebarItemKind, SidebarRowRole};
 use crate::components::icon::{Icon, IconName};
-use crate::components::reorder::{drop_class, drop_side, DragRow};
 use crate::components::sidebar::row_actions::RowActions;
-use crate::state::{AppState, FocusedPanel, Group};
+use crate::state::{AppState, Group};
 use crate::utils::file::is_markdown_file;
+use crate::utils::page_runtime::once_quietmark_has;
+use crate::utils::paths::is_same_file;
 use crate::watcher::FILE_WATCHER;
 
 struct FileEntry {
@@ -68,6 +69,16 @@ fn read_sorted_entries(path: &PathBuf) -> Vec<FileEntry> {
     }
 }
 
+/// A place let go beside another: where both are drawn in the list, and
+/// whether it goes after the other or before it. The dragging itself is the
+/// page's (`frontend/src/row-reorder.ts`).
+#[derive(serde::Deserialize)]
+struct RowMove {
+    from: usize,
+    to: usize,
+    after: bool,
+}
+
 #[component]
 pub fn FileExplorer() -> Element {
     let mut state = use_context::<AppState>();
@@ -86,6 +97,18 @@ pub fn FileExplorer() -> Element {
         let mut rx = crate::bookmarks::BOOKMARKS.subscribe();
         while rx.recv().await.is_ok() {
             state.sync_places();
+        }
+    });
+    use_future(move || async move {
+        let mut moves = document::eval(&once_quietmark_has(
+            "rowReorder.onMove",
+            "window.QuietMark.rowReorder.onMove(move => dioxus.send(move));",
+        ));
+        while let Ok(RowMove { from, to, after }) = moves.recv().await {
+            let places = places.peek().clone();
+            if let (Some(moved), Some(target)) = (places.get(from), places.get(to)) {
+                crate::bookmarks::move_bookmark(moved, target, after);
+            }
         }
     });
 
@@ -138,19 +161,6 @@ pub fn FileExplorer() -> Element {
     }
 }
 
-/// Whether the panel's keyboard cursor is resting on this row.
-///
-/// Both halves matter: a cursor left behind in a face nobody is looking at
-/// would mark a row the keyboard cannot move.
-fn panel_cursor_on(state: &AppState, group: Group, path: &std::path::Path) -> bool {
-    *state.focused_panel.read() == FocusedPanel::Panel
-        && state
-            .panel_cursor
-            .read()
-            .as_ref()
-            .is_some_and(|(at_group, at)| *at_group == group && at == path)
-}
-
 /// One labelled group of roots — the places, or this window's temporaries.
 ///
 /// The label is a hairline with a word on it, the same device the history uses
@@ -171,9 +181,6 @@ fn RootGroup(
     #[props(default = false)]
     reorderable: bool,
 ) -> Element {
-    let mut dragging = use_signal(|| None::<DragRow>);
-    let mut drop_target = use_signal(|| None::<DragRow>);
-
     rsx! {
         div {
             class: "left-sidebar-root-group-label",
@@ -191,30 +198,13 @@ fn RootGroup(
             div { class: "left-sidebar-root-empty", {t!("sidebar.explorer.no_folder").to_string()} }
         }
 
-        for (index, root) in roots.into_iter().enumerate() {
+        for root in roots {
             RootSubtree {
                 key: "{root.display()}",
                 root: root.clone(),
                 group,
                 refresh_counter,
-                index,
                 reorderable,
-                is_dragging: dragging.read().as_ref().map(|(at, _)| *at) == Some(index),
-                drop_side: drop_side(&dragging.read(), &drop_target.read(), index),
-                on_drag_start: move |row| dragging.set(Some(row)),
-                on_drag_over: move |row| {
-                    if dragging.read().is_some() {
-                        drop_target.set(Some(row));
-                    }
-                },
-                on_drag_leave: move |_| drop_target.set(None),
-                on_drag_end: move |_| {
-                    if let (Some((from, moved)), Some((to, target))) =
-                        (dragging.take(), drop_target.take())
-                    {
-                        crate::bookmarks::move_bookmark(&moved, &target, from < to);
-                    }
-                },
             }
         }
     }
@@ -227,19 +217,8 @@ fn RootSubtree(
     /// Which of the tree's groups this row is drawn in.
     group: Group,
     refresh_counter: Signal<u32>,
-    /// Where this root is drawn in its group, which is what a drag reads to
-    /// tell which way it is going.
-    index: usize,
     /// Whether this group is a list somebody arranged. Only the places are.
     reorderable: bool,
-    is_dragging: bool,
-    /// Which side of this row a dragged one would land on, when it is the row
-    /// being rested on.
-    drop_side: Option<bool>,
-    on_drag_start: EventHandler<DragRow>,
-    on_drag_over: EventHandler<DragRow>,
-    on_drag_leave: EventHandler<()>,
-    on_drag_end: EventHandler<()>,
 ) -> Element {
     let mut state = use_context::<AppState>();
     let watched = use_memo({
@@ -262,39 +241,7 @@ fn RootSubtree(
         // differs only in where it starts, which is what makes it a root.
         div {
             class: "left-sidebar-tree-node-content left-sidebar-root",
-            class: if panel_cursor_on(&state, group, &root) { "keyboard-focused" },
-            class: if is_dragging { "dragging" },
-            class: "{drop_class(drop_side)}",
-            draggable: reorderable,
-            ondragstart: {
-                let root = root.clone();
-                move |evt: Event<DragData>| {
-                    evt.stop_propagation();
-                    on_drag_start.call((index, root.clone()));
-                }
-            },
-            // A group that cannot be rearranged accepts nothing: taking the
-            // default here would make every root row swallow the files dropped
-            // on it, which the window as a whole is listening for.
-            ondragover: {
-                let root = root.clone();
-                move |evt: Event<DragData>| {
-                    if !reorderable {
-                        return;
-                    }
-                    evt.stop_propagation();
-                    evt.prevent_default();
-                    on_drag_over.call((index, root.clone()));
-                }
-            },
-            ondragleave: move |evt: Event<DragData>| {
-                evt.stop_propagation();
-                on_drag_leave.call(());
-            },
-            ondragend: move |evt: Event<DragData>| {
-                evt.stop_propagation();
-                on_drag_end.call(());
-            },
+            "data-reorder-row": reorderable.then_some(""),
             // Closing a root is rare and irreversible-looking, so it lives
             // where the other rare things live rather than as a cross drawn on
             // every root for the life of the window.
@@ -474,9 +421,10 @@ fn FileTreeNode(
         return rsx! {};
     }
 
-    let is_active = state.current_file().as_deref() == Some(path.as_path());
-
-    let is_keyboard_focused = panel_cursor_on(&state, group, &path);
+    let is_active = !is_dir
+        && state
+            .current_file()
+            .is_some_and(|open| is_same_file(&path, &open));
 
     // How deep the row sits, not how far in it is drawn: the step is the
     // stylesheet's to choose.
@@ -503,7 +451,6 @@ fn FileTreeNode(
         div {
             class: "left-sidebar-tree-node",
             class: if is_active { "active" },
-            class: if is_keyboard_focused { "keyboard-focused" },
 
             // Full-row clickable design:
             // - Chevron: Expand/collapse (stops propagation)

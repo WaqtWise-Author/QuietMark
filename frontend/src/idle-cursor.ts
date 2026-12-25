@@ -22,9 +22,7 @@ export function setupIdleCursor(): void {
     pressed ||
     document.hidden ||
     // Keep menus, text selections and embedded interactive documents usable.
-    !!document.querySelector(
-      ".context-menu, .context-menu-backdrop, .shortcut-help-overlay, iframe:hover",
-    );
+    !!document.querySelector(".context-menu, .context-menu-backdrop, iframe:hover");
   const restart = (): void => {
     reveal();
     if (delay > 0 && !blocked()) {

@@ -9,23 +9,47 @@ pub fn parent_label(path: &Path) -> String {
     let Some(parent) = path.parent() else {
         return String::new();
     };
-    let parent = parent.to_string_lossy().to_string();
-    match dirs::home_dir() {
-        Some(home) => match parent.strip_prefix(&home.to_string_lossy().to_string()) {
-            Some(rest) => format!("~{rest}"),
-            None => parent,
-        },
-        None => parent,
+    match dirs::home_dir().map(|home| parent.strip_prefix(home).map(Path::to_path_buf)) {
+        Some(Ok(rest)) if rest.as_os_str().is_empty() => "~".to_string(),
+        Some(Ok(rest)) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display()),
+        _ => parent.display().to_string(),
     }
 }
 
-pub fn true_spelling(path: &Path) -> std::path::PathBuf {
-    path.to_path_buf()
+/// `path` as the reader would write it.
+///
+/// Asked for the real path of a file, Windows answers in a long spelling,
+/// `\\?\C:\notes`, where a dialog, a listing and the reader all say
+/// `C:\notes`. The two are one folder and not equal, so whatever is kept or
+/// compared goes through here first. Nothing on disk is looked at.
+pub fn true_spelling(path: &Path) -> PathBuf {
+    dunce::simplified(path).to_path_buf()
 }
 
+/// The one spelling of the file or folder `path` leads to.
 pub fn canonical_key(path: &Path) -> PathBuf {
-    path.canonicalize()
-        .unwrap_or_else(|_| lexically_normal(path))
+    dunce::canonicalize(path).unwrap_or_else(|_| lexically_normal(&true_spelling(path)))
+}
+
+/// Whether a row listing `row` stands for the document `open`, which is
+/// spelled by [`canonical_key`].
+///
+/// A row is spelled by the folder it was found through, which can be a mapped
+/// drive or a link. The disk is asked only about a row of the same name.
+pub fn is_same_file(row: &Path, open: &Path) -> bool {
+    row == open || (row.file_name() == open.file_name() && canonical_key(row) == open)
+}
+
+/// `path` as the tree under `root` spells it, if it is there.
+pub fn spelled_under(root: &Path, path: &Path) -> PathBuf {
+    if path.starts_with(root) {
+        return path.to_path_buf();
+    }
+    match canonical_key(path).strip_prefix(canonical_key(root)) {
+        Ok(rest) if rest.as_os_str().is_empty() => root.to_path_buf(),
+        Ok(rest) => root.join(rest),
+        Err(_) => path.to_path_buf(),
+    }
 }
 
 /// Fold `.` and `..` away without touching the filesystem.
@@ -52,12 +76,27 @@ fn lexically_normal(path: &Path) -> PathBuf {
 /// link or by another spelling has one record.
 ///
 /// Unlike [`canonical_key`] the case is kept, because the key is written into
-/// the record and read back as a path.
+/// the record and read back as a path. The long spelling is kept too: the
+/// records already on a reader's disk are named after it.
 pub fn storage_key(document: &Path) -> String {
     let real = document
         .canonicalize()
-        .unwrap_or_else(|_| document.to_path_buf());
-    true_spelling(&real).to_string_lossy().into_owned()
+        .unwrap_or_else(|_| long_spelling(document));
+    real.to_string_lossy().into_owned()
+}
+
+/// The spelling Windows gives a real path, for one that is not there to ask
+/// about: a document gone for a moment keeps its record.
+fn long_spelling(path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    if let Some(std::path::Component::Prefix(prefix)) = path.components().next() {
+        if matches!(prefix.kind(), std::path::Prefix::Disk(_)) && path.is_absolute() {
+            let mut long = std::ffi::OsString::from(r"\\?\");
+            long.push(lexically_normal(path));
+            return long.into();
+        }
+    }
+    path.to_path_buf()
 }
 
 /// A document as the lists name it: the folder it sits in, then its own name.
@@ -119,6 +158,63 @@ mod tests {
     fn canonical_key_folds_parent_components() {
         let key = canonical_key(&p("/w/quietmark/docs/../crates"));
         assert_eq!(key, canonical_key(&p("/w/quietmark/crates")));
+    }
+
+    #[test]
+    fn a_folder_that_only_begins_like_home_is_not_under_it() {
+        let Some(home) = dirs::home_dir() else {
+            return;
+        };
+        let mut beside = home.clone().into_os_string();
+        beside.push("-other");
+        let beside = PathBuf::from(beside);
+        assert_eq!(
+            parent_label(&beside.join("a.md")),
+            beside.display().to_string()
+        );
+        assert_eq!(parent_label(&home.join("a.md")), "~");
+    }
+
+    /// A folder picked in a dialog and a document opened from Windows are
+    /// spelled differently, and meet in the tree.
+    #[cfg(windows)]
+    #[test]
+    fn a_document_and_its_row_are_spelled_alike() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dunce::canonicalize(dir.path()).unwrap();
+        let file = folder.join("a.md");
+        std::fs::write(&file, "").unwrap();
+        let long = file.canonicalize().unwrap();
+
+        assert!(long.to_string_lossy().starts_with(r"\\?\"), "{long:?}");
+        assert_eq!(canonical_key(&long), file);
+        assert_eq!(true_spelling(&long), file);
+        assert!(is_same_file(&file, &canonical_key(&long)));
+        // What the highlights are filed under has not moved, whether or not
+        // the document is there.
+        assert_eq!(storage_key(&file), long.to_string_lossy());
+        std::fs::remove_file(&file).unwrap();
+        assert_eq!(storage_key(&file), long.to_string_lossy());
+        assert_eq!(canonical_key(&long), file);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_row_found_through_a_link_is_the_document_it_leads_to() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = canonical_key(dir.path()).join("real");
+        std::fs::create_dir_all(real.join("sub")).unwrap();
+        std::fs::write(real.join("sub/a.md"), "").unwrap();
+        std::fs::write(real.join("a.md"), "").unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        let open = real.join("sub/a.md");
+
+        assert!(is_same_file(&link.join("sub/a.md"), &open));
+        assert!(!is_same_file(&link.join("a.md"), &open));
+        assert_eq!(spelled_under(&link, &open), link.join("sub/a.md"));
+        assert_eq!(spelled_under(&link, &real), link);
+        assert_eq!(spelled_under(&real.join("sub"), &real), real);
     }
 
     #[test]

@@ -13,17 +13,14 @@ use crate::scroll_anchor::ScrollAnchor;
 use crate::theme::Theme;
 
 mod document;
-mod focused_panel;
 mod full_screen;
 mod layout;
 mod sidebar;
-pub(crate) mod sidebar_cursor;
 mod tabs;
 mod zoom;
 
 pub use document::{Document, DocumentContent, Unreadable};
-pub use focused_panel::*;
-pub use sidebar::{Face, Group, PanelRow, Sidebar, TreeRow};
+pub use sidebar::{Face, Group, Sidebar};
 
 /// Information about a single search match.
 #[derive(Debug, Clone, PartialEq)]
@@ -86,32 +83,12 @@ pub struct AppState {
     /// which is what makes a saved preference redraw the window that is
     /// looking at it.
     pub config_revision: Signal<u32>,
-    /// Whether the contents are held open.
+    /// Whether the contents are held open in full screen.
     ///
     /// Resting in the gutter brings the same list out under the pointer; this
-    /// is the list asked for by name, which stays out until it is dismissed
-    /// and answers to the keyboard while it does. It is also the only way to
-    /// the headings at a width that folded the gutter away.
+    /// is the list a press on the full-screen ruler holds open, which stays
+    /// out until it is dismissed.
     pub contents_open: Signal<bool>,
-    /// The heading ID the keys are on while Contents is held open. An ID
-    /// remains stable when the displayed heading depth changes.
-    pub contents_cursor: Signal<Option<String>>,
-    /// What is typed into the palette, and which row the keys act on.
-    ///
-    /// Here rather than inside the palette, because the keys that move through
-    /// it are bindings like any other: they are dispatched from outside the
-    /// component, so what they move has to be reachable from there. Reset when
-    /// the palette opens.
-    pub palette_query: Signal<String>,
-    pub palette_cursor: Signal<Option<usize>>,
-    /// How many rows the palette is showing, written by the palette each time
-    /// it draws. The keys need it to know where the list ends.
-    pub palette_rows: Signal<usize>,
-    /// Whether the palette is showing.
-    ///
-    /// It is the quickest window on the history — open, return, back to the
-    /// last document — so it is per-window state and never persisted.
-    pub palette_open: Signal<bool>,
     // Search state (not persisted, managed via JavaScript for IME compatibility)
     pub search_open: Signal<bool>,
     pub search_match_count: Signal<usize>,
@@ -156,17 +133,7 @@ pub struct AppState {
     /// from disk without going through the use_memo PartialEq gate in content.rs.
     /// Used by manual reload (header button, context menu) and file watcher.
     pub reload_trigger: Signal<usize>,
-    /// Which panel currently has keyboard focus (for context-aware keybindings).
-    pub focused_panel: Signal<FocusedPanel>,
-    /// Where the keyboard is in the panel: the row it is on, in whichever
-    /// face is showing.
-    ///
-    /// A row rather than a position, because the faces are all lists of the
-    /// same thing — a document, or a folder — and a row survives the
-    /// list being rebuilt under it, which a position does not. See
-    /// [`PanelRow`] for why it is not simply a path.
-    pub panel_cursor: Signal<Option<PanelRow>>,
-    /// Whether the left sidebar overlay is currently shown (hover/focus triggered).
+    /// Whether the left sidebar overlay is currently shown (hover triggered).
     /// Transient UI state — not persisted.
     pub left_hover_active: Signal<bool>,
     /// Left-sidebar file-tree context menu state (position, target, window list).
@@ -231,11 +198,6 @@ impl AppState {
             // Search state
             config_revision: Signal::new(0),
             contents_open: Signal::new(false),
-            contents_cursor: Signal::new(None),
-            palette_query: Signal::new(String::new()),
-            palette_cursor: Signal::new(None),
-            palette_rows: Signal::new(0),
-            palette_open: Signal::new(false),
             search_open: Signal::new(false),
             search_match_count: Signal::new(0),
             search_current_index: Signal::new(0),
@@ -253,8 +215,6 @@ impl AppState {
             current_scroll_anchor: Signal::new(ScrollAnchor::TOP),
             scrolled_to_end: Signal::new(false),
             reload_trigger: Signal::new(0),
-            focused_panel: Signal::new(FocusedPanel::Content),
-            panel_cursor: Signal::new(None),
             left_hover_active: Signal::new(false),
             sidebar_context_menu: Signal::new(None),
             sidebar_refresh_counter: Signal::new(0),
@@ -272,7 +232,7 @@ impl Default for AppState {
 }
 
 impl AppState {
-    /// One shared list for the Contents ruler, rows and keyboard navigation.
+    /// One shared list for the Contents ruler and rows.
     /// Keep the original document headings untouched for other reader tools.
     pub fn contents_headings(&self) -> Vec<HeadingInfo> {
         let _ = self.config_revision.read();
@@ -286,42 +246,13 @@ impl AppState {
     }
 
     /// Hold the contents open, or let them go.
-    ///
-    /// The cursor starts nowhere: the list marks the heading being read on its
-    /// own, and a cursor placed on top of that mark before a key has been
-    /// pressed would only be a second mark saying the same thing.
     pub fn toggle_contents(&mut self) {
-        if *self.contents_open.read() {
-            self.close_contents();
-        } else {
-            self.contents_open.set(true);
-            self.contents_cursor.set(None);
-        }
+        let open = !*self.contents_open.read();
+        self.contents_open.set(open);
     }
 
-    /// Let the palette go.
-    pub fn close_palette(&mut self) {
-        self.palette_open.set(false);
-    }
-
-    /// Let the contents go, and the keys in them with it.
     pub fn close_contents(&mut self) {
         self.contents_open.set(false);
-        self.contents_cursor.set(None);
-    }
-
-    /// Toggle the palette.
-    ///
-    /// Every opening starts empty, with the cursor on the row "take me back"
-    /// means: the palette is a gesture, and a gesture that remembered the last
-    /// one would have to be read before it could be trusted.
-    pub fn toggle_palette(&mut self) {
-        let open = !*self.palette_open.read();
-        if open {
-            self.palette_query.set(String::new());
-            self.palette_cursor.set(None);
-        }
-        self.palette_open.set(open);
     }
 
     /// Toggle the find field in the header
@@ -345,15 +276,10 @@ impl AppState {
         self.search_open.set(false);
     }
 
-    /// Put away everything that is over the document, and give the keyboard
-    /// back to the page.
-    ///
-    /// What Escape means, in one place: the engine used to spell this out as
-    /// a list of signals, which meant every overlay added since had to be
-    /// remembered there as well as where it lives.
+    /// Put away everything that is over the document, which is what Escape
+    /// means.
     pub fn dismiss_overlays(&mut self) {
-        self.focus_content();
-        self.close_palette();
+        self.left_hover_active.set(false);
         self.close_contents();
         self.close_search();
         // Closing the card is what keeps its note: see `HighlightCard`. One
@@ -378,8 +304,7 @@ impl AppState {
 
     /// Open the find field and populate it with the given text
     pub fn open_search_with_text(&mut self, text: Option<String>) {
-        // Nothing to search: the welcome page is a list of documents, and the
-        // palette is what searches that.
+        // Nothing to search: the welcome page is a list of documents.
         if self.document.read().is_empty() {
             return;
         }
@@ -406,12 +331,7 @@ impl AppState {
 
     /// Force the file tree to remount and re-read the filesystem (manual reload
     /// or file-watcher change).
-    ///
-    /// The palette's file listings go with it: they are a picture of the same
-    /// folders taken earlier, and a reader who has just asked for the tree to
-    /// be re-read has asked about those too.
     pub fn bump_sidebar_refresh(&mut self) {
-        crate::files::forget();
         let next = self.sidebar_refresh_counter.read().wrapping_add(1);
         self.sidebar_refresh_counter.set(next);
     }

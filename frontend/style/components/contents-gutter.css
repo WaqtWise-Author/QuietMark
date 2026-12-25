@@ -269,15 +269,6 @@
   transition-delay: 0s;
 }
 
-/* Where the keys are, as against where the reader is: the bar the panel's
-   rows use for the same thing, and for the same reason — `data-current` is
-   already spending the ground on the heading being read, and a cursor that
-   also filled the row would take that mark away as it passed over it. */
-.contents-toc-row.keyboard-focused {
-  color: var(--text-color);
-  box-shadow: inset 3px 0 0 var(--beam-b);
-}
-
 .contents-toc-empty {
   padding: 4px 12px 6px;
   font-size: var(--font-size-base);
@@ -570,8 +561,8 @@
   display: none;
 }
 
-/* Hover reveals the line only. A click (or the existing Contents shortcut)
-   owns the list's open state, so leaving the pointer never closes it. */
+/* Hover reveals the line only. A click owns
+   the list's open state, so leaving the pointer never closes it. */
 .main-area.distraction-free .contents-toc:not(.open) {
   opacity: 0;
   visibility: hidden;

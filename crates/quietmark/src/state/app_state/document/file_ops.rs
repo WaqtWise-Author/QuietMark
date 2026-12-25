@@ -57,8 +57,7 @@ impl AppState {
         }
         // Recorded once the window is already showing it. Every window on the
         // history reads it against the document on screen — the trace leaves
-        // out what is being read, the palette starts on the one before it —
-        // so announcing the visit first would redraw them all around a
+        // out what is being read — so announcing the visit first would redraw them all around a
         // document that is not the current one yet.
         self.record_visit(file);
     }
