@@ -89,8 +89,7 @@
 }
 
 /* The same card as the panel beside it, for the same kind of rows. */
-.welcome-column,
-.welcome-column-side > section {
+.welcome-column {
   padding: 16px 10px 12px;
   border: 1px solid var(--beam-line);
   border-radius: var(--radius-card);
@@ -168,6 +167,30 @@
   font-size: var(--font-size-sm);
   color: var(--beam-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* The way to the rest of a list, under its last row. */
+.welcome-more {
+  margin-top: 4px;
+  min-height: calc(40px + 14px * var(--icon-growth));
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--beam-link);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition: background-color var(--transition-quiet) ease;
+}
+
+.welcome-more:hover {
+  background: var(--beam-hover);
+}
+
+.welcome-more:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .welcome-empty {

@@ -11,16 +11,6 @@
   gap: 4px;
 }
 
-/* A sentence introducing a section, where the rows below it answer one
-   question between them and the label of each is too short to say so. */
-.preference-lede {
-  margin: 0;
-  padding-top: 12px;
-  font-size: var(--font-size-md);
-  color: var(--text-secondary);
-  line-height: 1.5;
-}
-
 /* Section Titles */
 .preference-section-title {
   margin: 0;
@@ -253,30 +243,6 @@
   font-weight: 600;
 }
 
-/* Square, so the glyph is centred rather than sitting in a button shaped for
-   words it does not have. */
-.icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--beam-panel);
-  color: var(--beam-muted);
-  cursor: pointer;
-  transition: all var(--transition-fast) ease;
-}
-
-.icon-button:hover {
-  background: var(--hover-bg);
-  border-color: var(--hover-border);
-  color: var(--text-color);
-}
-
 /* Option Cards (for radio button groups) */
 .option-cards {
   display: flex;
@@ -341,8 +307,7 @@
   min-width: 0;
 }
 
-.option-card-title,
-.option-card-description {
+.option-card-title {
   overflow-wrap: anywhere;
 }
 

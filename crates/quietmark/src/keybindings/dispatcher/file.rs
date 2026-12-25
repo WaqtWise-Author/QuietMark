@@ -1,7 +1,5 @@
 //! Files: picking one to open, following a link, and revealing the document.
 
-use dioxus::document;
-
 use super::*;
 use crate::document_link::{open_document_link, LinkOpen};
 
@@ -25,35 +23,28 @@ fn pick_markdown_file() -> Option<std::path::PathBuf> {
         .pick_file()
 }
 
-pub(super) fn open_link_from_cursor(state: &mut AppState, open_in_new_window: bool) {
+/// Open `href`, a link in the document on screen as it was written there.
+pub(crate) fn open_link(state: &mut AppState, href: &str, in_new_window: bool) {
+    let outside = ["http:", "https:", "mailto:", "tel:"];
+    if href
+        .split_inclusive(':')
+        .next()
+        .is_some_and(|scheme| outside.iter().any(|it| it.eq_ignore_ascii_case(scheme)))
+    {
+        if let Err(error) = open::that(href) {
+            tracing::warn!(%error, "Failed to open a link outside the app");
+        }
+        return;
+    }
     let Some(current_file) = get_current_file(state) else {
         return;
     };
-    let mut app_state = *state;
-
-    spawn_detached(async move {
-        let js =
-            "(() => { const href = window.QuietMark?.contentCursor?.getLinkHref?.() ?? ''; dioxus.send(href); })()";
-        let mut eval = document::eval(js);
-        let Ok(href) = eval.recv::<String>().await else {
-            return;
-        };
-        if href.is_empty() {
-            return;
+    let how = if in_new_window {
+        LinkOpen::NewWindow
+    } else {
+        LinkOpen::Here {
+            scroll_anchor: *state.current_scroll_anchor.peek(),
         }
-
-        if href.starts_with("http://") || href.starts_with("https://") {
-            let _ = open::that(href);
-            return;
-        }
-
-        let how = if open_in_new_window {
-            LinkOpen::NewWindow
-        } else {
-            LinkOpen::Here {
-                scroll_anchor: *app_state.current_scroll_anchor.read(),
-            }
-        };
-        open_document_link(&mut app_state, &current_file, &href, how);
-    });
+    };
+    open_document_link(state, &current_file, href, how);
 }

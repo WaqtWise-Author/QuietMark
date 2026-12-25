@@ -4,7 +4,7 @@ use crate::components::popover::Popover;
 use crate::text::t;
 use dioxus::prelude::*;
 
-use crate::components::document_name::DocumentName;
+use crate::components::document_name::{DocumentName, FileName};
 use crate::components::icon::{Icon, IconName};
 use crate::state::{AppState, Face};
 use crate::visits::{Visit, VISITS};
@@ -76,10 +76,10 @@ pub fn Breadcrumb(label: String) -> Element {
                 "aria-label": t!("breadcrumb.label").to_string(),
                 onclick: move |_| is_open.toggle(),
                 for (index, folder) in prefix.iter().enumerate() {
-                    span { key: "{index}", class: "breadcrumb-prefix", "{folder}" }
+                    span { key: "{index}", class: "breadcrumb-prefix", FileName { name: folder.clone() } }
                     Icon { name: IconName::ChevronRight, size: 16, class: "breadcrumb-separator" }
                 }
-                span { class: "file-name", "{label}" }
+                span { class: "file-name", FileName { name: label.clone() } }
                 Icon { name: IconName::ChevronDown, size: 16 }
             }
 

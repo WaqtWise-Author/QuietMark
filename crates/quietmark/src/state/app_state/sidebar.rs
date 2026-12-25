@@ -53,7 +53,6 @@ pub struct Sidebar {
     /// are still folded when the reader turns away from the face and back.
     pub recent_collapsed: HashSet<String>,
     pub width: f64,
-    pub show_all_files: bool,
     pub zoom_level: f64,
 }
 
@@ -66,7 +65,6 @@ impl Default for Sidebar {
             expanded_dirs: HashSet::new(),
             recent_collapsed: HashSet::new(),
             width: crate::config::DEFAULT_SIDEBAR_WIDTH,
-            show_all_files: false,
             zoom_level: 1.0,
         }
     }
@@ -287,7 +285,6 @@ mod tests {
 
         assert!(!sidebar.pinned);
         assert_eq!(sidebar.width, crate::config::DEFAULT_SIDEBAR_WIDTH);
-        assert!(!sidebar.show_all_files);
         assert_eq!(sidebar.zoom_level, 1.0);
         assert!(sidebar.expanded_dirs.is_empty());
     }

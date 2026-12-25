@@ -9,7 +9,7 @@ use crate::urls::{attribute_text, file_url_to_path, has_foreign_scheme, path_spe
 
 /// An href that names something on the filesystem.
 pub(crate) struct LocalLink<'a> {
-    /// The path, with a `file:` URL turned into one.
+    /// The path as a link writes it, with a `file:` URL turned into one.
     pub path: String,
     pub fragment: Option<&'a str>,
 }
@@ -24,6 +24,14 @@ impl LocalLink<'_> {
                 ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown")
             })
     }
+}
+
+/// `path`, a real file name, spelled so that a link can hold it: `#` would be
+/// read as the start of a fragment, and `%` as an encoded letter. Whoever opens
+/// the link tries the path percent-decoded too ([`path_spellings`]), so nothing
+/// else needs a spelling of its own.
+fn as_link_path(path: &str) -> String {
+    path.replace('%', "%25").replace('#', "%23")
 }
 
 /// The file an href names, or `None` when it addresses something else — a
@@ -44,7 +52,7 @@ pub(crate) fn local_link(href: &str) -> Option<LocalLink<'_>> {
     // as a literal string.
     let path = file_url_to_path(path).map_or_else(
         || path.to_string(),
-        |path| path.to_string_lossy().into_owned(),
+        |path| as_link_path(&path.to_string_lossy()),
     );
     std::path::Path::new(&path).extension()?;
     Some(LocalLink { path, fragment })
@@ -113,7 +121,10 @@ pub(crate) fn rebase_document_links(html: &str, document_path: &Path) -> String 
             if Path::new(path).is_absolute() {
                 return Ok(());
             }
-            let rebased = base_dir.join(path).display().to_string();
+            let rebased = Path::new(&as_link_path(&base_dir.to_string_lossy()))
+                .join(path)
+                .display()
+                .to_string();
             let rebased = match fragment {
                 Some(fragment) => format!("{rebased}#{fragment}"),
                 None => rebased,
@@ -125,7 +136,11 @@ pub(crate) fn rebase_document_links(html: &str, document_path: &Path) -> String 
             let Some(href) = el.get_attribute("href") else {
                 return Ok(());
             };
-            let link = format!("{}{}", document_path.display(), attribute_text(&href));
+            let link = format!(
+                "{}{}",
+                as_link_path(&document_path.to_string_lossy()),
+                attribute_text(&href)
+            );
             make_document_link(el, &link, "md-link")?;
             Ok(())
         }));

@@ -9,8 +9,10 @@
 /* Matches are wrapped in `mark`, whose UA rule sets `color: marktext` — a
    system colour, not the theme's ink, and it does not inherit. Every fill
    below is a theme token, so the ink has to be one too or the pairing is left
-   to the browser. */
+   to the browser. An author's own `<mark>` is filled here, in a yellow that
+   words read through on a light and a dark page alike. */
 .markdown-body mark {
+  background-color: var(--beam-find);
   color: var(--text-color);
 }
 
@@ -66,12 +68,7 @@
   background-color: transparent;
 }
 
-/* Flash animation when scrolling to pinned match */
-.pinned-highlight-flash {
-  animation: pinned-flash 0.5s ease-out;
-}
-
-@keyframes pinned-flash {
+@keyframes highlight-flash {
   0% {
     outline: 2px solid var(--accent-bg);
     outline-offset: 2px;
@@ -120,9 +117,9 @@
   --user-highlight-mark: var(--mark-purple);
 }
 
-/* Picked from the contents: the same flash a pinned match gets. */
+/* Picked from the contents. */
 .user-highlight-flash {
-  animation: pinned-flash 0.5s ease-out;
+  animation: highlight-flash 0.5s ease-out;
 }
 
 /* A highlight with a note ends in a small dot in its own colour, drawn

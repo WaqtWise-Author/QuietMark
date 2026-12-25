@@ -4,7 +4,7 @@ mod diagnostics;
 
 use crate::components::content::PreferencesView;
 use crate::config::CONFIG;
-use crate::events::THEME_MODE_CHANGED;
+use crate::events::{PREFERENCES_ASKED_FOR, THEME_MODE_CHANGED};
 use crate::hooks::viewer_window::use_theme_dispatch;
 use crate::theme::Theme;
 use crate::window::preferences::PreferencesSnapshot;
@@ -23,14 +23,29 @@ pub fn PreferencesWindow(snapshot: PreferencesSnapshot, theme: Theme) -> Element
     let config = use_signal(|| CONFIG.read().clone());
     crate::hooks::icon_size::use_icon_size(Some(config));
     let mut current_theme = use_signal(|| crate::theme::fixed_theme(theme));
-    let opener = snapshot.window_id;
+    let mut snapshot = use_signal(|| snapshot);
+    // Asked for from another window, or again from the same one, this window is
+    // about whichever asked last.
+    use_future(move || async move {
+        let mut asks = PREFERENCES_ASKED_FOR.subscribe();
+        loop {
+            match asks.recv().await {
+                Ok((asked, mode)) => {
+                    snapshot.set(asked);
+                    current_theme.set(crate::theme::fixed_theme(mode));
+                }
+                Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => break,
+            }
+        }
+    });
     // The mode belongs to the window this one was opened from, so it is
     // followed for as long as both are open.
     use_future(move || async move {
         let mut changes = THEME_MODE_CHANGED.subscribe();
         loop {
             match changes.recv().await {
-                Ok((window, mode)) if window == opener => {
+                Ok((window, mode)) if window == snapshot.peek().window_id => {
                     let mode = crate::theme::fixed_theme(mode);
                     if *current_theme.peek() != mode {
                         current_theme.set(mode);

@@ -11,3 +11,28 @@
   color: var(--text-secondary);
   opacity: 1;
 }
+
+/* A name written from the right: each part in its own direction, and cut at
+   its own end. A folder's name is short as a rule, so it is kept whole up to a
+   good part of the row. */
+.name-parts {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.name-parts > span {
+  flex: none;
+}
+
+.name-parts > .name-part {
+  flex: 0 1 auto;
+  min-width: 2ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name-parts > .name-part.document-folder {
+  flex-shrink: 0;
+  max-width: 12em;
+}

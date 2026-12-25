@@ -52,6 +52,25 @@ pub fn action_for_key(key: &str, modifiers: Modifiers, in_search_field: bool) ->
     find(WINDOW)
 }
 
+/// Whether holding the key down asks for `action` again and again: moving
+/// through the page, the tabs or the search results. Anything else held would
+/// open a second dialog, or flash in and out.
+pub fn repeats_while_held(action: Action) -> bool {
+    matches!(
+        action,
+        Action::ScrollDown
+            | Action::ScrollUp
+            | Action::ScrollPageDown
+            | Action::ScrollPageUp
+            | Action::ScrollTop
+            | Action::ScrollBottom
+            | Action::TabNext
+            | Action::TabPrevious
+            | Action::SearchNext
+            | Action::SearchPrev
+    )
+}
+
 /// The key that runs `action`, as a menu item shows it.
 pub fn shortcut_hint(action: Action) -> Option<&'static str> {
     WINDOW

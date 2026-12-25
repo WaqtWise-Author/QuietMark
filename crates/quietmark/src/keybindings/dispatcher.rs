@@ -22,7 +22,10 @@ use window::*;
 
 // What the rest of the app reaches for by name, which is what the menus and
 // the content's own context menu need.
-pub(crate) use clipboard::{copy_image_from_src, copy_rasterized_image};
+pub(crate) use clipboard::{
+    copy_image_from_src, copy_rasterized_image, save_image_from_src, save_rasterized_image,
+};
+pub(crate) use file::open_link;
 
 pub(crate) use highlight::highlight_selection;
 pub(crate) use reveal::content_cursor_eval;
@@ -71,9 +74,6 @@ pub fn dispatch_action(action: &Action, mut state: AppState) {
         Action::TabPrevious => state.step_tab(-1),
 
         Action::FileOpen => open_picked_file(&mut state),
-        Action::FileOpenLink => open_link_from_cursor(&mut state, false),
-        Action::FileOpenLinkInNewWindow => open_link_from_cursor(&mut state, true),
-        Action::FileSaveImageAs => save_image_from_cursor(),
         Action::FileRevealInFinder => reveal_current_in_finder(&state),
         Action::FilePrint => crate::utils::print::print_window(),
 

@@ -4,8 +4,7 @@ use std::path::PathBuf;
 
 use crate::components::context_menu::ContextMenuItem;
 use crate::components::icon::IconName;
-use crate::keybindings::dispatcher::dispatch_action;
-use crate::keybindings::Action;
+use crate::keybindings::dispatcher::open_link;
 use crate::utils::source_lines::format_location;
 
 /// Build a "path:start-end" or "path:line" string from file path and line range.
@@ -21,15 +20,15 @@ pub(super) fn build_path_with_range(
 
 #[component]
 pub(super) fn LinkContextItems(href: String, on_close: EventHandler<()>) -> Element {
-    let state = use_context::<crate::state::AppState>();
+    let mut state = use_context::<crate::state::AppState>();
     rsx! {
         ContextMenuItem {
             label: t!("context_menu.link.open").to_string(),
             icon: Some(IconName::Link),
             on_click: {
-                let on_close = on_close;
+                let href = href.clone();
                 move |_| {
-                    dispatch_action(&Action::FileOpenLink, state);
+                    open_link(&mut state, &href, false);
                     on_close.call(());
                 }
             },
@@ -39,9 +38,9 @@ pub(super) fn LinkContextItems(href: String, on_close: EventHandler<()>) -> Elem
             label: t!("context_menu.link.open_in_new_window").to_string(),
             icon: Some(IconName::AppWindow),
             on_click: {
-                let on_close = on_close;
+                let href = href.clone();
                 move |_| {
-                    dispatch_action(&Action::FileOpenLinkInNewWindow, state);
+                    open_link(&mut state, &href, true);
                     on_close.call(());
                 }
             },

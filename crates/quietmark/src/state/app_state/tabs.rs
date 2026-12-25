@@ -166,7 +166,6 @@ impl AppState {
             content_full_width: *self.content_full_width.peek(),
             sidebar_pinned: sidebar.pinned,
             sidebar_width: sidebar.width,
-            sidebar_show_all_files: sidebar.show_all_files,
             sidebar_zoom_level: sidebar.zoom_level,
             zoom_level: tab.zoom,
             transferred_from: Some((desktop.id(), id)),

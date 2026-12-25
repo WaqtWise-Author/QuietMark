@@ -35,7 +35,9 @@
   padding-right: 6px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  color: var(--beam-muted);
+  /* The body's ink, not the quiet one: the light comes from this end of the
+     bar, and the quiet ink fades into it. */
+  color: var(--beam-body);
   user-select: none;
 }
 

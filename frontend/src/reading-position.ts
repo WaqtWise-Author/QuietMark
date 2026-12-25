@@ -9,6 +9,7 @@
  * the same question again, so it is drawn from here too.
  */
 
+import { pageTarget } from "./page-target";
 import { releaseDestination } from "./scroll-destination";
 import { drawScrollIndicator } from "./scroll-indicator";
 
@@ -112,6 +113,11 @@ export function hitsByHeading(
   visibleIds?: ReadonlySet<string>,
 ): Map<string, string[]> {
   const hits = new Map<string, string[]>();
+  // This runs as the page scrolls. With nothing marked there is nothing to
+  // attribute, and a long document is not walked through to find that out.
+  if (!body.querySelector(".pinned-highlight, .user-highlight, .search-highlight")) {
+    return hits;
+  }
   let heading: string | null = null;
 
   const walker = document.createTreeWalker(body, NodeFilter.SHOW_ELEMENT);
@@ -422,7 +428,7 @@ function update(): void {
   const headings: { id: string; offset: number }[] = [];
   for (const mark of marks) {
     const id = mark.dataset.heading;
-    const heading = id && !measuredIds.has(id) ? document.getElementById(id) : null;
+    const heading = id && !measuredIds.has(id) ? pageTarget(id) : null;
     if (!id || !heading) {
       continue;
     }

@@ -198,8 +198,10 @@
   background: var(--hit-colour);
 }
 
+/* Said again with the edge, so that it outranks a dot the reader has passed. */
 .contents-gutter-tick[data-hit]:not([data-current]) .contents-gutter-node {
   border-color: var(--hit-colour);
+  background: var(--hit-colour);
 }
 
 /* ---------------------------------------------------------------------- *

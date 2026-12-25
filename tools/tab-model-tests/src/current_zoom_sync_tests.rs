@@ -4,7 +4,8 @@ use std::time::Duration;
 
 fn app() -> Element {
     let zoom = use_signal(|| 1.0);
-    crate::current_zoom_hook::use_current_content_zoom(1, zoom);
+    let reader = use_memo(|| 1);
+    crate::current_zoom_hook::use_current_content_zoom(reader, zoom);
     rsx! { output { "{zoom}" } }
 }
 

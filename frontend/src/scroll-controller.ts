@@ -1,6 +1,7 @@
 /// Scroll controller for the content area, called from Rust via
 /// document::eval() for the scrolling keys and for jumps to a place.
 
+import { pageTarget } from "./page-target";
 import { chooseHeading } from "./reading-position";
 import {
   afterScroll,
@@ -119,7 +120,7 @@ export function toElement(target: Element, block: ScrollLogicalPosition = "start
 
 /** [`toElement`] for the heading with `id`, if the document has one. */
 export function toHeading(id: string): void {
-  const target = document.getElementById(id);
+  const target = pageTarget(id);
   if (target) {
     chooseHeading(id);
     toElement(target, "start");

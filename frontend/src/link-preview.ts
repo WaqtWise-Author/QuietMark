@@ -14,6 +14,7 @@
  * did.
  */
 
+import { pageTarget } from "./page-target";
 import { renderHtmlEmbedsElsewhere } from "./html-embed-renderer";
 import { t } from "./text";
 import { renderMathElsewhere } from "./math-renderer";
@@ -192,7 +193,8 @@ let initialized = false;
 function previewOf(el: Element): Preview | null {
   if (popover?.contains(el)) return null;
   const anchor = el.closest<HTMLElement>(LINK_SELECTOR);
-  if (!anchor || !anchor.closest(".markdown-body")) return null;
+  const body = anchor?.closest(".markdown-body");
+  if (!anchor || !body) return null;
   if (anchor.matches("span.md-link")) {
     if (anchor.classList.contains("md-link-missing")) return null;
     if (anchor.classList.contains("md-link-invalid")) return null;
@@ -201,7 +203,7 @@ function previewOf(el: Element): Preview | null {
   }
   const href = anchor.getAttribute("href") ?? "";
   if (!href.startsWith("#") || href.length < 2) return null;
-  const target = document.getElementById(decodeFragment(href.slice(1)));
+  const target = pageTarget(decodeFragment(href.slice(1)), body);
   if (!target) return null;
   if (target.matches("section.footnotes li")) return { anchor, kind: "footnote", target };
   if (headingLevel(target) !== null) return { anchor, kind: "heading", target };

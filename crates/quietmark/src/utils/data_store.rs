@@ -109,6 +109,7 @@ pub(crate) fn app_data_file(name: &str) -> PathBuf {
 pub(crate) struct JsonFile<T> {
     path: PathBuf,
     discard_when: Option<fn(&T) -> bool>,
+    tidy: Option<fn(T) -> T>,
     /// There is something in the file, and it has not been read.
     unread: AtomicBool,
 }
@@ -118,6 +119,7 @@ impl<T: Serialize + DeserializeOwned + Default> JsonFile<T> {
         Self {
             path: path.into(),
             discard_when: None,
+            tidy: None,
             unread: AtomicBool::new(false),
         }
     }
@@ -126,6 +128,14 @@ impl<T: Serialize + DeserializeOwned + Default> JsonFile<T> {
     pub fn discarded_when(self, empty: fn(&T) -> bool) -> Self {
         Self {
             discard_when: Some(empty),
+            ..self
+        }
+    }
+
+    /// Put a value through `tidy` whenever it is read from the file.
+    pub fn tidied_by(self, tidy: fn(T) -> T) -> Self {
+        Self {
+            tidy: Some(tidy),
             ..self
         }
     }
@@ -146,13 +156,17 @@ impl<T: Serialize + DeserializeOwned + Default> JsonFile<T> {
                 return T::default();
             }
         };
-        serde_json::from_slice(&content).unwrap_or_else(|err| {
+        let value = serde_json::from_slice(&content).unwrap_or_else(|err| {
             tracing::warn!(path = %self.path.display(), %err, "A file does not parse");
             if set_aside(&self.path).is_err() {
                 self.unread.store(true, Ordering::Relaxed);
             }
             T::default()
-        })
+        });
+        match self.tidy {
+            Some(tidy) => tidy(value),
+            None => value,
+        }
     }
 
     /// The value the file holds, if it could not be read before and can be
@@ -390,6 +404,27 @@ mod tests {
 
         // Nothing there to remove is not an error.
         file.save(&List::default()).unwrap();
+    }
+
+    /// Read late or on time, a list is put in order the same way.
+    #[test]
+    fn a_file_read_late_is_tidied_as_well() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("list.json");
+        fs::create_dir(&path).unwrap();
+        let shared = Shared::<List>::load(JsonFile::at(&path).tidied_by(|mut list: List| {
+            list.items.dedup();
+            list
+        }));
+        fs::remove_dir(&path).unwrap();
+        fs::write(&path, r#"{"items": ["a", "a"]}"#).unwrap();
+
+        shared.update(|list| {
+            list.items.push("b".to_string());
+            ((), true)
+        });
+
+        assert_eq!(*shared.read(), list(&["a", "b"]));
     }
 
     // === Shared ===

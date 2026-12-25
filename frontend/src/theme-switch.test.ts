@@ -10,7 +10,10 @@ beforeEach(() => {
   document.body.innerHTML = "<div data-page></div>";
   vi.stubGlobal("print", () => printedIn.push(currentTheme()));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  putDialogAway();
+  vi.unstubAllGlobals();
+});
 
 function putDialogAway(): void {
   window.dispatchEvent(new Event("afterprint"));
@@ -38,4 +41,14 @@ test("a theme chosen meanwhile is the one that stays", async () => {
   putDialogAway();
 
   expect(currentTheme()).toBe("dark_beam");
+});
+
+test("asked twice, it opens one dialog, and can be asked again after it", async () => {
+  setCurrentTheme("dark_beam");
+  await Promise.all([printDocument(), printDocument()]);
+  expect(printedIn).toEqual(["light_beam"]);
+  putDialogAway();
+
+  await printDocument();
+  expect(printedIn).toEqual(["light_beam", "light_beam"]);
 });

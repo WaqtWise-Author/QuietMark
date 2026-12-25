@@ -302,9 +302,7 @@ impl Visits {
 /// failing: the history is a convenience, and losing it costs a reader
 /// nothing they cannot get back by opening the document again.
 pub static VISITS: LazyLock<Shared<Visits>> = LazyLock::new(|| {
-    let file = JsonFile::<Visits>::at(app_data_file("visits.json"));
-    let visits = file.load_or_default().folded();
-    Shared::new(file, visits)
+    Shared::load(JsonFile::at(app_data_file("visits.json")).tidied_by(Visits::folded))
 });
 
 /// Note where the reader has got to, in memory alone.

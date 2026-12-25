@@ -6,6 +6,7 @@
  * is not moved to it (docs/adr/20261114-draw-a-capture-from-the-page-rather-than-the-screen.md).
  */
 
+import { pageTarget } from "./page-target";
 import { loadHtml2Canvas, type Html2CanvasLibrary } from "./libraries";
 import { scrollContainer } from "./scroll-destination";
 import { readSourceRange } from "./source-range";
@@ -61,7 +62,7 @@ export function blockForLine(line: number): HTMLElement | null {
 
 /** The top-level block holding the heading with this `id`. */
 export function blockForHeading(id: string): HTMLElement | null {
-  const heading = document.getElementById(id);
+  const heading = pageTarget(id);
   return topLevelBlocks().find((block) => block === heading || block.contains(heading)) ?? null;
 }
 

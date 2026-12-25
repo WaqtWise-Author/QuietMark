@@ -2,8 +2,6 @@ import { refreshReadingPosition } from "./reading-position";
 import { renderCoordinator } from "./render-coordinator";
 import {
   setup as setupContextMenu,
-  restoreSelection,
-  cleanupElementReferences,
   getSavedMermaidElement,
   getSavedMathElement,
   getSavedRange,
@@ -31,9 +29,6 @@ import type { ScrollAnchor } from "./scroll-anchor";
 export interface QuietMarkApi {
   contextMenu: {
     setup: typeof setupContextMenu;
-    restoreSelection: typeof restoreSelection;
-    /** Cleanup saved element references when context menu closes. */
-    cleanup: typeof cleanupElementReferences;
     /** Keep a submenu's flyout on screen once it is drawn. */
     fitSubmenu: typeof fitSubmenu;
   };
@@ -61,10 +56,6 @@ export interface QuietMarkApi {
     mathBlock: (opaque: boolean) => Promise<string | null>;
     /** Rasterize a Mermaid SVG to PNG data URL. */
     mermaidBlock: (opaque: boolean) => Promise<string | null>;
-    /** Rasterize a specific Math block element to PNG data URL. */
-    mathElement: (element: HTMLElement, opaque: boolean) => Promise<string | null>;
-    /** Rasterize a specific Mermaid block element to PNG data URL. */
-    mermaidElement: (element: HTMLElement, opaque: boolean) => Promise<string | null>;
   };
   search: {
     setup: typeof findInPage.setup;
@@ -74,7 +65,6 @@ export interface QuietMarkApi {
     clear: typeof findInPage.clear;
     reapply: typeof findInPage.reapply;
     setPinned: typeof findInPage.setPinned;
-    scrollToPinnedMatch: typeof findInPage.scrollToPinnedMatch;
   };
   highlights: {
     /**
@@ -131,9 +121,6 @@ export interface QuietMarkApi {
     setFromContextTarget: typeof contentCursor.setFromContextTarget;
     clearCursor: typeof contentCursor.clearCursor;
     clearCursorDeferred: typeof contentCursor.clearCursorDeferred;
-    getImageSrc: typeof contentCursor.getImageSrc;
-    getLinkHref: typeof contentCursor.getLinkHref;
-    getCurrentElement: typeof contentCursor.getCurrentElement;
   };
   readingPosition: {
     /**
@@ -161,7 +148,6 @@ export interface QuietMarkApi {
     onRequest: typeof linkPreview.onRequest;
     /** The app's answer to a request: the document rendered, or null. */
     resolve: typeof linkPreview.resolve;
-    /** Preview the link under the keyboard cursor. */
     hide: typeof linkPreview.hide;
   };
   print: {
@@ -192,8 +178,6 @@ export function createQuietMarkApi(): QuietMarkApi {
   return {
     contextMenu: {
       setup: setupContextMenu,
-      restoreSelection,
-      cleanup: cleanupElementReferences,
       fitSubmenu,
     },
     render: {
@@ -223,12 +207,6 @@ export function createQuietMarkApi(): QuietMarkApi {
         }
         return rasterizeMermaidBlock(element, opaque);
       },
-      mathElement: async (element: HTMLElement, opaque: boolean): Promise<string | null> => {
-        return rasterizeMathBlock(element, opaque);
-      },
-      mermaidElement: async (element: HTMLElement, opaque: boolean): Promise<string | null> => {
-        return rasterizeMermaidBlock(element, opaque);
-      },
     },
     search: {
       setup: findInPage.setup,
@@ -238,7 +216,6 @@ export function createQuietMarkApi(): QuietMarkApi {
       clear: findInPage.clear,
       reapply: findInPage.reapply,
       setPinned: findInPage.setPinned,
-      scrollToPinnedMatch: findInPage.scrollToPinnedMatch,
     },
     highlights: {
       setup: userHighlights.setup,
@@ -272,9 +249,6 @@ export function createQuietMarkApi(): QuietMarkApi {
       setFromContextTarget: contentCursor.setFromContextTarget,
       clearCursor: contentCursor.clearCursor,
       clearCursorDeferred: contentCursor.clearCursorDeferred,
-      getImageSrc: contentCursor.getImageSrc,
-      getLinkHref: contentCursor.getLinkHref,
-      getCurrentElement: contentCursor.getCurrentElement,
     },
     readingPosition: {
       refresh: refreshReadingPosition,

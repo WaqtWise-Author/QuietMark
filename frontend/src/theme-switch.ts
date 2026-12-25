@@ -48,8 +48,12 @@ async function preparePrint(): Promise<void> {
   await viewportQueue.flush();
 }
 
+/** Whether a print is under way, from the asking until the dialog is put away. */
+let printing = false;
+
 /** Restore the theme that was active before `preparePrint()`. */
 function restorePrint(): void {
+  printing = false;
   if (printSavedTheme !== null) {
     setCurrentTheme(printSavedTheme);
   }
@@ -61,9 +65,13 @@ const FRAMES_REPAINT_MS = 50;
 /**
  * Print the document. The page is light for as long as the dialog is open,
  * since the dialog draws it again whenever a setting in it changes, and goes
- * back to its own theme when the dialog is put away.
+ * back to its own theme when the dialog is put away. Asked again before then,
+ * it does nothing: a second dialog would be drawn in whatever theme the first
+ * one left behind.
  */
 export async function printDocument(): Promise<void> {
+  if (printing) return;
+  printing = true;
   try {
     await preparePrint();
     await new Promise((resolve) => setTimeout(resolve, FRAMES_REPAINT_MS));

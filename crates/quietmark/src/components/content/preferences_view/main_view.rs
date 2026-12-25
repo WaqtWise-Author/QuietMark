@@ -174,7 +174,8 @@ fn use_auto_save(mut config: Signal<Config>) {
 
 #[component]
 pub fn PreferencesView(
-    snapshot: PreferencesSnapshot,
+    /// The window this one is about, which changes when another one asks.
+    snapshot: Signal<PreferencesSnapshot>,
     config: Signal<Config>,
     /// The mode this window is in, which decides whose page theme is offered.
     current_theme: Signal<crate::theme::Theme>,
@@ -183,9 +184,18 @@ pub fn PreferencesView(
 
     // Current content zoom follows the reader while this window stays open.
     // These notifications do not write config or issue another zoom command.
-    let sidebar_zoom = use_signal(|| snapshot.sidebar_zoom_level);
-    let content_zoom = use_signal(|| snapshot.content_zoom_level);
-    use_current_content_zoom(snapshot.window_id, content_zoom);
+    let opener = use_memo(move || snapshot.read().window_id);
+    let mut sidebar_zoom = use_signal(|| snapshot.peek().sidebar_zoom_level);
+    let mut content_zoom = use_signal(|| snapshot.peek().content_zoom_level);
+    use_current_content_zoom(opener, content_zoom);
+    // Asked for again while it is open: from that window, and on the pane that
+    // was asked for.
+    use_effect(move || {
+        let asked = snapshot();
+        sidebar_zoom.set(asked.sidebar_zoom_level);
+        content_zoom.set(asked.content_zoom_level);
+        active_tab.set(*LAST_PREFERENCES_TAB.read());
+    });
 
     let page_theme = crate::theme::use_color_theme(current_theme);
 
@@ -276,7 +286,7 @@ pub fn PreferencesView(
                         PreferencesTab::Reading => rsx! {
                             ReadingTab {
                                 config,
-                                window_id: snapshot.window_id,
+                                window_id: opener(),
                                 current_zoom: content_zoom,
                                 page_theme: page_theme(),
                             }
@@ -284,7 +294,7 @@ pub fn PreferencesView(
                         PreferencesTab::Panel => rsx! {
                             PanelTab {
                                 config,
-                                window_id: snapshot.window_id,
+                                window_id: opener(),
                                 current_zoom: sidebar_zoom,
                             }
                         },

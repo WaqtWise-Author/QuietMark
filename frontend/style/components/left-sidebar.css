@@ -241,11 +241,6 @@
   color: var(--beam-ink);
 }
 
-.left-sidebar-tree-label.disabled {
-  color: var(--text-secondary);
-  opacity: var(--opacity-secondary);
-}
-
 /* Overlay mode: the same card, full height, floating over the page. */
 .sidebar-overlay-wrapper .left-sidebar {
   height: 100%;

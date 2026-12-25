@@ -97,6 +97,10 @@
 }
 
 .margin-trace-row {
+  /* A name longer than the margin is cut at its end, like any other. */
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 0;
   border: none;
   background: transparent;
@@ -109,6 +113,10 @@
   cursor: pointer;
   opacity: 1;
   transition: color var(--transition-quiet) ease;
+}
+
+.margin-trace-row .name-parts {
+  justify-content: flex-end;
 }
 
 /* Names stay legible at rest; the hovered name uses the primary ink. */

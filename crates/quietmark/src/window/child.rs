@@ -134,6 +134,22 @@ pub(super) fn try_focus_or_mark_pending(child_id: &str, parent_id: WindowId) -> 
     })
 }
 
+/// Make `child_id` the child of `parent_id`: the reader that asked for it last
+/// is the one it closes with.
+pub(super) fn adopt_child_window(child_id: &str, parent_id: WindowId) {
+    CHILD_WINDOWS.with(|windows| {
+        if let Some(
+            ChildWindowState::Pending { parent_id: parent }
+            | ChildWindowState::Created(ChildWindowEntry {
+                parent_id: parent, ..
+            }),
+        ) = windows.borrow_mut().get_mut(child_id)
+        {
+            *parent = parent_id;
+        }
+    });
+}
+
 /// Holds the `Pending` slot for as long as the creation that claimed it is
 /// still running.
 ///

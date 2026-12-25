@@ -25,10 +25,13 @@ use std::time::Duration;
 
 use crate::assets::{main_head, with_asset_protocol};
 use crate::components::preferences_window::{PreferencesWindow, PreferencesWindowProps};
+use crate::events::PREFERENCES_ASKED_FOR;
 use crate::theme::Theme;
 use crate::utils::data_store::{app_data_file, JsonFile};
 
-use super::child::{create_and_register_child_window, try_focus_or_mark_pending};
+use super::child::{
+    adopt_child_window, create_and_register_child_window, try_focus_or_mark_pending,
+};
 use super::index::build_preferences_window_index;
 use super::preferences_geometry::{
     centered_axis, flush_pending, PreferencesSize, MIN_HEIGHT, MIN_WIDTH,
@@ -167,7 +170,8 @@ pub struct PreferencesSnapshot {
     pub content_zoom_level: f64,
 }
 
-/// Open the preferences window, or focus it if it is already open.
+/// Open the preferences window, or focus it if it is already open and make it
+/// this window's.
 pub fn open_or_focus_preferences_window(snapshot: PreferencesSnapshot, theme: Theme) {
     let parent_id = window().id();
 
@@ -248,5 +252,8 @@ pub fn open_or_focus_preferences_window(snapshot: PreferencesSnapshot, theme: Th
             config,
             parent_id,
         ));
+    } else {
+        adopt_child_window(PREFERENCES_CHILD_ID, parent_id);
+        let _ = PREFERENCES_ASKED_FOR.send((snapshot, theme));
     }
 }

@@ -33,9 +33,6 @@ pub enum Action {
     TabPrevious,
 
     FileOpen,
-    FileOpenLink,
-    FileOpenLinkInNewWindow,
-    FileSaveImageAs,
     FileRevealInFinder,
     FilePrint,
 

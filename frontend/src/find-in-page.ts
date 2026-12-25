@@ -456,27 +456,6 @@ function setPinnedWithin(pinned: PinnedSearchDef[]): void {
 }
 
 /**
- * Scroll to a pinned search match.
- */
-export function scrollToPinnedMatch(pinnedId: string, index: number): void {
-  const elements = state.pinnedHighlights.get(pinnedId);
-  if (!elements || index < 0 || index >= elements.length) {
-    return;
-  }
-
-  const target = elements[index];
-  if (target) {
-    toElement(target, "center");
-  }
-
-  // Brief highlight effect
-  target?.classList.add("pinned-highlight-flash");
-  setTimeout(() => {
-    target?.classList.remove("pinned-highlight-flash");
-  }, 500);
-}
-
-/**
  * Collect context around an element (text before and after).
  */
 function getContext(

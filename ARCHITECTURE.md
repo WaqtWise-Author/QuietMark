@@ -36,7 +36,7 @@ Same-file tabs are distinct views. Their scroll position and current zoom must r
 
 ### 3.2 Find in Document
 
-Find is literal and case-insensitive in its existing rendered-text scope. Typing previews matches without scrolling; the first Enter selects the first match, later Enter/Next/F3 advances with wraparound, and Shift+Enter/Previous/Shift+F3 moves backward with wraparound. The result status displays the current one-based match and total, or `No results`. Pin explicitly saves a nonempty pattern without clearing the query or moving the current result. Clear removes transient marks and restores overlapping pinned marks while keeping the field available; Close removes transient marks. Tab/Shift+Tab use normal focus traversal.
+Find is literal and case-insensitive in its existing rendered-text scope. Typing previews matches without scrolling; the first Enter selects the first match, later Enter/Next advances with wraparound, and Shift+Enter/Previous moves backward with wraparound. The result status displays the current one-based match and total, or `No results`. Pin explicitly saves a nonempty pattern without clearing the query or moving the current result. Clear removes transient marks and restores overlapping pinned marks while keeping the field available; Close removes transient marks. Tab/Shift+Tab use normal focus traversal.
 
 Find does not search across separate formatting text nodes, inside fenced code blocks, rendered math, Mermaid diagrams, or isolated embedded frames. Match Case, Whole Word, expanded cross-format matching, and per-tab query restoration are not part of the current contract. Full Screen Escape retains priority and exits Full Screen before ordinary Find dismissal.
 

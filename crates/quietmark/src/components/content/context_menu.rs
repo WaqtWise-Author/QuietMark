@@ -337,14 +337,23 @@ pub fn ContentContextMenu(menu: ContentContextMenuState, on_close: EventHandler<
                         on_close: on_close,
                     }
                 },
-                ContentContext::Image { .. }
-                | ContentContext::Mermaid { .. }
-                | ContentContext::MathBlock { .. } => rsx! {
-                    ActionItem {
-                        label: t!("context_menu.save_image_as").to_string(),
-                        icon: IconName::Download,
-                        action: Action::FileSaveImageAs,
-                        on_close,
+                ContentContext::Image { src, .. } => rsx! {
+                    SaveImageItem {
+                        on_pick: {
+                            let src = src.clone();
+                            move |_| {
+                                crate::keybindings::dispatcher::save_image_from_src(src.clone());
+                                on_close.call(());
+                            }
+                        },
+                    }
+                },
+                ContentContext::Mermaid { .. } | ContentContext::MathBlock { .. } => rsx! {
+                    SaveImageItem {
+                        on_pick: move |_| {
+                            save_special_block_image(is_mermaid);
+                            on_close.call(());
+                        },
                     }
                 },
                 _ => rsx! {},
@@ -392,20 +401,46 @@ fn CopyItem(#[props(into)] label: String, text: String, on_close: EventHandler<(
     }
 }
 
-/// Copy a Mermaid or Math block as an image using saved element references.
+/// The row that saves the picture that was clicked.
+#[component]
+fn SaveImageItem(on_pick: EventHandler<()>) -> Element {
+    rsx! {
+        ContextMenuItem {
+            label: t!("context_menu.save_image_as").to_string(),
+            icon: Some(IconName::Download),
+            on_click: move |_| on_pick.call(()),
+        }
+    }
+}
+
+/// Copy the Mermaid or Math block that was clicked as an image.
 fn copy_special_block_image(is_mermaid: bool, opaque: bool) {
+    spawn_detached(async move {
+        let (picture, kind) = rasterize_special_block(is_mermaid, opaque);
+        crate::keybindings::dispatcher::copy_rasterized_image(picture, kind).await;
+    });
+}
+
+/// Save the Mermaid or Math block that was clicked as an image.
+fn save_special_block_image(is_mermaid: bool) {
+    spawn_detached(async move {
+        let (picture, kind) = rasterize_special_block(is_mermaid, true);
+        crate::keybindings::dispatcher::save_rasterized_image(picture, kind).await;
+    });
+}
+
+/// Ask the page to draw the block the menu was opened on, and what that block
+/// is called there.
+fn rasterize_special_block(is_mermaid: bool, opaque: bool) -> (document::Eval, &'static str) {
     let kind = if is_mermaid {
         "mermaidBlock"
     } else {
         "mathBlock"
     };
-    let opaque_str = if opaque { "true" } else { "false" };
-    spawn_detached(async move {
-        let js = format!(
-            "(async () => {{ dioxus.send(await window.QuietMark.rasterize.{kind}({opaque_str})); }})()"
-        );
-        crate::keybindings::dispatcher::copy_rasterized_image(document::eval(&js), kind).await;
-    });
+    let js = format!(
+        "(async () => {{ dioxus.send(await window.QuietMark.rasterize.{kind}({opaque})); }})()"
+    );
+    (document::eval(&js), kind)
 }
 
 /// Copy markdown source from file using pre-captured line range and selected text.

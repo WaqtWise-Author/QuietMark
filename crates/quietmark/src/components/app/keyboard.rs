@@ -2,7 +2,7 @@ use dioxus::document;
 use dioxus::prelude::*;
 
 use crate::keybindings::dispatcher::{content_cursor_eval, dispatch_action};
-use crate::keybindings::{action_for_key, Action, Modifiers};
+use crate::keybindings::{action_for_key, repeats_while_held, Action, Modifiers};
 use crate::state::AppState;
 
 /// A key press as `frontend/src/keyboard-interceptor.ts` reports it.
@@ -54,12 +54,13 @@ pub(super) fn setup_keyboard(mut state: AppState) {
             while let Ok(data) = eval.recv::<KeyEventData>().await {
                 received_any = true;
                 let modifiers = Modifiers::from_bits_truncate(data.modifiers);
-                let plain_escape = data.key == "Escape" && modifiers.is_empty();
-                // Holding Escape after leaving full screen must not dismiss
-                // another layer in the restored window as well.
-                if plain_escape && data.repeat {
+                let action = action_for_key(&data.key, modifiers, data.in_search_field);
+                // Holding Ctrl+P must not open a second dialog, nor Escape
+                // dismiss another layer after leaving full screen.
+                if data.repeat && !action.is_some_and(repeats_while_held) {
                     continue;
                 }
+                let plain_escape = data.key == "Escape" && modifiers.is_empty();
                 // Full-screen Escape belongs to the native window, regardless
                 // of the focused field or open Contents.
                 if plain_escape && *state.distraction_free_full_screen.peek() {
@@ -70,9 +71,7 @@ pub(super) fn setup_keyboard(mut state: AppState) {
                     continue;
                 }
 
-                match action_for_key(&data.key, modifiers, data.in_search_field) {
-                    // Holding the key must not flash in and out.
-                    Some(Action::WindowToggleDistractionFreeFullScreen) if data.repeat => {}
+                match action {
                     // Everything over the document, and the cursor in the
                     // page itself: Escape drops both.
                     Some(Action::Cancel) => {

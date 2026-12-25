@@ -23,8 +23,6 @@
   /* Floating helpers rendered outside the app container */
   .action-feedback,
   .zoom-feedback,
-  .markdown-viewer > [data-quietmark-change-marks],
-  .change-tip,
   .user-highlight-tip,
   /* Hover-activated copy buttons on code blocks */
   .copy-button {
@@ -157,7 +155,9 @@
     overflow: visible !important;
   }
 
+  /* The `code` child keeps its lines whole on screen, so it is told apart. */
   .markdown-body pre > code {
+    white-space: pre-wrap !important;
     overflow: visible !important;
   }
 

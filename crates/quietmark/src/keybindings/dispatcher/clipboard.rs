@@ -1,7 +1,6 @@
 //! Putting what is on screen somewhere else: the clipboard, and a file.
 //!
-//! Every one of these reaches into the page, because what is being copied is
-//! whatever the content cursor is on and only the page knows what that is.
+//! Pictures are drawn by the page, which hands them back as PNG.
 
 use crate::text::t;
 use dioxus::document;
@@ -101,94 +100,25 @@ pub(super) fn copy_current_file_path(state: &AppState) {
     }
 }
 
-pub(super) fn save_image_from_cursor() {
-    spawn_detached(async move {
-        #[derive(serde::Deserialize)]
-        #[serde(tag = "kind", rename_all = "snake_case")]
-        enum SaveImageTarget {
-            Image { src: String },
-            Math,
-            Mermaid,
-            None,
-        }
-
-        let js = r#"
-            (() => {
-                const cursor = window.QuietMark?.contentCursor;
-                const el = cursor?.getCurrentElement?.();
-                if (!el) { dioxus.send({ kind: 'none' }); return; }
-
-                if (el.tagName === 'IMG') {
-                    const src = cursor?.getImageSrc?.() ?? '';
-                    if (!src) { dioxus.send({ kind: 'none' }); return; }
-                    dioxus.send({ kind: 'image', src });
-                    return;
-                }
-
-                if (
-                    el instanceof HTMLElement &&
-                    (
-                        el.classList.contains('preprocessed-math-display') ||
-                        el.classList.contains('preprocessed-math')
-                    )
-                ) {
-                    dioxus.send({ kind: 'math' });
-                    return;
-                }
-
-                if (el instanceof HTMLElement && el.classList.contains('preprocessed-mermaid')) {
-                    dioxus.send({ kind: 'mermaid' });
-                    return;
-                }
-
-                dioxus.send({ kind: 'none' });
-            })()
-        "#;
-        let mut eval = document::eval(js);
-        let Ok(target) = eval.recv::<SaveImageTarget>().await else {
-            return;
-        };
-
-        match target {
-            SaveImageTarget::Image { src } => {
-                std::thread::spawn(move || {
-                    // `save_image` knows `data:` and `http(s)`; the app's own
-                    // protocol resolves nowhere outside a WebView, so an image
-                    // the app serves is read here and handed over as bytes.
-                    let src = crate::assets::images::data_url_for(&src).unwrap_or(src);
-                    crate::utils::image::save_image(&src);
-                });
-            }
-            SaveImageTarget::Math => {
-                save_special_block_from_cursor("mathElement").await;
-            }
-            SaveImageTarget::Mermaid => {
-                save_special_block_from_cursor("mermaidElement").await;
-            }
-            SaveImageTarget::None => {}
-        }
+/// Ask where to save the image `src` shows, and save it there.
+pub(crate) fn save_image_from_src(src: String) {
+    std::thread::spawn(move || {
+        // `save_image` knows `data:` and `http(s)`; the app's own protocol
+        // resolves nowhere outside a WebView, so an image the app serves is
+        // read here and handed over as bytes.
+        let src = crate::assets::images::data_url_for(&src).unwrap_or(src);
+        crate::utils::image::save_image(&src);
     });
 }
 
-pub(super) async fn save_special_block_from_cursor(kind: &str) {
-    let js = format!(
-        r#"
-        (async () => {{
-            const cursor = window.QuietMark?.contentCursor;
-            const el = cursor?.getCurrentElement?.();
-            if (!(el instanceof HTMLElement)) {{ dioxus.send(null); return; }}
-            dioxus.send(await window.QuietMark.rasterize.{kind}(el, true));
-        }})();
-        "#,
-    );
-    let mut eval = document::eval(&js);
+/// Ask where to save the PNG a rasterization returns, and save it there.
+/// `subject` names what was being rasterized, for the log line.
+pub(crate) async fn save_rasterized_image(mut eval: document::Eval, subject: &str) {
     match eval.recv::<Option<String>>().await {
         Ok(Some(data_url)) => {
-            std::thread::spawn(move || {
-                crate::utils::image::save_image(&data_url);
-            });
+            std::thread::spawn(move || crate::utils::image::save_image(&data_url));
         }
-        Ok(None) => tracing::warn!(%kind, "Rasterizing for save produced no image"),
-        Err(e) => tracing::warn!(error = %e, %kind, "Rasterizing for save failed"),
+        Ok(None) => tracing::warn!(%subject, "Rasterizing for save produced no image"),
+        Err(e) => tracing::warn!(error = %e, %subject, "Rasterizing for save failed"),
     }
 }

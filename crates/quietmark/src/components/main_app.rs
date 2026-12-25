@@ -44,8 +44,9 @@ pub fn MainApp() -> Element {
             )
         }
         // Launched with nothing to read: the window opens on the welcome
-        // page, the same as a new window or a new tab. A window with nothing in it says what there is to read
-        // rather than explaining that nothing is open.
+        // page, the same as a new window or a new tab. A window with nothing
+        // in it says what there is to read rather than explaining that
+        // nothing is open.
         _ => (Document::default(), Vec::new(), None),
     };
 
@@ -88,7 +89,6 @@ pub fn MainApp() -> Element {
             content_full_width,
             sidebar_pinned: sidebar_pref.pinned,
             sidebar_width: sidebar_pref.width,
-            sidebar_show_all_files: sidebar_pref.show_all_files,
             sidebar_zoom_level: sidebar_pref.zoom_level,
             zoom_level: zoom_pref.zoom_level,
         }

@@ -11,6 +11,16 @@ use tokio::sync::broadcast;
 // Preferences Window Events
 // ============================================================================
 
+/// Tell the preferences window, when it is open already, that a reader has
+/// asked for it: which one, how it is set, and the mode it is in. From then on
+/// it is that reader it is about.
+pub static PREFERENCES_ASKED_FOR: std::sync::LazyLock<
+    broadcast::Sender<(
+        crate::window::preferences::PreferencesSnapshot,
+        crate::theme::Theme,
+    )>,
+> = std::sync::LazyLock::new(|| broadcast::channel(4).0);
+
 /// Apply a zoom level to one window's panel, from the preferences window.
 ///
 /// The "Current Settings" sliders act on the window that opened preferences.

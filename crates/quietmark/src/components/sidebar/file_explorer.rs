@@ -5,6 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::context_menu::{open_row_context_menu, SidebarItemKind, SidebarRowRole};
+use crate::components::document_name::FileName;
 use crate::components::icon::{Icon, IconName};
 use crate::components::sidebar::row_actions::RowActions;
 use crate::state::{AppState, Group};
@@ -27,7 +28,7 @@ fn sort_entries(items: &mut [FileEntry]) {
     });
 }
 
-// Read and sort directory entries using DirEntry::file_type() to avoid stat() calls
+// The folders and the Markdown documents in a directory, sorted. Read with DirEntry::file_type() to avoid stat() calls
 fn read_sorted_entries(path: &PathBuf) -> Vec<FileEntry> {
     match fs::read_dir(path) {
         Ok(entries) => {
@@ -53,10 +54,8 @@ fn read_sorted_entries(path: &PathBuf) -> Vec<FileEntry> {
                     } else {
                         file_type.is_dir()
                     };
-                    Some(FileEntry {
-                        path: e.path(),
-                        is_dir,
-                    })
+                    let path = e.path();
+                    (is_dir || is_markdown_file(&path)).then_some(FileEntry { path, is_dir })
                 })
                 .collect();
             sort_entries(&mut items);
@@ -288,7 +287,7 @@ fn RootSubtree(
                     size: 18,
                     class: "left-sidebar-tree-icon",
                 }
-                span { class: "left-sidebar-tree-label", "{name}" }
+                span { class: "left-sidebar-tree-label", FileName { name: name.clone() } }
             }
 
             // When something under it was last read, in the column every
@@ -354,8 +353,7 @@ fn DirectoryTree(
 ///
 /// Separated from `FileTreeNode` so that Dioxus component memoization prevents
 /// re-reading the filesystem when only unrelated state (the document, sidebar
-/// toggles)
-/// changes — `DirectoryChildren` only re-renders when `path` or
+/// toggles) changes — `DirectoryChildren` only re-renders when `path` or
 /// `refresh_counter` actually change.
 ///
 /// **Invalidation triggers:**
@@ -406,20 +404,12 @@ fn FileTreeNode(
     let mut state = use_context::<AppState>();
 
     let is_expanded = state.sidebar.read().is_expanded(group, &root, &path);
-    let show_all_files = state.sidebar.read().show_all_files;
 
     let name = path
         .file_name()
         .and_then(|n| n.to_str())
         .map(str::to_string)
         .unwrap_or_else(|| t!("sidebar.explorer.unknown").to_string());
-
-    let is_markdown = !is_dir && is_markdown_file(&path);
-
-    // Hide non-markdown files if show_all_files is disabled
-    if !show_all_files && !is_dir && !is_markdown {
-        return rsx! {};
-    }
 
     let is_active = !is_dir
         && state
@@ -516,7 +506,7 @@ fn FileTreeNode(
                         }
                         span {
                             class: "left-sidebar-tree-label",
-                            "{name}"
+                            FileName { name: name.clone() }
                         }
                     }
                 } else {
@@ -538,8 +528,7 @@ fn FileTreeNode(
                         }
                         span {
                             class: "left-sidebar-tree-label",
-                            class: if !is_markdown { "disabled" },
-                            "{name}"
+                            FileName { name: name.clone() }
                         }
                     }
                 }

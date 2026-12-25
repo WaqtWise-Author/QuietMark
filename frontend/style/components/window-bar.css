@@ -31,7 +31,9 @@
   app-region: no-drag;
 }
 
-/* What opens over the bar is over it for the pointer too. */
+/* What opens over the bar is over it for the pointer too: a link's preview
+   goes above the link when there is no room under it. */
+.link-preview,
 .context-menu-backdrop,
 .breadcrumb-backdrop,
 .color-palette-backdrop,

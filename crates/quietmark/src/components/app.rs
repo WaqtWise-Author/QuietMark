@@ -51,6 +51,8 @@ pub fn App(
         dioxus::desktop::tao::window::WindowId,
         crate::tabs::TabId,
     )>,
+    // The heading of the document to open at, for a link that names one.
+    #[props(default)] scroll_fragment: Option<String>,
     // Temporary roots this window starts with, beside the places (resolved
     // by the window's creator or by MainApp). Empty means the tree shows the
     // places alone, rather than scanning an arbitrary directory.
@@ -59,7 +61,6 @@ pub fn App(
     content_full_width: bool,
     sidebar_pinned: bool,
     sidebar_width: f64,
-    sidebar_show_all_files: bool,
     sidebar_zoom_level: f64,
     zoom_level: f64,
 ) -> Element {
@@ -89,7 +90,6 @@ pub fn App(
                 crate::roots::Roots::new(crate::bookmarks::BOOKMARKS.read().places(), temps);
             sidebar.pinned = sidebar_pinned;
             sidebar.width = sidebar_width;
-            sidebar.show_all_files = sidebar_show_all_files;
         }
 
         // Apply initial zoom levels from params (already normalized in window::settings)
@@ -101,6 +101,7 @@ pub fn App(
         for file in initial_files {
             app_state.open_file(file);
         }
+        app_state.pending_scroll_fragment.set(scroll_fragment);
 
         let metrics = crate::window::metrics::capture_window_metrics(&window().window);
         *app_state.position.write() = LogicalPosition::new(metrics.position.x, metrics.position.y);
@@ -546,7 +547,10 @@ fn sync_window_metrics(
     if let Some(position) = position {
         *state.position.write() = position;
     }
-    if let Some(size) = size {
+    // A minimized window reports no size at all. Taken for one, it is a window
+    // too narrow for the panel, which is then drawn afresh — at the top of its
+    // list — when the window comes back.
+    if let Some(size) = size.filter(|size| size.width > 0 && size.height > 0) {
         *state.size.write() = size;
     }
 }

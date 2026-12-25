@@ -31,7 +31,6 @@
   --opacity-subtle: 0.3;
   --opacity-muted: 0.7;
   --opacity-secondary: 0.75;
-  --opacity-hover: 0.8;
 
   /* A control that steps back until its row is under the pointer, and the
      same control once it is. */
@@ -117,7 +116,6 @@
   --heading-color: var(--fgColor-default);
   --text-secondary: color-mix(in srgb, var(--fgColor-muted) 65%, var(--fgColor-default) 35%);
   --border-color: var(--borderColor-default);
-  --header-bg: var(--bgColor-inset);
   --content-bg: var(--bgColor-default);
   --bg-secondary: var(--bgColor-muted);
   --bg-tertiary: var(--bgColor-neutral-muted);
@@ -132,7 +130,6 @@
   /* What is left of the contents line past the reader. */
   --line-track: color-mix(in srgb, var(--borderColor-default) 45%, transparent);
   --accent-bg: var(--bgColor-accent-emphasis);
-  --accent-fg: var(--fgColor-onEmphasis);
   /* The accent as ink rather than as a surface: for text and glyphs that must
      stay legible on the page's own ground, where `--accent-bg` is a fill and
      would read too light on it. */
@@ -157,7 +154,6 @@
   --warning-color: var(--fgColor-attention);
 
   /* Shadows */
-  --shadow-md: var(--beam-pop-shadow);
   --shadow-lg: var(--beam-pop-shadow);
 
   /* Highlights: a wash of the data-visualisation hue over whatever the page
@@ -239,7 +235,6 @@
   --border-color: var(--beam-line);
   --hover-border: var(--beam-edge);
   --accent-bg: var(--beam-b);
-  --accent-fg: var(--beam-on);
   --line-track: var(--beam-track);
   --search-highlight: var(--beam-find);
   --search-active-bg: var(--beam-find-active);

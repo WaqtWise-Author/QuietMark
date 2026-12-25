@@ -94,11 +94,6 @@
   opacity: 0.75;
 }
 
-.theme-preview-line--muted {
-  width: 56%;
-  background: var(--fgColor-muted);
-}
-
 .theme-preview-hues {
   display: flex;
   gap: 6px;
@@ -155,13 +150,6 @@
 
 .theme-card.selected .option-card-title {
   font-weight: 700;
-}
-
-.theme-card-description {
-  padding-inline: 2px;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
 }
 
 .theme-cards-toggle {

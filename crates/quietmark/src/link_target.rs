@@ -93,6 +93,25 @@ mod tests {
         assert_eq!(resolve_link_path(dir.path(), "missing.md"), None);
     }
 
+    /// The renderer writes a folder's own `#` and `%` encoded, so that the
+    /// fragment is still told apart.
+    #[test]
+    fn a_folder_named_with_a_hash_is_found_by_its_encoded_name() {
+        let dir = TempDir::new().unwrap();
+        fs::create_dir(dir.path().join("C# 100%")).unwrap();
+        let target = dir.path().join("C# 100%").join("a.md");
+        fs::write(&target, "").unwrap();
+        let link = format!("{}#part", dir.path().join("C%23 100%25/a.md").display());
+
+        let (path, fragment) = split_link_fragment(&link);
+
+        assert_eq!(fragment.as_deref(), Some("part"));
+        assert_eq!(
+            resolve_link_path(Path::new("elsewhere"), path),
+            Some(canonical_key(&target.canonicalize().unwrap()))
+        );
+    }
+
     #[test]
     fn a_link_resolves_against_the_directory_of_the_document_it_is_in() {
         let dir = tempfile::TempDir::new().unwrap();

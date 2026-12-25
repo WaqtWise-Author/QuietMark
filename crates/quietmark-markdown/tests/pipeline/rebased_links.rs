@@ -91,6 +91,37 @@ fn a_rebased_in_page_link_points_into_the_document_it_was_in() {
     assert!(!html.contains(r##"href="#part""##), "{html}");
 }
 
+/// A `#` in a folder's name is not where a fragment starts.
+#[test]
+fn a_link_through_a_folder_named_with_a_hash_names_the_whole_path() {
+    let dir = tempfile::TempDir::new().unwrap();
+    let folder = dir.path().join("C# 100%");
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(folder.join("other.md"), "# Other").unwrap();
+    let document = folder.join("doc.md");
+    let address = url::Url::from_file_path(folder.join("other.md")).unwrap();
+    let markdown = format!("[a](other.md#part) [b](#part) [c]({address}#part)");
+    let html = render_to_html(markdown, &document, &RenderOptions::default())
+        .unwrap()
+        .html;
+
+    let html = rebase_document_links(&html, &document);
+
+    let spelled = dir.path().join("C%23 100%25");
+    for name in ["other.md", "doc.md"] {
+        let expected = format!("{}#part", spelled.join(name).display());
+        assert!(
+            has_element(
+                &html,
+                "span",
+                &[("data-md-link", &expected), ("class", "md-link")]
+            ),
+            "{html}"
+        );
+    }
+    assert_eq!(html.matches("C%23 100%25").count(), 3, "{html}");
+}
+
 #[test]
 fn a_rebased_web_link_stays_an_anchor() {
     let (html, _dir) = rebased("[web](https://example.com/)");

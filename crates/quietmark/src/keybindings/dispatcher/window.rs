@@ -13,13 +13,12 @@ pub(super) fn duplicate_window(state: &mut AppState) {
     state.save_current_scroll_anchor(anchor);
 
     let document = state.document();
-    let (temps, sidebar_pinned, sidebar_width, sidebar_show_all_files, sidebar_zoom_level) = {
+    let (temps, sidebar_pinned, sidebar_width, sidebar_zoom_level) = {
         let sidebar = state.sidebar.read();
         (
             sidebar.roots.temps().to_vec(),
             sidebar.pinned,
             sidebar.width,
-            sidebar.show_all_files,
             sidebar.zoom_level,
         )
     };
@@ -31,7 +30,6 @@ pub(super) fn duplicate_window(state: &mut AppState) {
         content_full_width: *state.content_full_width.read(),
         sidebar_pinned,
         sidebar_width,
-        sidebar_show_all_files,
         sidebar_zoom_level,
         zoom_level: *state.zoom_level.read(),
         ..crate::window::CreateMainWindowConfigParams::default()

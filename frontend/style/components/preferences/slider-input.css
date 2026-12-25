@@ -40,15 +40,6 @@
   cursor: pointer;
 }
 
-.slider-value {
-  min-width: 60px;
-  text-align: right;
-  font-size: var(--font-size-base);
-  font-weight: 500;
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-}
-
 .slider-value-input {
   display: flex;
   align-items: center;

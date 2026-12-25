@@ -325,19 +325,12 @@ function detectContext(target: HTMLElement): DetectedContext {
       };
     }
 
-    // Check for link (but not markdown-link which is handled differently)
-    if (current.tagName === "A" && !current.classList.contains("markdown-link")) {
-      const anchor = current as HTMLAnchorElement;
-      return {
-        context: { type: "link", href: anchor.getAttribute("href") || "" },
-        sourceLine: null,
-        sourceLineEnd: null,
-      };
-    }
-
-    // Check for markdown-link (internal links converted by Rust)
-    if (current.classList.contains("markdown-link")) {
-      const href = current.getAttribute("data-path") || "";
+    // Check for a link: an anchor, or the `span.md-link` a link to another
+    // document is rendered as. An anchor with no address is a place, not a link.
+    const href = current.matches("a[href], span.md-link[data-md-link]")
+      ? (current.dataset.mdLink ?? current.getAttribute("href"))
+      : null;
+    if (href) {
       return {
         context: { type: "link", href },
         sourceLine: null,
@@ -385,7 +378,7 @@ function extractLanguage(codeEl: HTMLElement | null): string | null {
   return null;
 }
 
-// Saved selection range for restoration after menu closes
+// The selection as it was when the menu opened
 let savedRange: Range | null = null;
 
 // Saved element references for special blocks (Mermaid/Math)
@@ -393,13 +386,12 @@ let savedMermaidElement: HTMLElement | null = null;
 let savedMathElement: HTMLElement | null = null;
 
 /**
- * Get the current text selection and save the range for later restoration
+ * Get the current text selection, and keep its range for the menu's items
  */
 function getTextSelection(): { hasSelection: boolean; selectedText: string } {
   const selection = window.getSelection();
   const selectedText = selection?.toString() ?? "";
 
-  // Save the range for restoration
   if (selection && selection.rangeCount > 0) {
     savedRange = selection.getRangeAt(0).cloneRange();
   } else {
@@ -415,19 +407,6 @@ function getTextSelection(): { hasSelection: boolean; selectedText: string } {
 /** The selection as it was when the menu opened, or `null`. */
 export function getSavedRange(): Range | null {
   return savedRange;
-}
-
-/**
- * Restore the previously saved selection
- */
-export function restoreSelection(): void {
-  if (savedRange) {
-    const selection = window.getSelection();
-    if (selection) {
-      selection.removeAllRanges();
-      selection.addRange(savedRange);
-    }
-  }
 }
 
 const MENU_MARGIN = 8;
@@ -485,27 +464,30 @@ function adjustMenuPosition(menu: HTMLElement): void {
 
 // Initialize the position adjuster
 setupMenuPositionAdjuster();
-let clearCursorOnClickInitialized = false;
-let pressWatchInitialized = false;
+let listening = false;
 let selectionWasTheReaders = false;
+/** Who hears about a right-click: the document open now. */
+let report: ((data: ContextMenuData) => void) | null = null;
 
 /**
- * Setup context menu event listener on the markdown viewer
+ * Report right-clicks on the page to `sendToRust`. Called for every document
+ * opened: the page is listened to once, and the latest caller is told.
  */
 export function setup(sendToRust: (data: ContextMenuData) => void): void {
+  report = sendToRust;
+  if (listening) return;
+  listening = true;
+
   // A click in the page lets go of the block the last right click marked.
-  if (!clearCursorOnClickInitialized) {
-    document.addEventListener(
-      "click",
-      (event) => {
-        const target = event.target as HTMLElement | null;
-        if (!target?.closest(".markdown-body")) return;
-        window.QuietMark?.contentCursor?.clearCursor?.();
-      },
-      true,
-    );
-    clearCursorOnClickInitialized = true;
-  }
+  document.addEventListener(
+    "click",
+    (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest(".markdown-body")) return;
+      window.QuietMark?.contentCursor?.clearCursor?.();
+    },
+    true,
+  );
 
   // Whether the selection standing when the menu opens is one the reader
   // made. WebKit selects the word under the pointer as part of the
@@ -513,26 +495,23 @@ export function setup(sendToRust: (data: ContextMenuData) => void): void {
   // always "a selection" — and the menu would offer to copy a word nobody
   // asked for. What was true a moment *before* the press is the answer, so
   // it is taken then.
-  if (!pressWatchInitialized) {
-    document.addEventListener(
-      "mousedown",
-      (event) => {
-        if (event.button !== 2) {
-          return;
-        }
-        const target = event.target as HTMLElement | null;
-        const selection = window.getSelection();
-        selectionWasTheReaders = Boolean(
-          target?.closest(".markdown-viewer") &&
-          selection &&
-          !selection.isCollapsed &&
-          selection.containsNode(target, true),
-        );
-      },
-      true,
-    );
-    pressWatchInitialized = true;
-  }
+  document.addEventListener(
+    "mousedown",
+    (event) => {
+      if (event.button !== 2) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const selection = window.getSelection();
+      selectionWasTheReaders = Boolean(
+        target?.closest(".markdown-viewer") &&
+        selection &&
+        !selection.isCollapsed &&
+        selection.containsNode(target, true),
+      );
+    },
+    true,
+  );
 
   // Find the markdown body element
   const handler = (event: MouseEvent) => {
@@ -551,8 +530,9 @@ export function setup(sendToRust: (data: ContextMenuData) => void): void {
 
     // A right-click with nothing selected is about the block it landed in, so
     // the word the browser just selected is undone and the block is marked
-    // instead. With a selection the reader made, that selection is the subject and nothing is marked over
-    // it: a block highlight drawn across a few chosen words hides them.
+    // instead. With a selection the reader made, that selection is the subject
+    // and nothing is marked over it: a block highlight drawn across a few
+    // chosen words hides them.
     if (!selectionWasTheReaders) {
       window.getSelection()?.removeAllRanges();
       if (target.closest(".markdown-body")) {
@@ -594,19 +574,11 @@ export function setup(sendToRust: (data: ContextMenuData) => void): void {
       highlight_under_pointer: highlightIdAt(target),
     };
 
-    sendToRust(data);
+    report?.(data);
   };
 
   // Use capture phase to intercept before other handlers
   document.addEventListener("contextmenu", handler, true);
-}
-
-/**
- * Cleanup saved element references when context menu closes.
- */
-export function cleanupElementReferences(): void {
-  savedMermaidElement = null;
-  savedMathElement = null;
 }
 
 /**

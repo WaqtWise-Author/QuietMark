@@ -23,8 +23,6 @@ describe("init", () => {
     expect(shape(window.QuietMark)).toEqual({
       contextMenu: {
         setup: "function",
-        restoreSelection: "function",
-        cleanup: "function",
         fitSubmenu: "function",
       },
       render: {
@@ -40,8 +38,6 @@ describe("init", () => {
         image: "function",
         mathBlock: "function",
         mermaidBlock: "function",
-        mathElement: "function",
-        mermaidElement: "function",
       },
       search: {
         setup: "function",
@@ -51,7 +47,6 @@ describe("init", () => {
         clear: "function",
         reapply: "function",
         setPinned: "function",
-        scrollToPinnedMatch: "function",
       },
       highlights: {
         setup: "function",
@@ -85,9 +80,6 @@ describe("init", () => {
         setFromContextTarget: "function",
         clearCursor: "function",
         clearCursorDeferred: "function",
-        getImageSrc: "function",
-        getLinkHref: "function",
-        getCurrentElement: "function",
       },
       readingPosition: {
         refresh: "function",

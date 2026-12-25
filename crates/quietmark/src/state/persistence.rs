@@ -62,7 +62,6 @@ pub struct PersistedState {
     pub content_full_width: bool,
     pub sidebar_pinned: bool,
     pub sidebar_width: f64,
-    pub sidebar_show_all_files: bool,
     #[serde(default = "default_zoom_level")]
     pub sidebar_zoom_level: f64,
     #[serde(default = "default_zoom_level")]
@@ -86,7 +85,6 @@ impl Default for PersistedState {
             content_full_width: false,
             sidebar_pinned: false,
             sidebar_width: crate::config::DEFAULT_SIDEBAR_WIDTH,
-            sidebar_show_all_files: false,
             sidebar_zoom_level: 1.0,
             zoom_level: 1.0,
         }
@@ -105,7 +103,6 @@ impl From<&AppState> for PersistedState {
             content_full_width: *state.content_full_width.read(),
             sidebar_pinned: sidebar.pinned,
             sidebar_width: sidebar.width,
-            sidebar_show_all_files: sidebar.show_all_files,
             sidebar_zoom_level: sidebar.zoom_level,
             zoom_level: *state.zoom_level.read(),
         }
@@ -156,7 +153,6 @@ impl PersistedState {
             content_full_width = self.content_full_width,
             sidebar_pinned = self.sidebar_pinned,
             sidebar_width = self.sidebar_width,
-            sidebar_show_all_files = self.sidebar_show_all_files,
             sidebar_zoom_level = self.sidebar_zoom_level,
             zoom_level = self.zoom_level,
             "Saving persisted state"
@@ -281,12 +277,14 @@ mod tests {
     #[test]
     fn test_deserialize_explicit_false_preserved() {
         // User unpinned the panel → sidebarPinned: false persisted.
-        // `rightSidebarPinned` is what a state.json written before the right
-        // sidebar was removed still carries; it is ignored, not an error.
+        // `rightSidebarPinned` and `sidebarShowAllFiles` are what a state.json
+        // written before those were removed still carries; they are ignored,
+        // not an error.
         let json = indoc! {r#"
             {
                 "sidebarPinned": false,
-                "rightSidebarPinned": false
+                "rightSidebarPinned": false,
+                "sidebarShowAllFiles": true
             }
         "#};
 

@@ -1,4 +1,4 @@
-use quietmark_keybindings::{action_for_key, shortcut_hint, Action, Modifiers};
+use quietmark_keybindings::{action_for_key, repeats_while_held, shortcut_hint, Action, Modifiers};
 
 const CTRL: Modifiers = Modifiers::CONTROL;
 
@@ -84,5 +84,23 @@ fn a_menu_item_shows_its_key_only_where_there_is_one() {
         (Action::HistoryBack, None),
     ] {
         assert_eq!(shortcut_hint(action), hint, "{action:?}");
+    }
+}
+
+/// A key held down asks again and again, which is for moving about only: a
+/// dialog or a mode asked for again would open twice or flash.
+#[test]
+fn only_moving_about_repeats_while_a_key_is_held() {
+    let repeats = |key, modifiers| action_for_key(key, modifiers, false).map(repeats_while_held);
+
+    for key in ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"] {
+        assert_eq!(repeats(key, Modifiers::empty()), Some(true), "{key}");
+    }
+    assert_eq!(repeats("Tab", CTRL), Some(true));
+    for key in ["p", "o", "f"] {
+        assert_eq!(repeats(key, CTRL), Some(false), "{key}");
+    }
+    for key in ["F11", "Escape"] {
+        assert_eq!(repeats(key, Modifiers::empty()), Some(false), "{key}");
     }
 }

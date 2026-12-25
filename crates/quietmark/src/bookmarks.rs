@@ -178,9 +178,7 @@ impl Bookmarks {
 ///
 /// Every window subscribes, because the list is the app's, not a window's.
 pub static BOOKMARKS: LazyLock<Shared<Bookmarks>> = LazyLock::new(|| {
-    let file = JsonFile::<Bookmarks>::at(app_data_file("bookmarks.json"));
-    let bookmarks = file.load_or_default().folded();
-    Shared::new(file, bookmarks)
+    Shared::load(JsonFile::at(app_data_file("bookmarks.json")).tidied_by(Bookmarks::folded))
 });
 
 /// Keep a folder as a place and broadcast the change.

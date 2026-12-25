@@ -321,6 +321,30 @@
   background: transparent;
 }
 
+/* While a search is open the field keeps its room, and what stands at the end
+   of the bar gives way to it: a button that no longer fits drops to a second
+   line, which is cut off. */
+.header:has(.header-find) {
+  flex-wrap: nowrap;
+}
+
+.header:has(.header-find) .header-left {
+  flex: 1 1 calc(300px + 5 * var(--hit-size));
+}
+
+.header:has(.header-find) .header-right {
+  flex: 0 1000 auto;
+  min-width: 0;
+  height: var(--hit-size);
+  overflow: hidden;
+}
+
+@media (max-width: 1000px) {
+  .header:has(.header-find) .reading-time {
+    display: none;
+  }
+}
+
 /* At narrow widths the document name must not be crushed by secondary actions.
    The File submenu owns all four actions, so this is a presentation change only. */
 @media (max-width: 1260px) {

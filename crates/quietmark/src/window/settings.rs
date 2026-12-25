@@ -21,7 +21,6 @@ pub struct DirectoryPreference {
 pub struct SidebarPreference {
     pub pinned: bool,
     pub width: f64,
-    pub show_all_files: bool,
     pub zoom_level: f64,
 }
 
@@ -86,7 +85,8 @@ pub fn get_startup_roots() -> Vec<PathBuf> {
 /// Only the first window resolves one: it is restoring a session, so it
 /// takes the directory the last window was reading. Every later window is
 /// opened by a command that already says which folders it wants — a new
-/// window the places alone, opening a file its parent — so there is nothing here for it to guess.
+/// window the places alone, opening a file its parent — so there is nothing
+/// here for it to guess.
 pub fn get_directory_preference(is_first_window: bool) -> DirectoryPreference {
     let directory = is_first_window
         .then(|| {
@@ -106,14 +106,12 @@ pub fn get_sidebar_preference() -> SidebarPreference {
             SidebarPreference {
                 pinned: sidebar.pinned,
                 width: sidebar.width,
-                show_all_files: sidebar.show_all_files,
                 zoom_level: sidebar.zoom_level,
             }
         },
         |persisted| SidebarPreference {
             pinned: persisted.sidebar_pinned,
             width: persisted.sidebar_width,
-            show_all_files: persisted.sidebar_show_all_files,
             zoom_level: persisted.sidebar_zoom_level,
         },
     );

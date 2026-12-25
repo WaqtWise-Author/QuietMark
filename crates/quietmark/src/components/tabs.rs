@@ -3,6 +3,7 @@
 mod drag;
 
 use crate::components::context_menu::clamp_menu_position;
+use crate::components::document_name::FileName;
 use crate::components::icon::{Icon, IconName};
 use crate::components::popover::{contain_press, Popover};
 use crate::state::AppState;
@@ -126,7 +127,7 @@ pub fn TabBar(hidden: bool) -> Element {
                                         }
                                     },
                                     Icon { name: IconName::File }
-                                    span { class: "tab-label", "{label}" }
+                                    span { class: "tab-label", FileName { name: label.clone() } }
                                     if count > 1 {
                                         span { class: "tab-copy-number", "aria-hidden": "true", "{number}" }
                                     }

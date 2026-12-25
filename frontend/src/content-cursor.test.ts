@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { clearCursor, getCurrentElement, setFromContextTarget } from "./content-cursor";
+import { clearCursor, setFromContextTarget } from "./content-cursor";
 
 describe("the block a right click landed on", () => {
   afterEach(() => {
@@ -18,23 +18,15 @@ describe("the block a right click landed on", () => {
   test("is the outermost one, and only the last one is marked", () => {
     const [first, nested] = page().querySelectorAll("p");
     setFromContextTarget(first);
-    expect(getCurrentElement()).toBe(first);
+    expect(marked()).toEqual([first]);
 
     setFromContextTarget(nested);
-    expect(getCurrentElement()?.tagName).toBe("UL");
-    expect(marked()).toEqual([getCurrentElement()]);
+    expect(marked()).toEqual([document.querySelector("ul")]);
   });
 
   test("is let go with its mark", () => {
     setFromContextTarget(page().querySelector("p")!);
     clearCursor();
-    expect(getCurrentElement()).toBeNull();
     expect(marked()).toEqual([]);
-  });
-
-  test("is gone with the document it was in", () => {
-    setFromContextTarget(page().querySelector("p")!);
-    page();
-    expect(getCurrentElement()).toBeNull();
   });
 });

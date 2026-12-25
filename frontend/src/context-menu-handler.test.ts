@@ -216,6 +216,51 @@ describe("setup", () => {
     });
   });
 
+  test("a link among others in one paragraph is the one clicked", () => {
+    document.body.innerHTML = `
+      <div class="markdown-viewer">
+        <div class="markdown-body">
+          <p>
+            <a href="https://one.example">one</a>
+            <span class="md-link" data-md-link="./two.md#part"><b>two</b></span>
+            <a id="place">nowhere</a>
+          </p>
+        </div>
+      </div>
+    `;
+    document.caretRangeFromPoint = () => null;
+    const captured: unknown[] = [];
+    setup((data) => captured.push(data.context));
+
+    for (const selector of ["a[href]", "b", "#place"]) {
+      document
+        .querySelector(selector)
+        ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    }
+
+    expect(captured).toEqual([
+      { type: "link", href: "https://one.example" },
+      { type: "link", href: "./two.md#part" },
+      { type: "general" },
+    ]);
+  });
+
+  test("only the document open now hears of a right-click", () => {
+    document.body.innerHTML = `
+      <div class="markdown-viewer"><div class="markdown-body"><p>text</p></div></div>
+    `;
+    document.caretRangeFromPoint = () => null;
+    const heard: string[] = [];
+    setup(() => heard.push("before"));
+    setup(() => heard.push("now"));
+
+    document
+      .querySelector("p")
+      ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+
+    expect(heard).toEqual(["now"]);
+  });
+
   test("a right-click in the margin is a right-click on the page", () => {
     document.body.innerHTML = `
       <div class="markdown-viewer">
