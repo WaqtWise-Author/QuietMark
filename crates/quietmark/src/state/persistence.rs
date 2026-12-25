@@ -59,9 +59,12 @@ pub struct PersistedState {
     #[serde(default)]
     pub temps: Vec<PathBuf>,
     pub theme: Theme,
-    pub content_full_width: bool,
     pub sidebar_pinned: bool,
     pub sidebar_width: f64,
+    /// Whether `sidebar_width` was written by a version whose panel opens at
+    /// today's width. A file without it is from before the panel was widened.
+    #[serde(default)]
+    pub sidebar_widened: bool,
     #[serde(default = "default_zoom_level")]
     pub sidebar_zoom_level: f64,
     #[serde(default = "default_zoom_level")]
@@ -69,7 +72,7 @@ pub struct PersistedState {
 }
 
 /// The width the panel opened at before its rows grew. A window that saved
-/// exactly this never had its panel dragged, so it takes today's width.
+/// exactly this back then never had its panel dragged, so it takes today's.
 const EARLIER_SIDEBAR_WIDTH: f64 = 280.0;
 
 fn default_zoom_level() -> f64 {
@@ -82,9 +85,9 @@ impl Default for PersistedState {
             directory: None,
             temps: Vec::new(),
             theme: Theme::Light,
-            content_full_width: false,
             sidebar_pinned: false,
             sidebar_width: crate::config::DEFAULT_SIDEBAR_WIDTH,
+            sidebar_widened: true,
             sidebar_zoom_level: 1.0,
             zoom_level: 1.0,
         }
@@ -100,9 +103,9 @@ impl From<&AppState> for PersistedState {
             directory: sidebar.roots.temps().last().cloned(),
             temps: sidebar.roots.temps().to_vec(),
             theme: *state.current_theme.read(),
-            content_full_width: *state.content_full_width.read(),
             sidebar_pinned: sidebar.pinned,
             sidebar_width: sidebar.width,
+            sidebar_widened: true,
             sidebar_zoom_level: sidebar.zoom_level,
             zoom_level: *state.zoom_level.read(),
         }
@@ -128,12 +131,17 @@ impl PersistedState {
         &FILE
     }
 
+    /// The state with the panel's width brought up to date.
+    fn with_todays_panel(mut self) -> Self {
+        if !self.sidebar_widened && self.sidebar_width == EARLIER_SIDEBAR_WIDTH {
+            self.sidebar_width = crate::config::DEFAULT_SIDEBAR_WIDTH;
+        }
+        self
+    }
+
     /// Load persisted state from file or return default
     pub fn load() -> Self {
-        let mut state = Self::file().load_or_default();
-        if state.sidebar_width == EARLIER_SIDEBAR_WIDTH {
-            state.sidebar_width = crate::config::DEFAULT_SIDEBAR_WIDTH;
-        }
+        let mut state = Self::file().load_or_default().with_todays_panel();
         if state.theme == Theme::Auto {
             state.theme = crate::theme::fixed_theme(state.theme);
             state.save();
@@ -150,7 +158,6 @@ impl PersistedState {
         tracing::debug!(
             path = %file.path().display(),
             theme = ?self.theme,
-            content_full_width = self.content_full_width,
             sidebar_pinned = self.sidebar_pinned,
             sidebar_width = self.sidebar_width,
             sidebar_zoom_level = self.sidebar_zoom_level,
@@ -262,29 +269,47 @@ mod tests {
     }
 
     #[test]
-    fn test_content_full_width_roundtrip() {
+    fn a_width_from_before_the_wider_panel_takes_todays() {
+        let widened = |json: &str| {
+            let state: PersistedState = serde_json::from_str(json).unwrap();
+            state.with_todays_panel().sidebar_width
+        };
+
+        assert_eq!(
+            widened(r#"{"sidebarWidth": 280.0}"#),
+            crate::config::DEFAULT_SIDEBAR_WIDTH
+        );
+        assert_eq!(widened(r#"{"sidebarWidth": 300.0}"#), 300.0);
+    }
+
+    #[test]
+    fn a_panel_dragged_to_the_earlier_width_stays_there() {
         let state = PersistedState {
-            content_full_width: true,
+            sidebar_width: EARLIER_SIDEBAR_WIDTH,
             ..Default::default()
         };
 
         let json = serde_json::to_string(&state).unwrap();
         let parsed: PersistedState = serde_json::from_str(&json).unwrap();
 
-        assert!(parsed.content_full_width);
+        assert_eq!(
+            parsed.with_todays_panel().sidebar_width,
+            EARLIER_SIDEBAR_WIDTH
+        );
     }
 
     #[test]
     fn test_deserialize_explicit_false_preserved() {
         // User unpinned the panel → sidebarPinned: false persisted.
-        // `rightSidebarPinned` and `sidebarShowAllFiles` are what a state.json
-        // written before those were removed still carries; they are ignored,
-        // not an error.
+        // `rightSidebarPinned`, `sidebarShowAllFiles` and `contentFullWidth`
+        // are what a state.json written before those were removed still
+        // carries; they are ignored, not an error.
         let json = indoc! {r#"
             {
                 "sidebarPinned": false,
                 "rightSidebarPinned": false,
-                "sidebarShowAllFiles": true
+                "sidebarShowAllFiles": true,
+                "contentFullWidth": true
             }
         "#};
 

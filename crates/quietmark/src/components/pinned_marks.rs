@@ -17,6 +17,18 @@ use crate::pinned_search::{
 };
 use crate::state::AppState;
 
+/// Scroll the list so that the palette `open` opened under a row is in it
+/// whole, which under the last row it need not be.
+pub(super) fn use_palette_in_sight(open: Signal<bool>) {
+    use_effect(move || {
+        if *open.read() {
+            let _ = document::eval(
+                "document.querySelector('.color-palette-popover')?.scrollIntoView({ block: 'nearest' });",
+            );
+        }
+    });
+}
+
 /// The pinned marks, above the headings.
 #[component]
 pub fn PinnedMarks(pinned_searches: Vec<PinnedSearch>) -> Element {
@@ -38,6 +50,7 @@ pub fn PinnedMarks(pinned_searches: Vec<PinnedSearch>) -> Element {
 fn PinnedMark(pinned: PinnedSearch) -> Element {
     let state = use_context::<AppState>();
     let mut show_popover = use_signal(|| false);
+    use_palette_in_sight(show_popover);
     let id = pinned.id.clone();
     let count = state
         .pinned_matches

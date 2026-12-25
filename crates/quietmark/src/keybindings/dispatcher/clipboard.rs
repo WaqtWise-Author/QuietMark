@@ -83,7 +83,9 @@ pub(super) fn copy_document_content(state: &AppState) {
             spawn_detached(async move {
                 match tokio::fs::read_to_string(&file).await {
                     Ok(source) => {
-                        crate::utils::clipboard::copy_text(source);
+                        crate::utils::clipboard::copy_text(
+                            crate::utils::document_text::without_byte_order_mark(source),
+                        );
                         show_action_feedback(&t!("keybindings.feedback.copied"));
                     }
                     Err(error) => tracing::warn!(%error, "Copy document content failed"),

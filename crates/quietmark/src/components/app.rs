@@ -58,7 +58,6 @@ pub fn App(
     // places alone, rather than scanning an arbitrary directory.
     temps: Vec<PathBuf>,
     theme: Theme, // The fixed Light/Dark desktop preference
-    content_full_width: bool,
     sidebar_pinned: bool,
     sidebar_width: f64,
     sidebar_zoom_level: f64,
@@ -81,7 +80,6 @@ pub fn App(
             crate::visits::record_visit(file);
         }
         app_state.initialize_tabs(document, zoom_level);
-        app_state.content_full_width.set(content_full_width);
 
         // Apply initial sidebar settings from params (including the roots)
         {

@@ -172,7 +172,9 @@ fn use_file_loader(
             tracing::info!("Loading and rendering file: {:?}", &file);
 
             // Try to read as string (UTF-8 text file)
-            let result = tokio::fs::read_to_string(file.as_path()).await;
+            let result = tokio::fs::read_to_string(file.as_path())
+                .await
+                .map(crate::utils::document_text::without_byte_order_mark);
             // A slower read from a tab already left must not overwrite the
             // active tab's HTML, headings, source or error state.
             if *load_request.peek() != request

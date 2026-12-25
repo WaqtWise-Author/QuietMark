@@ -19,7 +19,7 @@
   cursor: pointer;
   user-select: none;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -53,7 +53,7 @@
 .frontmatter-table th {
   width: 120px;
   font-weight: 500;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   background: var(--bg-secondary);
   vertical-align: top;
 }
@@ -66,21 +66,21 @@
 
 /* YAML value type styling */
 .yaml-null {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-style: italic;
 }
 
 .yaml-bool {
-  color: var(--syntax-keyword);
+  color: var(--color-prettylights-syntax-keyword);
   font-weight: 500;
 }
 
 .yaml-number {
-  color: var(--syntax-number);
+  color: var(--color-prettylights-syntax-constant);
 }
 
 .yaml-empty {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-style: italic;
 }
 

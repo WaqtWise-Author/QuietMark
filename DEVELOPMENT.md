@@ -166,7 +166,8 @@ On a clean Windows test machine or VM, verify:
 3. If WebView2 is missing and network access is unavailable, setup reports failure before writing Quiet Mark files or registration.
 4. Uninstalling Quiet Mark does not remove WebView2 or user reading data.
 5. The installed application launches, opens documents, handles single-instance file handoff, loads a second document and returns to the first without stale readiness or tab state.
-6. The installer and executable pass the repository's binary checks for x64, GUI subsystem, static CRT, and application icon.
+6. With Quiet Mark installed in a folder other than the default, setup run again offers that folder and updates the copy there. With another folder chosen, the earlier copy is removed and files of the user's own stay. With Quiet Mark open, setup asks for it to be closed before it changes anything.
+7. The installer and executable pass the repository's binary checks for x64, GUI subsystem, static CRT, and application icon.
 
 The automated workflow runs a silent installation/launch/IPC/uninstall smoke test before upload. Still perform the interactive reader acceptance checks for changes that affect native behavior, WebView2 rendering, DPI, or window management.
 

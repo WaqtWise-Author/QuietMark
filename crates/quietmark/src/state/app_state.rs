@@ -66,8 +66,6 @@ pub struct AppState {
     pub detaching_tabs: Signal<Vec<crate::tabs::TabId>>,
     pub current_theme: Signal<Theme>,
     pub zoom_level: Signal<f64>,
-    /// Whether the content area ignores the markdown body's max-width and fills the pane.
-    pub content_full_width: Signal<bool>,
     /// Temporary native full screen; never written to session preferences.
     pub distraction_free_full_screen: Signal<bool>,
     pub sidebar: Signal<Sidebar>,
@@ -189,7 +187,6 @@ impl AppState {
             detaching_tabs: Signal::new(Vec::new()),
             current_theme: Signal::new(crate::theme::fixed_theme(theme)),
             zoom_level: Signal::new(DEFAULT_ZOOM_LEVEL),
-            content_full_width: Signal::new(false),
             distraction_free_full_screen: Signal::new(false),
             sidebar: Signal::new(Sidebar::default()),
             headings: Signal::new(Vec::new()),

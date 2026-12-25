@@ -1,4 +1,4 @@
-//! Per-window distraction-free reading, independent of saved width.
+//! Per-window distraction-free reading.
 
 use dioxus::prelude::*;
 
@@ -30,8 +30,10 @@ impl AppState {
         }
     }
 
+    /// Whether the document fills the pane instead of keeping to its own
+    /// measure, which only full screen asks for.
     pub fn content_uses_full_width(&self) -> bool {
-        *self.distraction_free_full_screen.read() || *self.content_full_width.read()
+        *self.distraction_free_full_screen.read()
     }
 }
 
@@ -56,28 +58,24 @@ mod tests {
     }
 
     #[test]
-    fn full_screen_preserves_saved_width_sidebar_and_zoom() {
-        for full_width in [false, true] {
-            with_state(|mut state| {
-                state.content_full_width.set(full_width);
-                state.sidebar.write().pinned = true;
-                state.sidebar.write().width = 300.0;
-                state.zoom_level.set(1.25);
-                let before = PersistedState::from(&state);
-                state.toggle_distraction_free_full_screen();
-                assert!(state.content_uses_full_width());
-                let chrome = state.visible_chrome();
-                assert!(!chrome.rail && !chrome.panel && !chrome.gutter && !chrome.trace);
-                let during = PersistedState::from(&state);
-                assert_eq!(during.content_full_width, before.content_full_width);
-                assert_eq!(during.sidebar_pinned, before.sidebar_pinned);
-                assert_eq!(during.sidebar_width, before.sidebar_width);
-                assert_eq!(during.zoom_level, before.zoom_level);
-                state.toggle_distraction_free_full_screen();
-                assert_eq!(state.content_uses_full_width(), full_width);
-                assert_eq!(*state.zoom_level.read(), 1.25);
-            });
-        }
+    fn full_screen_preserves_sidebar_and_zoom() {
+        with_state(|mut state| {
+            state.sidebar.write().pinned = true;
+            state.sidebar.write().width = 300.0;
+            state.zoom_level.set(1.25);
+            let before = PersistedState::from(&state);
+            state.toggle_distraction_free_full_screen();
+            assert!(state.content_uses_full_width());
+            let chrome = state.visible_chrome();
+            assert!(!chrome.rail && !chrome.panel && !chrome.gutter && !chrome.trace);
+            let during = PersistedState::from(&state);
+            assert_eq!(during.sidebar_pinned, before.sidebar_pinned);
+            assert_eq!(during.sidebar_width, before.sidebar_width);
+            assert_eq!(during.zoom_level, before.zoom_level);
+            state.toggle_distraction_free_full_screen();
+            assert!(!state.content_uses_full_width());
+            assert_eq!(*state.zoom_level.read(), 1.25);
+        });
     }
 
     #[test]

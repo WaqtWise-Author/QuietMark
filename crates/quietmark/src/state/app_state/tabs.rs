@@ -163,7 +163,6 @@ impl AppState {
         let params = crate::window::CreateMainWindowConfigParams {
             temps: sidebar.roots.temps().to_vec(),
             theme: *self.current_theme.peek(),
-            content_full_width: *self.content_full_width.peek(),
             sidebar_pinned: sidebar.pinned,
             sidebar_width: sidebar.width,
             sidebar_zoom_level: sidebar.zoom_level,

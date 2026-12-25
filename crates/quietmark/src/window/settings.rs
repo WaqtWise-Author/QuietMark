@@ -122,13 +122,6 @@ pub fn get_sidebar_preference() -> SidebarPreference {
     }
 }
 
-pub fn get_content_full_width_preference() -> bool {
-    resolve_from_state_or_persisted(
-        |state| *state.content_full_width.read(),
-        |persisted| persisted.content_full_width,
-    )
-}
-
 pub fn get_zoom_preference() -> ZoomPreference {
     let zoom_level = resolve_from_state_or_persisted(
         |state| *state.zoom_level.read(),

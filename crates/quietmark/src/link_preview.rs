@@ -161,6 +161,7 @@ fn load(
     if source.len() as u64 > MAX_PREVIEW_BYTES {
         return Err(Unavailable::TooLarge);
     }
+    let source = crate::utils::document_text::without_byte_order_mark(source);
     let html = markdown::render_preview(&source, path, options)
         .map(Arc::new)
         .map_err(|error| Unavailable::Unreadable(error.to_string()))?;

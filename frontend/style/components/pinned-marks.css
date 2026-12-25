@@ -15,11 +15,14 @@
   z-index: var(--z-pin-popover);
 }
 
+/* In the list rather than over it: the list scrolls, and a scrolling box cuts
+   off what hangs out of it. The list makes room under the row instead. */
 .color-palette-popover {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin-top: 4px;
+  position: relative;
+  box-sizing: border-box;
+  width: fit-content;
+  max-width: calc(100% - 6px);
+  margin: 4px 0 6px 6px;
   padding: 6px;
   background: var(--beam-panel);
   border: 1px solid var(--beam-edge);
@@ -27,6 +30,7 @@
   box-shadow: var(--beam-card-shadow);
   z-index: 100;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }

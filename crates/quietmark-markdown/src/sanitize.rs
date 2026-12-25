@@ -68,6 +68,13 @@ const URL_ATTRIBUTES: &[&str] = &[
     "xlink:href",
 ];
 
+/// The attributes an SVG animation takes the values it writes from.
+///
+/// `<animate>` and `<set>` can write over another element's `href`, so a URL
+/// in one of these ends up followed like any other. `values` holds a list, and
+/// each entry of it is written in turn.
+const ANIMATED_VALUE_ATTRIBUTES: &[&str] = &["to", "from", "by", "values"];
+
 /// Resolve the numeric character references in `value`, terminated or not.
 ///
 /// `html_escape` reads a reference the way the spec spells one, so `&#106`
@@ -138,9 +145,24 @@ fn decode_numeric_references(value: &str) -> String {
 /// its scheme is parsed, so `java&Tab;script:alert(1)` names that same scheme
 /// once the tab it decodes to is taken back out.
 fn is_script_url(value: &str) -> bool {
+    names_script(&decoded(value))
+}
+
+/// Whether any entry of the `;`-separated list `value` holds is one. Decoded
+/// before it is taken apart, because a reference ends in a `;` of its own.
+fn lists_script_url(value: &str) -> bool {
+    decoded(value).split(';').any(names_script)
+}
+
+/// `value` with its character references resolved, as a browser reads it.
+fn decoded(value: &str) -> String {
     let numeric = decode_numeric_references(value);
-    let decoded = html_escape::decode_html_entities(&numeric);
-    let normalized: String = decoded
+    html_escape::decode_html_entities(&numeric).into_owned()
+}
+
+/// Whether the scheme of `url`, already decoded, is one that runs script.
+fn names_script(url: &str) -> bool {
+    let normalized: String = url
         .chars()
         .filter(|c| !c.is_ascii_whitespace() && !c.is_ascii_control())
         .collect();
@@ -157,7 +179,9 @@ fn is_script_url(value: &str) -> bool {
 /// route: script written into an attribute, and script written into a URL an
 /// attribute points at.
 pub(super) fn is_unsafe_attribute(name: &str, value: &str) -> bool {
-    is_event_handler(name) || (URL_ATTRIBUTES.contains(&name) && is_script_url(value))
+    is_event_handler(name)
+        || (URL_ATTRIBUTES.contains(&name) && is_script_url(value))
+        || (ANIMATED_VALUE_ATTRIBUTES.contains(&name) && lists_script_url(value))
 }
 
 #[cfg(test)]
@@ -272,6 +296,22 @@ mod tests {
         // `alt` is not followed, so what looks like a scheme in it is text.
         assert!(!is_unsafe_attribute("alt", "javascript:alert(1)"));
         assert!(!is_unsafe_attribute("title", "javascript:alert(1)"));
+    }
+
+    #[test]
+    fn an_animation_cannot_write_a_script_url() {
+        for (name, value) in [
+            ("to", "javascript:alert(1)"),
+            ("from", "&#106;avascript:alert(1)"),
+            ("by", "java&Tab;script:alert(1)"),
+            ("values", "#a;javascript:alert(1)"),
+            ("values", "#a; &#106;avascript:alert(1);#b"),
+        ] {
+            assert!(is_unsafe_attribute(name, value), "{name}={value}");
+        }
+        assert!(!is_unsafe_attribute("to", "360 50 50"));
+        assert!(!is_unsafe_attribute("values", "0;0.5;1"));
+        assert!(!is_unsafe_attribute("values", "#ff0000;#00ff00"));
     }
 
     #[test]

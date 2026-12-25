@@ -79,7 +79,7 @@ impl AppState {
     ///
     /// The setting decides first and the margin has the last word. There has
     /// to be one: a window too narrow to keep the document readable has none
-    /// to spare, and a document set to the full width has none at all — the
+    /// to spare, and a document in full screen has none at all — the
     /// trace would be drawn over the first inch of every line. Neither is a
     /// change to what was chosen, so both are undone by undoing them.
     pub fn trace_visible(&self) -> bool {

@@ -27,7 +27,6 @@ pub(super) fn duplicate_window(state: &mut AppState) {
         directory: None,
         temps,
         theme: *state.current_theme.read(),
-        content_full_width: *state.content_full_width.read(),
         sidebar_pinned,
         sidebar_width,
         sidebar_zoom_level,

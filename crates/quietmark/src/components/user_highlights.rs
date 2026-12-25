@@ -115,6 +115,7 @@ fn UserHighlightRow(
 ) -> Element {
     let state = use_context::<AppState>();
     let mut show_popover = use_signal(|| false);
+    super::pinned_marks::use_palette_in_sight(show_popover);
 
     let go = {
         let id = id.clone();

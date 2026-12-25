@@ -63,7 +63,6 @@ pub fn MainApp() -> Element {
     let directory_pref = settings::get_directory_preference(is_first_window);
     let theme_pref = settings::get_theme_preference();
     let sidebar_pref = settings::get_sidebar_preference();
-    let content_full_width = settings::get_content_full_width_preference();
     let zoom_pref = settings::get_zoom_preference();
 
     let temps: Vec<_> = match directory_override {
@@ -86,7 +85,6 @@ pub fn MainApp() -> Element {
             initial_files: rest,
             temps: temps,
             theme: window_options.theme.unwrap_or(theme_pref.theme),
-            content_full_width,
             sidebar_pinned: sidebar_pref.pinned,
             sidebar_width: sidebar_pref.width,
             sidebar_zoom_level: sidebar_pref.zoom_level,

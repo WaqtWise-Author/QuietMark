@@ -57,7 +57,6 @@ pub struct CreateMainWindowConfigParams {
     /// The heading of the document to open at, for a link that names one.
     pub scroll_fragment: Option<String>,
     pub theme: Theme, // The enum: Auto/Light/Dark
-    pub content_full_width: bool,
     pub sidebar_pinned: bool,
     pub sidebar_width: f64,
     pub sidebar_zoom_level: f64,
@@ -74,7 +73,6 @@ impl CreateMainWindowConfigParams {
         let directory_pref = settings::get_directory_preference(is_first_window);
         let theme_pref = settings::get_theme_preference();
         let sidebar_pref = settings::get_sidebar_preference();
-        let content_full_width = settings::get_content_full_width_preference();
         let zoom_pref = settings::get_zoom_preference();
 
         Self {
@@ -84,7 +82,6 @@ impl CreateMainWindowConfigParams {
             transferred_from: None,
             scroll_fragment: None,
             theme: theme_pref.theme,
-            content_full_width,
             sidebar_pinned: sidebar_pref.pinned,
             sidebar_width: sidebar_pref.width,
             sidebar_zoom_level: sidebar_pref.zoom_level,
@@ -360,7 +357,6 @@ fn build_window_dom_and_config(
             scroll_fragment: params.scroll_fragment.take(),
             temps,
             theme: params.theme,
-            content_full_width: params.content_full_width,
             sidebar_pinned: params.sidebar_pinned,
             sidebar_width: params.sidebar_width,
             sidebar_zoom_level: params.sidebar_zoom_level,
@@ -405,8 +401,12 @@ pub fn get_any_main_window() -> Option<Rc<DesktopService>> {
     MAIN_WINDOWS.with(|windows| windows.borrow().iter().find_map(|w| w.upgrade()))
 }
 
+/// Remember the reader the user was in last. Preferences or a picture taking
+/// the focus counts for the reader it was opened from, since what is asked of
+/// the last focused window is asked of a reader.
 pub fn update_last_focused_window(window_id: WindowId) {
-    LAST_FOCUSED_WINDOW.with(|last| *last.borrow_mut() = Some(window_id));
+    let reader = super::child::resolve_to_parent_window(window_id);
+    LAST_FOCUSED_WINDOW.with(|last| *last.borrow_mut() = Some(reader));
 }
 
 /// Apply a requested theme to an existing reader; ignore legacy geometry.
@@ -542,7 +542,6 @@ mod tests {
             transferred_from: None,
             scroll_fragment: None,
             theme: Theme::Auto,
-            content_full_width: false,
             sidebar_pinned: false,
             sidebar_width: 280.0,
             sidebar_zoom_level: 1.0,

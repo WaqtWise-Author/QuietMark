@@ -24,6 +24,9 @@
   .action-feedback,
   .zoom-feedback,
   .user-highlight-tip,
+  .link-preview,
+  .row-hover,
+  .chrome-tooltip,
   /* Hover-activated copy buttons on code blocks */
   .copy-button {
     display: none !important;

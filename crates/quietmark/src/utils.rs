@@ -1,5 +1,6 @@
 pub mod clipboard;
 pub(crate) mod data_store;
+pub(crate) mod document_text;
 pub mod file;
 pub mod file_operations;
 pub mod image;

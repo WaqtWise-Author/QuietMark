@@ -41,6 +41,11 @@ function Find-WebView2Version {
     }
 }
 
+function Invoke-Setup([string[]]$Arguments) {
+    $process = Start-Process -FilePath $installers[0].FullName -ArgumentList $Arguments -Wait -PassThru
+    return $process.ExitCode
+}
+
 $before = Find-WebView2Version
 Write-Host "WebView2 before setup: $before"
 try {
@@ -96,6 +101,26 @@ try {
         throw 'Installed reader did not close normally.'
     }
     if ($reader.ExitCode -ne 0) { throw "Reader exit code: $($reader.ExitCode)." }
+
+    # Setup run again, told nothing, has to update the copy where it is.
+    $installedAt = (Get-Item -LiteralPath $exe).LastWriteTimeUtc
+    (Get-Item -LiteralPath $exe).LastWriteTimeUtc = $installedAt.AddYears(-1)
+    $code = Invoke-Setup @('/S')
+    if ($code -ne 0) { throw "Quiet Mark update failed with exit code $code." }
+    if ((Get-Item -LiteralPath $exe).LastWriteTimeUtc -ne $installedAt) {
+        throw 'Setup did not update the installed copy in its own folder.'
+    }
+
+    # Sent to another folder, it takes the copy there and leaves none behind.
+    $movedDir = $installDir + '-moved'
+    $code = Invoke-Setup @('/S', "/D=$movedDir")
+    if ($code -ne 0) { throw "Quiet Mark move failed with exit code $code." }
+    if (-not (Test-Path -LiteralPath (Join-Path $movedDir 'quietmark.exe') -PathType Leaf)) {
+        throw 'Setup did not install into the newly chosen folder.'
+    }
+    if (Test-Path -LiteralPath $exe) { throw 'Setup left the earlier copy behind.' }
+    $installDir = $movedDir
+    $uninstaller = Join-Path $installDir 'uninstall.exe'
     Write-Host 'Quiet Mark installation and reader readiness smoke test passed.' 
 } finally {
     foreach ($child in @($probe, $reader)) {
